@@ -1,4 +1,4 @@
-// The engine's lesson board views (Watch frames, warm-up, Practice and Spot questions) as the kit Board's props:
+// The engine's lesson board views (warm-up, Practice, Spot and Use it questions) as the kit Board's props:
 // areas tint, key squares pink, answers yellow-ringed, ruled out grey, notes to erase red and circled,
 // Coloring's two colors, strong links as a blue badge on each linked note joined by a line. The engine decides what's
 // marked; this only maps it.
@@ -8,7 +8,7 @@ import { BADGE_R, apart, clearSegments, notePt, type CellMark, type NoteMark } f
 
 type Many<T> = Iterable<T> | null | undefined;
 
-/** The fields both view shapes share (sets in a question view, arrays in a Watch frame). */
+/** The fields a board view has, from the engine's `boardView` or a screen's own. */
 export interface AnyView {
   b: readonly number[];
   m: readonly number[];

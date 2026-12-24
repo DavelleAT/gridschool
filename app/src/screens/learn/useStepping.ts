@@ -1,7 +1,14 @@
 // Moving through a lesson's steps without the buttons: a sideways swipe (a tap or a scroll isn't one) and the Left and
 // Right arrow keys.
 import { useEffect, useEffectEvent, useRef, type PointerEvent } from 'react';
-import { swipeStep } from './watchNav';
+
+/** Left is the next step, right the one before. A tap, a short drag or a mostly up-and-down move (a scroll) isn't a swipe. */
+const SWIPE_MIN_PX = 48;
+
+export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
+  return dx < 0 ? 1 : -1;
+}
 
 const OWN_ARROWS = 'input, textarea, select, [role="radiogroup"], [role="grid"], [role="slider"]';
 

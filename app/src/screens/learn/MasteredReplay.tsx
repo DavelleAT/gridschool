@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { download } from '../../shell/download';
 import { DownloadError } from '../states/DownloadError';
-import { S, walkthrough, type Technique } from '../../engine';
+import { S, lessonPictures, type Technique } from '../../engine';
 import { useMotionOn } from '../../ui/motion';
 import { playSound } from '../../ui/sound';
 import { chainSegments, seesSegments } from './viewProps';
@@ -62,7 +62,7 @@ export function MasteredReplay({
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    void download(walkthrough(t)).then(
+    void download(lessonPictures(t)).then(
       (frames) => {
         if (live) setPlan(replayOf(t, frames));
       },

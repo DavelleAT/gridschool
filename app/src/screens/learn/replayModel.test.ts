@@ -1,15 +1,15 @@
 // Every skill's Mastered replay builds from its real Watch puzzle and ends on the right stamp.
 import { describe, expect, it } from 'vitest';
-import { IDS, N, S, solutions, units, walkthrough, type Technique } from '../../engine';
+import { IDS, N, S, lessonPictures, solutions, units, type Technique } from '../../engine';
 import { miniOf, pickFrame } from '../today/miniModel';
 import { replayOf } from './replayModel';
 
 const ALL = Array.from({ length: N }, (_, t) => t as Technique);
-const plan = async (t: Technique) => replayOf(t, await walkthrough(t));
+const plan = async (t: Technique) => replayOf(t, await lessonPictures(t));
 
 describe('Hidden pairs’ replay', () => {
   it('ends with the pair’s own two numbers still in its squares', async () => {
-    const p = replayOf(S.HIDDEN_SUBSET, await walkthrough(S.HIDDEN_SUBSET));
+    const p = replayOf(S.HIDDEN_SUBSET, await lessonPictures(S.HIDDEN_SUBSET));
     const cut = p.steps.flatMap((s) => (s.k === 'cut' ? s.ids : []));
     expect(p.outcome).toHaveLength(2);
     for (const i of p.outcome)
@@ -23,9 +23,9 @@ describe('Mastered replay plans', () => {
   });
   for (const t of ALL) {
     it(`${IDS[t] ?? String(t)}: builds from the real puzzle and ends on the correct stamp`, async () => {
-      const frames = await walkthrough(t);
+      const frames = await lessonPictures(t);
       const p = replayOf(t, frames);
-      const given = frames[0]?.view.given ?? [];
+      const given = frames[0]?.given ?? [];
       const sol = solutions(given, 1)[0] ?? [];
       expect(p.solution).toEqual(sol);
       // a stamp is the real digit of its square (Full notes: every note that is left, holding the real digit)
@@ -50,13 +50,11 @@ describe('Mastered replay plans', () => {
     });
     // Codex C1: the intermediate board too, not only the stamp
     it(`${IDS[t] ?? String(t)}: cuts exactly the proof's notes, and never a right one`, async () => {
-      const frames = await walkthrough(t);
+      const frames = await lessonPictures(t);
       const p = replayOf(t, frames);
       const cut = p.steps.flatMap((s) => (s.k === 'cut' ? s.ids : []));
       const erase =
-        frames.find((f) => f.id === 'erase')?.view.gone ??
-        frames.find((f) => f.id === 'erase-marks')?.view.markCut ??
-        [];
+        frames.find((f) => f.id === 'erase')?.gone ?? frames.find((f) => f.id === 'erase-marks')?.markCut ?? [];
       expect([...cut].sort()).toEqual([...erase].sort());
       for (const id of cut) {
         const [i = 0, d = 0] = id.split(':').map(Number);
@@ -69,7 +67,7 @@ describe('Mastered replay plans', () => {
       }
     });
     it(`${IDS[t] ?? String(t)}: agrees with its Next up picture`, async () => {
-      const frames = await walkthrough(t);
+      const frames = await lessonPictures(t);
       const p = replayOf(t, frames);
       const base = pickFrame(frames);
       if (!base) throw new Error('no frame');
@@ -129,5 +127,20 @@ describe('Mastered replay plans', () => {
     expect(p.steps.filter((s) => s.k === 'line').length).toBeGreaterThan(4);
     const tones = new Set(p.steps.map((s) => (s.k === 'light' ? s.tone : '')));
     expect(tones.has('a') && tones.has('b')).toBe(true);
+  });
+  it('the wing lessons light the pivot or the link, and both wings', async () => {
+    for (const [t, key, wings] of [
+      [S.XYWING, [16], [10, 70]],
+      [S.XYZWING, [16], [10, 26]],
+      [S.WWING, [7, 70], [1, 67]],
+      // its own XY-Wing, never one of the look-alikes it tries first
+      [S.TOGETHER, [55], [10, 74]],
+    ] as const) {
+      const p = await plan(t);
+      const lit = (tone: string) => p.steps.flatMap((s) => (s.k === 'light' && s.tone === tone ? s.cells : []));
+      expect(lit('key'), IDS[t]).toEqual(expect.arrayContaining([...key]));
+      expect(lit('a'), IDS[t]).toEqual(wings);
+      for (const i of [...key, ...wings]) expect(p.pattern).toContain(i);
+    }
   });
 });

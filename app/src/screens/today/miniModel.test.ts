@@ -1,10 +1,10 @@
 // Today's Next up picture: every skill gets its own, drawn from its lesson's Watch example (mock fix 3).
 import { describe, expect, it } from 'vitest';
-import { IDS, N, S, walkthrough, type Technique } from '../../engine';
+import { IDS, N, S, lessonPictures, type Technique } from '../../engine';
 import { miniOf, pickFrame } from './miniModel';
 
 const mini = async (t: Technique) => {
-  const v = pickFrame(await walkthrough(t));
+  const v = pickFrame(await lessonPictures(t));
   if (!v) throw new Error(`no frame for ${IDS[t] ?? ''}`);
   return miniOf(v);
 };

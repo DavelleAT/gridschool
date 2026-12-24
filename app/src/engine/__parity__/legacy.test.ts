@@ -458,31 +458,6 @@ test.each(engine.ORDER)('Watch skill %i picks the same Careful look-alike', (t) 
   equal(alikeShape(x), evaluate(`(()=>{const x=watchPosition(${t});return alikeShape(x)})()`));
 });
 
-// a lesson written as steps has its own words and boards (engine/steps/steps.test.ts checks those)
-test.each(engine.ORDER.filter((t) => !engine.hasSteps(t)))(
-  'Watch skill %i preserves every caption, view, section and duration',
-  async (t) => {
-    const frames = await engine.walkthrough(t);
-    const expected = evaluate<engine.WalkthroughFrame[]>(`
- (()=>{
-  const t=${t},x=watchPosition(t),frames=tutFrames(t,x);
-  return frames.map(({fx,...fr},index)=>{
-   const v=blankView([...x.b],x.m?[...x.m]:emptyNotes());v.gone=new Set();v.clickable=new Set();
-   if(t===S.SCAN)v.m=emptyNotes();
-   if(t===S.CORNER||t===S.CENTER)Object.assign(v,{corner:emptyNotes(),center:emptyNotes(),markNew:new Set(),markCut:new Set(),markMissing:new Set()});
-   for(let k=0;k<=index;k++)frames[k].fx(v);
-   if(fr.rot)turnView(v);
-   v.dim=fr.dim??true;
-   v.keyLabel=t===S.SCAN?'Blocking numbers':t===S.STRONG?'The two ends':t===S.CORNER?'Blocking numbers':t===S.CENTER?'This square':'The pattern';
-   delete v._pre;delete v._save;
-   return {...fr,view:v};
-  });
- })()`);
-    equal(frames, expected);
-    equal(engine.walkthroughSections(frames), evaluate(`tutSections(tutFrames(${t},watchPosition(${t})))`));
-  },
-);
-
 test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', async () => {
   const prefs = { auto: true, marks: false };
   let game = await engine.startPlay(2, 20);
@@ -750,7 +725,7 @@ test('Use it pad repeats the legacy already-ruled-out toast and feedback without
   expect(board.msg).toBeNull();
 });
 
-test('Mastered recap and Spot completion text match their legacy screens', async () => {
+test('Mastered facts and Spot completion text match their legacy screens', () => {
   const screens = source('js/screens.js');
   const mastered = screens.slice(screens.indexOf('function masteredHtml('), screens.indexOf('// Keep sharp: mixed'));
   const sourceFacts = mastered.slice(
@@ -761,14 +736,12 @@ test('Mastered recap and Spot completion text match their legacy screens', async
     const lesson = { mastered: true, applied: true };
     const attempts = [{ ok: true }, { ok: false }];
     const spot = { ...engine.freshSpot(), best: 2, ...(t % 2 ? { fast: 17 } : {}) };
-    const frames = await engine.walkthrough(t);
-    const actual = engine.masteredSummary(t, frames, lesson, undefined, spot);
-    const { recap, facts } = evaluate<{ recap: string; facts: [string | number, string][] }>(`(()=>{
+    const actual = engine.masteredSummary(t, lesson, undefined, spot);
+    const { facts } = evaluate<{ facts: [string | number, string][] }>(`(()=>{
       const t=${t};progress.lessons[t]={...(${JSON.stringify(lesson)}),attempts:${JSON.stringify(attempts)},spot:${JSON.stringify(spot)}};
       ${sourceFacts}
-      return {recap,facts};
+      return {facts};
     })()`);
-    if (!engine.hasSteps(t)) expect(actual.recap).toBe(recap);
     equal(
       actual.facts,
       facts.map(([value, label]) => ({ value: typeof value === 'string' ? speedWords(value) : value, label })),

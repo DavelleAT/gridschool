@@ -1,4 +1,4 @@
-// A lesson's steps, as data. This is the one source for every lesson that has moved to it (README.md says how): the
+// A lesson's steps, as data. This is the one source for every lesson (README.md says how): the
 // words, the board of every step, and what Mastered and Today draw all come from the lesson's own file. The fields are
 // the ones in DESIGN.md, section 8, with the same names, so a step from the approved mock can be pasted in.
 //
@@ -10,6 +10,15 @@ import type { CellDigit } from '../types';
 
 /** Which part of the lesson a step is in: the markers at the top are grouped by it. */
 export type LessonPart = 'what' | 'why' | 'careful' | 'more' | 'tip' | 'short';
+/** The part's name, for a screen reader. */
+export const PART_NAMES: Record<LessonPart, string> = {
+  what: 'What it is',
+  why: 'Why it works',
+  careful: 'Careful',
+  more: 'More examples',
+  tip: 'Tip',
+  short: 'In short',
+};
 
 /** A row, column or box, by a square in it: filled ('row', 'col', 'box'), growing out from that square, or outlined
  *  ('rrail' a row, 'crail' a column). Then a delay in seconds. */

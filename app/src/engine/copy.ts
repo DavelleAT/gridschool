@@ -164,7 +164,6 @@ export function spotStreakNote(run: Pick<SpotRun, 't' | 'up' | 'mixed' | 'broke'
 
 export function masteredSummary(
   t: Technique,
-  frames: readonly { cap: string; short?: boolean }[],
   lesson: LessonProgress,
   /** the Practice round that passed: right first time, out of (fix T17; none in a save from before it was kept) */
   pass?: { best: number; of: number },
@@ -172,8 +171,6 @@ export function masteredSummary(
   /** which skills are mastered: Next skill passes over them (C13) */
   mastered?: (k: Technique) => boolean,
 ) {
-  const cap = (frames.find((f) => f.short) ?? frames.at(-1))?.cap.replace(/^In short: /, '') ?? '';
-  const recap = cap.charAt(0).toUpperCase() + cap.slice(1);
   const got = applySolved(t, lesson);
   const facts: { value: string | number; label: string }[] = [];
   // the round that passed, as the player saw it ("5 of 6"), not the last ten answers (fix T17)
@@ -185,7 +182,6 @@ export function masteredSummary(
   return {
     title: 'You’ve mastered ' + lessonName(t),
     eyebrow: `Skill ${ORDER.indexOf(t) + 1} of ${ORDER.length}`,
-    recap,
     facts,
     next:
       next === t

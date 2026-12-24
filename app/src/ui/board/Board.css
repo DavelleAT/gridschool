@@ -638,14 +638,6 @@
 .board-cell.m-answer :is(.board-digit, .board-notes, .board-marks) {
   color: var(--ink);
 }
-/* a walkthrough's found answer, once its digit shows, is green: green means right or done (design review M5) */
-.lesson-watch .board-cell.m-answer:has(> .board-digit) {
-  background: var(--seen);
-  box-shadow: none;
-}
-.lesson-watch .board-cell.m-answer:has(> .board-digit) .board-digit {
-  color: var(--seen-ink);
-}
 /* a right Practice or Spot answer: the same green as the intro's right square (D27), not the selection's pink */
 .lesson-board-wrap.is-right .board-cell.m-answer {
   background: var(--seen);

@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Every lesson written as steps, checked step by step against its board: the words, the marks and the sudoku have to
-// agree. A new lesson is covered as soon as it's listed in index.ts.
+// Every lesson, checked step by step against its board: the words, the marks and the sudoku have to
+// agree.
 import { describe, expect, it, test } from 'vitest';
 import {
   ORDER,
@@ -10,7 +10,6 @@ import {
   candidates,
   colourChains,
   findMoves,
-  hasSteps,
   lessonFor,
   movesFor,
   notePairs,
@@ -27,12 +26,7 @@ import {
   type WatchStep,
 } from '../index';
 
-const STEPPED = ORDER.filter(hasSteps);
-const load = async (t: Technique): Promise<StepLesson> => {
-  const lesson = await stepLesson(t);
-  if (!lesson) throw new Error(`skill ${String(t)} has no steps`);
-  return lesson;
-};
+const load = stepLesson;
 const nums = (r: object | undefined) => Object.entries(r ?? {}).map(([i, d]) => [Number(i), Number(d)] as const);
 const sees = (a: number, b: number) => !!peers[a]?.includes(b);
 const plain = (p: string) => p.replace(/\{\w+\|([^}]+)\}/g, '$1').replace(/<\/?b>/g, '');
@@ -48,7 +42,7 @@ function shown(lesson: StepLesson, s: WatchStep) {
   return { g, m, n, v, put, cut, push, open: [...(s.open ?? []), ...(push ? [push.to[0]] : [])] };
 }
 
-describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
+describe.each(ORDER)('Lesson %i, written as steps', (t) => {
   test('every board has one answer, and every note could be written there', async () => {
     const lesson = await load(t);
     for (const s of [lesson, ...lesson.steps.filter((x) => x.g)]) {
@@ -887,6 +881,14 @@ describe('where someone left off', () => {
     expect(await at(S.XWING, { watchFrame: 999, learned: true })).toBe('one-digit');
     expect(await at(S.XWING, {})).toBe('one-digit');
     expect(await at(S.XWING, { watchStep: 'no-such-step' })).toBe('one-digit');
+  });
+  it('corner and center notes are never mentioned to someone who hasn’t watched that lesson', async () => {
+    for (const t of ORDER) {
+      if (t === S.CORNER || t === S.CENTER) continue;
+      const { steps } = lessonFor(await load(t), { corner: false, center: false });
+      for (const s of steps)
+        expect(s.h + ' ' + plain(s.p), `${String(t)} ${s.id}`).not.toMatch(/(corner|center) note/i);
+    }
   });
   it('a step about an optional lesson shows only once that one is watched', async () => {
     const base = await load(S.SCAN);

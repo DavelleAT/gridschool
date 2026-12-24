@@ -8,12 +8,6 @@
   color: var(--ink-2);
   margin: 0;
 }
-.lesson-loading {
-  font: var(--type-body);
-  color: var(--ink-2);
-  padding: var(--sp-6) 0;
-  text-align: center;
-}
 .lesson-cover {
   display: flex;
   align-items: center;
@@ -151,153 +145,9 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* caption color chips (the live app's capHtml), matching the board's marks */
-.cap-nw {
-  white-space: nowrap;
-}
-.cap-chip {
-  display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
-  margin-right: 0.25em;
-  vertical-align: -0.05em;
-  background: var(--open-soft);
-  box-shadow: inset 0 0 0 1.5px var(--open);
-}
-.cap-chip-red {
-  background: var(--open-soft);
-  box-shadow: inset 0 0 0 1.5px var(--open);
-}
-.cap-chip-cblue,
-.cap-chip-bwing,
-.cap-chip-floor {
-  background: color-mix(in srgb, var(--mine) 26%, var(--cell));
-  box-shadow: inset 0 0 0 1.5px var(--mine);
-}
-.cap-chip-corange,
-.cap-chip-roof,
-.cap-chip-end {
-  background: color-mix(in srgb, var(--open) 34%, var(--cell));
-  box-shadow: inset 0 0 0 1.5px var(--open);
-}
-.cap-chip-boxn {
-  background: color-mix(in srgb, var(--mine) 12%, var(--cell));
-  box-shadow: inset 0 0 0 1.5px var(--mine);
-}
-.cap-chip-wall,
-.cap-chip-string,
-.cap-chip-link {
-  height: 0.2em;
-  vertical-align: 0.2em;
-  background: var(--mine);
-  box-shadow: none;
-}
-
-/* Watch */
-/* the caption sits on the page, no card; Back and Next go to the bottom of the screen */
-.watch-card.ui-card {
-  margin-top: 12px;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  border: 0;
-}
-.watch-card-top .ui-chip {
-  padding: 0;
-  min-height: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--ink-2);
-  font: 700 var(--fs-15)/1.2 var(--text);
-}
-.watch-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-bottom: 8px;
-}
-/* the caption keeps to the top of their room (design review P5) */
-.watch-say {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  min-height: 92px;
-}
-.watch-text {
-  flex: 1;
-  margin: 0;
-  font: 600 var(--fs-17)/1.45 var(--text);
-  padding-bottom: 6px;
-  animation: lesson-swap 260ms var(--glide);
-}
-@keyframes lesson-swap {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-}
-/* Back, the dots, then Next across the rest of the row */
-.watch-ctl {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-.watch-ctl .watch-progress {
-  order: -1;
-  flex-basis: 100%;
-  justify-content: flex-start;
-  margin-inline: 0;
-  margin-bottom: 4px;
-}
-.watch-next.ui-btn {
-  flex: 1;
-  min-width: 112px;
-}
-/* a sideways swipe steps through; up and down still scroll */
-.watch-swipe {
-  touch-action: pan-y;
-}
-/* one bar, green for the steps seen */
-.watch-progress {
-  justify-self: center;
-  width: min(100%, 120px);
-  height: 6px;
-  margin-inline: auto;
-  background: var(--line);
-  overflow: hidden;
-}
-.watch-progress i {
-  display: block;
-  height: 100%;
-  background: var(--seen);
-  transition: width 240ms var(--glide);
-}
-.watch-tip {
-  display: none;
-  margin-top: 14px;
-}
 @media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
   .lesson-page {
     max-width: none;
-  }
-  .lesson-wide {
-    display: grid;
-    grid-template-columns: minmax(0, 600px) 380px;
-    gap: 40px;
-    justify-content: center;
-    align-items: start;
-  }
-  .lesson-wide .board {
-    width: min(100%, 600px, calc(100vh - 170px));
-  }
-  .watch-side {
-    margin-top: 70px;
-  }
-  .watch-tip {
-    display: block;
   }
 }
 
@@ -932,8 +782,7 @@
     max-width: none;
   }
   .q-screen,
-  .use-wide,
-  .lesson-wide {
+  .use-wide {
     display: grid;
     grid-template-columns: min(calc(100dvh - var(--top) - var(--bottom) - 8px), 52vw) minmax(0, 1fr);
     column-gap: var(--sp-5);
@@ -948,90 +797,35 @@
     position: sticky;
     top: var(--top);
   }
-  .use-side,
-  .watch-side {
+  .use-side {
     margin-top: 0;
   }
   /* D3: the board starts at the top of the window, as Play's does; the title, the stage chips and everything else go in
      the side column. One grid for the whole page (only while a lesson board is up: not a round end or a solved Use it,
      which keep their own layouts); the stage's own wrappers are no boxes of their own. */
-  .lesson-page:has(
-    > .q-screen > .lesson-board-wrap,
-    .watch-board-col > .lesson-board-wrap,
-    .use-board-col > .use-board-fit
-  ) {
+  .lesson-page:has(> .q-screen > .lesson-board-wrap, .use-board-col > .use-board-fit) {
     display: grid;
     grid-template-columns: min(calc(100dvh - var(--top) - var(--bottom) - 8px), 52vw) minmax(0, 1fr);
     column-gap: var(--sp-5);
     align-items: start;
   }
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    > *,
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    :is(.q-screen, .lesson-wide, .use-wide, .watch-board-col, .use-board-col)
+  .lesson-page:has(> .q-screen > .lesson-board-wrap, .use-board-col > .use-board-fit) > *,
+  .lesson-page:has(> .q-screen > .lesson-board-wrap, .use-board-col > .use-board-fit)
+    :is(.q-screen, .use-wide, .use-board-col)
     > * {
     grid-column: 2;
   }
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    :is(.q-screen, .lesson-wide, .use-wide, .watch-board-col, .use-board-col) {
+  .lesson-page:has(> .q-screen > .lesson-board-wrap, .use-board-col > .use-board-fit)
+    :is(.q-screen, .use-wide, .use-board-col) {
     display: contents;
   }
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    > .screen-header,
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    .watch-board-col
-    > .screen-header,
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    .use-board-col
-    > .screen-header {
+  .lesson-page:has(> .q-screen > .lesson-board-wrap, .use-board-col > .use-board-fit) > .screen-header,
+  .lesson-page:has(> .q-screen > .lesson-board-wrap, .use-board-col > .use-board-fit) .use-board-col > .screen-header {
     grid-row: 1;
     margin-left: 0;
   }
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    .q-screen
-    > .lesson-board-wrap,
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    .watch-board-col
-    > .lesson-board-wrap,
-  .lesson-page:has(
-      > .q-screen > .lesson-board-wrap,
-      .watch-board-col > .lesson-board-wrap,
-      .use-board-col > .use-board-fit
-    )
-    .use-board-col
-    > .use-board-fit {
+  .lesson-page:has(> .q-screen > .lesson-board-wrap, .use-board-col > .use-board-fit) .q-screen > .lesson-board-wrap,
+  .lesson-page:has(> .q-screen > .lesson-board-wrap, .use-board-col > .use-board-fit) .use-board-col > .use-board-fit {
     grid-column: 1;
     grid-row: 1 / span 12;
     position: sticky;
@@ -1044,29 +838,6 @@
    takes the height the rest leaves (QuestionView's useFitBoard), and the hint line keeps three lines' room so a
    hint never pushes Check off the screen (design review B3) */
 @media (max-width: 759px) and (min-height: 501px) {
-  /* the board's column is no box of its own here, so the lesson header sticks for the whole page (D5) */
-  .watch-board-col {
-    display: contents;
-  }
-  /* Watch fills the screen: the caption under the board, Back and Next at the bottom where the thumb is */
-  .lesson-watch .watch-swipe {
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100dvh - var(--top) - var(--bottom) - var(--sp-6));
-  }
-  .lesson-watch .watch-side,
-  .lesson-watch .watch-card {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .lesson-watch .watch-ctl {
-    margin-top: auto;
-  }
-  /* the caption a little larger, which closes some of the empty height */
-  .lesson-watch .watch-text {
-    font-size: calc(var(--fs-17) * 1.12);
-  }
   .app-screen:has(.q-screen) {
     padding-bottom: var(--bottom);
   }
@@ -1164,12 +935,6 @@
      (D8) */
   .q-screen .q-title {
     min-height: 2lh;
-  }
-  /* Watch: the room under the board goes to a bigger caption, so they read as one with Next; the
-     caption still starts in the same place every step (nothing jumps) (Codex C22) */
-  .lesson-watch .watch-text {
-    font-size: calc(var(--fs-17) * 1.24);
-    line-height: 1.42;
   }
 }
 /* a short phone held upright (375x667): Use it's board takes the height the coach, the tools and the pad leave, so
@@ -1329,34 +1094,8 @@
 .q-screen[data-more] > .q-bar {
   box-shadow: 0 -1.5px 0 var(--line);
 }
-/* a short phone: the walkthrough board gives up a little width so the longest caption and its controls fit (M4) */
-@media (max-width: 759px) and (max-height: 700px) and (min-height: 501px) {
-  .lesson-watch .lesson-board-wrap {
-    width: 92%;
-    margin-inline: auto;
-  }
-  .lesson-watch .watch-text {
-    font-size: var(--fs-16);
-    line-height: 1.4;
-  }
-}
-/* the smallest phones (320x568): a smaller board and caption, so Next is on screen at every step (Codex C8). 72% of the
-   column, the questions' floor, since the lesson header's steps got a real 44px row (Codex R3 #1): 80% left Next 4px
-   off the bottom on CI's fonts */
+/* the smallest phones (320x568) */
 @media (max-width: 759px) and (max-height: 600px) and (min-height: 501px) {
-  .lesson-watch .lesson-board-wrap {
-    width: 72%;
-  }
-  .lesson-watch .watch-say {
-    min-height: 0;
-  }
-  .lesson-watch .watch-text {
-    font-size: var(--fs-15);
-    line-height: 1.35;
-  }
-  .lesson-watch .watch-ctl {
-    margin-top: 4px;
-  }
   /* Spot: the tab already says Spot, so its "Spot practice" line goes and the board keeps the room */
   .q-ask.has-side:has(> .spot-timer) .q-ask-top > .lesson-micro {
     display: none;
@@ -1372,7 +1111,6 @@
 
 /* a tablet: the same two columns, narrower (D24) */
 @media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
-  .lesson-wide,
   .use-wide,
   .use-finish {
     grid-template-columns: minmax(0, 1fr) 272px;

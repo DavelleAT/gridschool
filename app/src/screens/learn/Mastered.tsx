@@ -2,15 +2,8 @@
 // like a stamp (when the pattern proves one) and a green wave goes out. Then its tile flies onto its level's shelf.
 // Two ways on: "Next skill: <name>" and Back to Today (D11: one next step). The replay plays once as the screen
 // opens; nothing waits for it, Continue works from the first frame.
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import {
-  GROUPS,
-  masteredSummary,
-  nextToMaster,
-  walkthroughResume,
-  type Technique,
-  type WalkthroughFrame,
-} from '../../engine';
+import { Fragment, useCallback, useRef, useState } from 'react';
+import { GROUPS, masteredSummary, nextToMaster, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { LinkButton } from '../../ui/Button';
@@ -28,25 +21,10 @@ export default function Mastered({ t }: StageProps) {
   const spot = useSave((s) => spotOf(s, t));
   // the cheer plays once, the first time Mastered opens after mastering (the lesson clears it on entering)
   const [cheer] = useState(() => !!L.cheer);
-  const [frames, setFrames] = useState<WalkthroughFrame[] | null>(null);
   const [ended, setEnded] = useState(false);
   const shelf = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const motion = useMotionOn();
-  useEffect(() => {
-    let live = true;
-    void walkthroughResume(t, {}).then(
-      (r) => {
-        if (live) setFrames(r.frames);
-      },
-      () => {
-        /* MasteredReplay offers retry. */
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [t]);
 
   // the tile flies from the board onto its place on the shelf (transform only), once the replay ends
   const onDone = useCallback(() => {
@@ -69,7 +47,7 @@ export default function Mastered({ t }: StageProps) {
   const pass = useSave((s) => passRecord(s.learn.sessions, idOf(t)));
   const lessons = useSave((s) => s.learn.lessons);
   const isMastered = (k: Technique) => !!lessons[idOf(k)]?.mastered;
-  const sum = masteredSummary(t, frames ?? [], L, pass, spot, isMastered);
+  const sum = masteredSummary(t, L, pass, spot, isMastered);
   // the next skill not mastered yet (C13), not just the next in order
   const next = nextToMaster(t, isMastered);
   const last = next === t;

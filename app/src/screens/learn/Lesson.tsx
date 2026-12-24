@@ -7,14 +7,13 @@ import { navigate } from '../../shell/router';
 import { RESTORE_MESSAGES, useSave, useSaveActions, useSaveStatus } from '../../save';
 import { Banner } from '../../ui/Card';
 import { Button } from '../../ui/Button';
-import { hasApply, hasSpot, hasSteps, type Stage, type Technique } from '../../engine';
+import { hasApply, hasSpot, type Stage, type Technique } from '../../engine';
 import { useLessonKeys } from './lessonKeys';
 import { idOf, isStageRoute, lessonHref, openLesson, openingStage, spotEnded, STAGE_OF, techOf } from './model';
 import '../../ui/Card.css';
 import './lesson.css';
 
 const LessonPlayer = lazyScreen(() => import('./LessonPlayer'));
-const Watch = lazyScreen(() => import('./Watch'));
 const Practice = lazyScreen(() => import('./Practice'));
 const UseIt = lazyScreen(() => import('./UseIt'));
 const Mastered = lazyScreen(() => import('./Mastered'));
@@ -95,11 +94,10 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
   const [spotVisit, setSpotVisit] = useState({ t, shown: spotOpen });
   if (spotVisit.t !== t || (spotOpen && !spotVisit.shown)) setSpotVisit({ t, shown: spotOpen });
   const spotKept = spotVisit.t === t && spotVisit.shown ? t : null;
-  // a lesson written as steps plays in the new player, and says itself when it's open in another tab
-  const steps = stage === 'learn' && hasSteps(t);
   return (
     <SpotVisit.Provider value={spotKept}>
-      {writer === 'elsewhere' && !steps ? (
+      {/* the lesson player says it itself */}
+      {writer === 'elsewhere' && stage !== 'learn' ? (
         <div className="lesson-cover">
           <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
           <Button size="sm" variant="quiet" onClick={status.takeOver}>
@@ -108,8 +106,7 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
         </div>
       ) : null}
       <Suspense fallback={null}>
-        {steps ? <LessonPlayer key={mount('l')} {...props} /> : null}
-        {stage === 'learn' && !steps ? <Watch key={mount('w')} {...props} /> : null}
+        {stage === 'learn' ? <LessonPlayer key={mount('l')} {...props} /> : null}
         {stage === 'drill' ? <Practice key={mount('p')} {...props} /> : null}
         {stage === 'apply' ? <UseIt key={mount('u')} {...props} /> : null}
         {stage === 'spot' ? <Spot key={mount('s')} {...props} /> : null}

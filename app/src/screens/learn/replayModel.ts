@@ -4,17 +4,9 @@
 //   stamp the answer only when the pattern proves one, then a green wave.
 // A pattern that only erases notes stops there: the cuts are exactly the lesson's "erase" step (never a note from a
 // what-if step), and the squares it changed keep a ring. No number is stamped that the pattern doesn't prove.
-// Today's "Next up" picture is built from the same Watch frames (miniModel.ts), and `pattern` below is its own
+// Today's "Next up" picture is built from the same steps (miniModel.ts), and `pattern` below is its own
 // pattern-cell set, so the two always show the same squares.
-import {
-  IDS,
-  solutions,
-  units,
-  values,
-  type Technique,
-  type WalkthroughFrame,
-  type WalkthroughView,
-} from '../../engine';
+import { IDS, solutions, units, values, type PatternRole, type StepPicture, type Technique } from '../../engine';
 import { patternCells, pickFrame } from '../today/miniModel';
 
 export type Tone = 'key' | 'a' | 'b';
@@ -85,12 +77,12 @@ function uniq<T>(xs: Iterable<T>): T[] {
   return [...new Set(xs)];
 }
 
-export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): ReplayPlan {
+export function replayOf(t: Technique, frames: readonly StepPicture[]): ReplayPlan {
   const id = IDS[t] ?? '';
   if (MARKS[id]) return marksReplay(t, frames, MARKS[id]);
-  const base: WalkthroughView | null = pickFrame(frames);
-  const fin = (frames.find((f) => f.short) ?? frames.at(-1))?.view;
-  if (!fin) throw new Error(`no frames for ${id}`);
+  const base = pickFrame(frames);
+  const fin = frames.at(-1);
+  if (!fin) throw new Error(`no steps for ${id}`);
   const views = base ? [base, fin] : [fin];
   const given = [...fin.given];
   const solution = solutions(given, 1)[0] ?? [...fin.b];
@@ -98,19 +90,20 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
 
   // the notes that go: exactly what the lesson's proof erases. `red` also marks what-if notes in its contradiction
   // steps (some of them true), and more examples use other boards, so neither counts
-  const cutIds = frames.find((f) => f.id === 'erase')?.view.gone ?? [];
-  // the digits the lesson talks about on this board (their notes show)
-  const here = frames.filter((f) => f.view.given.join() === given.join());
-  const talked = here.flatMap((f) => [...f.view.red, ...f.view.gone]);
-  const hiIds = uniq(views.flatMap((v) => v.hiNotes ?? []));
+  const cutIds = frames.find((f) => f.id === 'erase')?.gone ?? [];
+  // the digits the pattern erases on this board (their notes show); once it has, others may go too
+  const here = frames.filter((f) => f.given.join() === given.join());
+  const erased = here.findIndex((f) => f.id === 'erase');
+  const talked = here.slice(0, erased < 0 ? undefined : erased + 1).flatMap((f) => [...f.red, ...f.gone]);
+  const hiIds = uniq(views.flatMap((v) => v.hiNotes));
   // Strong links is about one link; the lesson shows two only to say what comes next. Another board's links aren't this
   // pattern's.
-  const chainFrame = (id === 'strong' ? [] : here).reduce<WalkthroughView>(
-    (best, f) => ((f.view.chains?.length ?? 0) > (best.chains?.length ?? 0) ? f.view : best),
+  const chainFrame = (id === 'strong' ? [] : here).reduce(
+    (best, f) => (f.chains.length > best.chains.length ? f : best),
     fin,
   );
-  const chains = chainFrame.chains ?? [];
-  const roles = new Map<number, string>(views.flatMap((v) => v.roles ?? []));
+  const { chains } = chainFrame;
+  const roles = new Map(views.flatMap((v) => v.roles));
   const outline = uniq(views.flatMap((v) => v.outline));
   const key = uniq(views.flatMap((v) => v.key));
 
@@ -129,7 +122,7 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
   // ---- the stamp: only a number the pattern proves (the lesson's ghost digit, or the sweep's one square)
   let stampCell: number | null = null;
   if (SWEEP.has(id)) stampCell = fin.key[0] ?? key[0] ?? 0;
-  else if (PLACES.has(id)) stampCell = fin.ghost?.[0] ?? null;
+  else if (PLACES.has(id)) stampCell = fin.placed?.[0] ?? null;
   const stamp: ReplayStamp | null =
     stampCell === null
       ? null
@@ -186,9 +179,14 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
       if (ca.length) steps.push({ k: 'light', cells: ca, tone: 'a' });
       if (cb.length) steps.push({ k: 'light', cells: cb, tone: 'b' });
     }
-    if (!chains.length) {
-      if (a.length) steps.push({ k: 'light', cells: a, tone: 'a' });
-      if (b.length) steps.push({ k: 'light', cells: b, tone: 'b' });
+    // the ones no link has lit: a pattern with none, or a W-Wing's wings
+    const linked = new Set(chains.flatMap(([x, y]) => [x, y]));
+    for (const [cells, tone] of [
+      [a, 'a'],
+      [b, 'b'],
+    ] as const) {
+      const rest = cells.filter((i) => !linked.has(i));
+      if (rest.length) steps.push({ k: 'light', cells: rest, tone });
     }
     const ruled = uniq(views.flatMap((v) => v.ruled));
     if (ruled.length) steps.push({ k: 'hatch', cells: ruled });
@@ -196,13 +194,13 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
       (s) => s.split(',').map(Number) as [number, number],
     ))
       steps.push({ k: 'line', a: from, b: to, look: true });
-    const marks = uniq(frames.flatMap((f) => f.view.markCut ?? []));
+    const marks = uniq(frames.flatMap((f) => f.markCut));
     if (cutIds.length || marks.length) steps.push({ k: 'cut', ids: uniq([...cutIds, ...marks]) });
   }
 
   // ---- where the outcome is, and what a screen reader is told
   const cutCells = uniq(cutIds.map((x) => noteId(x)[0]));
-  const ends = id === 'strong' ? uniq((fin.hiNotes ?? []).map((x) => noteId(x)[0])) : [];
+  const ends = id === 'strong' ? uniq(fin.hiNotes.map((x) => noteId(x)[0])) : [];
   const outcome = stampCell !== null ? [stampCell] : cutCells.length ? cutCells : ends;
   const said = sayOf(id, stamp, cutIds, ends, D);
   const wave = uniq([...outline.flatMap((u) => units[u] ?? []), ...lit, ...outcome]);
@@ -224,32 +222,32 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
 /** Corner and Center notes: the real small marks, one erased by a number that lands, then the number left. */
 function marksReplay(
   t: Technique,
-  frames: readonly WalkthroughFrame[],
+  frames: readonly StepPicture[],
   how: { kind: 'corner' | 'center'; look: string; land: string },
 ): ReplayPlan {
-  const view = (step: string) => {
+  const at = (step: string) => {
     const f = frames.find((x) => x.id === step);
     if (!f) throw new Error(`no ${step} step for ${how.kind}`);
-    return f.view;
+    return f;
   };
-  const look = view(how.look);
-  const land = view(how.land);
-  const erase = view('erase-marks');
-  const fin = view('place');
-  const [cell, digit] = fin.ghost ?? [0, 0];
-  const [landed, landedDigit] = land.ghost ?? [0, 0];
+  const look = at(how.look);
+  const land = at(how.land);
+  const erase = at('erase-marks');
+  const fin = at('place');
+  const [cell, digit] = fin.placed ?? [0, 0];
+  const [landed, landedDigit] = land.placed ?? [0, 0];
   const solution = solutions(fin.given, 1)[0] ?? [...fin.b];
   const shown = [...fin.b];
   shown[cell] = 0;
   shown[landed] = 0;
-  const at: Record<number, number[]> = {};
-  for (const [i, mask] of (view('write-marks')[how.kind] ?? []).entries()) if (mask) at[i] = values(mask);
-  const cutIds = erase.markCut ?? [];
+  const written: Record<number, number[]> = {};
+  for (const [i, mask] of (at('write-marks')[how.kind] ?? []).entries()) if (mask) written[i] = values(mask);
+  const cutIds = [...erase.markCut];
 
   const steps: ReplayStep[] = [];
   for (const u of look.outline) steps.push({ k: 'outline', u });
-  if (look.key.length) steps.push({ k: 'light', cells: look.key, tone: 'key' });
-  if (look.ruled.length) steps.push({ k: 'hatch', cells: look.ruled });
+  if (look.key.length) steps.push({ k: 'light', cells: [...look.key], tone: 'key' });
+  if (look.ruled.length) steps.push({ k: 'hatch', cells: [...look.ruled] });
   for (const [a, b] of look.links) steps.push({ k: 'line', a, b, look: true });
   steps.push({ k: 'mark' });
   steps.push({ k: 'place', cell: landed, digit: landedDigit });
@@ -268,7 +266,7 @@ function marksReplay(
     solution,
     steps,
     stamp: { cell, digits: [digit] },
-    marks: { kind: how.kind, at },
+    marks: { kind: how.kind, at: written },
     outcome: [cell],
     said,
     wave: uniq([...look.outline.flatMap((u) => units[u] ?? []), ...(units[boxOf(cell)] ?? [])]),
@@ -314,8 +312,8 @@ function sayOf(
   return `One of these two squares must be ${[...D].join()}: ${ends.map(square).join(' or ')}.`;
 }
 
-const ROLE_A = new Set(['cblue', 'bwing', 'floor']);
-const ROLE_B = new Set(['corange', 'roof', 'end']);
+const ROLE_A = new Set<PatternRole>(['circle', 'wing']);
+const ROLE_B = new Set<PatternRole>(['diamond']);
 
 /** The notes a square has with no notes shown: the digits no peer holds. */
 function candidatesOf(b: readonly number[], i: number): number {

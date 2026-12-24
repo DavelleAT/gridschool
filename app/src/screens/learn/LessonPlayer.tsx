@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   S,
-  TUT_SECS,
+  PART_NAMES,
   boardOf,
   learnDone,
   lessonFor,
@@ -53,7 +53,7 @@ export default function LessonPlayer(props: StageProps) {
     let live = true;
     void download(stepLesson(t)).then(
       (found) => {
-        if (!live || !found) return;
+        if (!live) return;
         const lesson = lessonFor(found, { corner, center });
         setReady({ lesson, at: placeInLesson(t, lesson, saved) });
       },
@@ -210,7 +210,7 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
             aria-live="polite"
             style={fit ? { fontSize: `${String(fit.size)}px`, minHeight: `${String(fit.tall)}px` } : undefined}
           >
-            <span className="sr-only">{`${count}, ${TUT_SECS[step.part][0]}.`}</span>
+            <span className="sr-only">{`${count}, ${PART_NAMES[step.part]}.`}</span>
             <StepWords step={step} />
           </div>
           {fit ? null : (

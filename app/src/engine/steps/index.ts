@@ -1,10 +1,10 @@
-// Which lessons are written as steps, and where someone who left off picks up. A lesson listed here plays in the new
-// player and has no file in ../watch; every other lesson plays in the old one.
+// Every lesson, loaded when it's opened, and where someone who left off picks up.
 import type { Technique } from '../curriculum';
 import { savedStepId, type SavedPlace } from '../saved-place';
 import type { StepLesson } from './format';
+import { picturesOf, type StepPicture } from './pictures';
 
-const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>> = {
+const loaders: Record<Technique, () => Promise<{ lesson: StepLesson }>> = {
   0: () => import('./scan'),
   1: () => import('./notes'),
   2: () => import('./nakedsingle'),
@@ -29,14 +29,11 @@ const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>>
   21: () => import('./er'),
 };
 
-/** This lesson is written as steps. */
-export const hasSteps = (t: Technique): boolean => t in loaders;
+/** A lesson's steps, loaded when it's opened. */
+export const stepLesson = async (t: Technique): Promise<StepLesson> => (await loaders[t]()).lesson;
 
-/** A lesson's steps, loaded when it's opened; null for one still in the old frames. */
-export async function stepLesson(t: Technique): Promise<StepLesson | null> {
-  const load = loaders[t];
-  return load ? (await load()).lesson : null;
-}
+/** What Mastered's replay and Today's "Next up" board draw from, loaded with the lesson. */
+export const lessonPictures = async (t: Technique): Promise<StepPicture[]> => picturesOf(await stepLesson(t));
 
 /** The lesson as this player sees it: a step about an optional lesson shows only once they've watched that one. */
 export const lessonFor = (lesson: StepLesson, watched: { corner: boolean; center: boolean }): StepLesson => ({
@@ -56,5 +53,6 @@ export function placeInLesson(t: Technique, lesson: StepLesson, saved: SavedPlac
   return index > 0 && index < last ? index : 0;
 }
 
-export { boardOf, notePairs, pushed, whatIf } from './format';
+export { PART_NAMES, boardOf, notePairs, pushed, whatIf } from './format';
+export { picturesOf, type PatternRole, type StepPicture } from './pictures';
 export type * from './format';

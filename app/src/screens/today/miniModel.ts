@@ -1,10 +1,10 @@
 // Today's "Next up" picture: a small board of the skill's own pattern, drawn from
-// the lesson's own Watch example, so every skill gets its own picture without anyone drawing twenty by hand.
-// It takes the "What it is" frame that shows the most of the pattern, keeps only the rows and columns the pattern
+// the lesson's own example, so every skill gets its own picture without anyone drawing twenty by hand.
+// It takes the "What it is" step that shows the most of the pattern, keeps only the rows and columns the pattern
 // touches (at most 5 of each, padded to at least 3), and maps the engine's marks onto them: the answer square pink
 // with a "?", key squares light pink, a technique's two roles blue and orange, ruled-out squares hatched, notes to
 // erase struck, strong links as lines. Pure and testable; TodayMini.tsx draws it.
-import { values, type WalkthroughFrame, type WalkthroughView } from '../../engine';
+import { values, type PatternRole, type StepPicture } from '../../engine';
 
 export type MiniKind = 'q' | 'key' | 'role-a' | 'role-b' | 'out' | 'cause';
 export interface MiniCell {
@@ -30,57 +30,47 @@ export interface MiniView {
   lines: MiniLine[];
 }
 
-// the engine's technique roles, as the lesson board maps them (viewProps ROLE_MARK): blue side, orange side, key
-const ROLE: Record<string, MiniKind> = {
-  cblue: 'role-a',
-  bwing: 'role-a',
-  floor: 'role-a',
-  corange: 'role-b',
-  roof: 'role-b',
-  end: 'role-b',
-  pivot: 'key',
-  knot: 'key',
-  link: 'key',
-};
+// a chain's two sets, or a pattern's wings
+const ROLE: Record<PatternRole, MiniKind> = { circle: 'role-a', wing: 'role-a', diamond: 'role-b' };
 
 const rc = (i: number): [number, number] => [Math.floor(i / 9), i % 9];
 const cellOf = (id: string) => Number(id.split(':')[0]);
 const digitOf = (id: string) => Number(id.split(':')[1]);
 
-export function patternCells(v: WalkthroughView): number[] {
+export function patternCells(v: StepPicture): number[] {
   const out = new Set<number>();
   for (const i of v.key) out.add(i);
   for (const i of v.answer) out.add(i);
-  for (const [i] of v.roles ?? []) out.add(i);
-  for (const [a, b] of v.chains ?? []) {
+  for (const [i] of v.roles) out.add(i);
+  for (const [a, b] of v.chains) {
     out.add(a);
     out.add(b);
   }
   for (const id of v.red) out.add(cellOf(id));
   for (const [i] of v.links) out.add(i);
-  if (v.ghost) out.add(v.ghost[0]);
+  if (v.placed) out.add(v.placed[0]);
   return [...out].filter((i) => Number.isInteger(i) && i >= 0 && i < 81);
 }
 
-const score = (v: WalkthroughView) =>
+const score = (v: StepPicture) =>
   v.key.length +
   v.answer.length * 2 +
-  (v.roles ?? []).length +
-  2 * (v.chains ?? []).length +
+  v.roles.length +
+  2 * v.chains.length +
   v.red.length +
   v.links.length +
   Math.min(v.ruled.length, 4);
 
-/** The frame that shows the pattern best: from "What it is" when it has one, the latest of the fullest. */
-export function pickFrame(frames: readonly WalkthroughFrame[]): WalkthroughView | null {
-  const what = frames.filter((f) => f.sec === 'what');
-  const pool = what.some((f) => score(f.view) > 0) ? what : frames;
-  let best: WalkthroughView | null = null;
+/** The step that shows the pattern best: from "What it is" when it has one, the latest of the fullest. */
+export function pickFrame(frames: readonly StepPicture[]): StepPicture | null {
+  const what = frames.filter((f) => f.part === 'what');
+  const pool = what.some((f) => score(f) > 0) ? what : frames;
+  let best: StepPicture | null = null;
   let bestScore = 0;
   for (const f of pool) {
-    const s = score(f.view);
+    const s = score(f);
     if (s >= bestScore && s > 0) {
-      best = f.view;
+      best = f;
       bestScore = s;
     }
   }
@@ -102,7 +92,7 @@ function pickLines(used: number[], centre: number, min: number, max: number): nu
   return [...set].sort((a, b) => a - b);
 }
 
-export function miniOf(v: WalkthroughView): MiniView {
+export function miniOf(v: StepPicture): MiniView {
   const pat = patternCells(v);
   const focus = [...v.answer, ...v.key];
   const mid = (pick: (i: number) => number, from: number[]) =>
@@ -135,7 +125,7 @@ export function miniOf(v: WalkthroughView): MiniView {
     n,
   );
 
-  const roles = new Map(v.roles ?? []);
+  const roles = new Map(v.roles);
   const red = new Map<number, number[]>();
   for (const id of v.red) red.set(cellOf(id), [...(red.get(cellOf(id)) ?? []), digitOf(id)]);
   const patSet = new Set(pat);
@@ -147,10 +137,7 @@ export function miniOf(v: WalkthroughView): MiniView {
       if (v.answer.includes(i) && !digit) kinds.push('q');
       else if (v.key.includes(i)) kinds.push('key');
       const role = roles.get(i);
-      const roleKind = role ? ROLE[role] : undefined;
-      if (roleKind === 'key') {
-        if (!kinds.includes('key')) kinds.push('key');
-      } else if (roleKind) kinds.push(roleKind);
+      if (role) kinds.push(ROLE[role]);
       if (v.ruled.includes(i)) kinds.push('out');
       if (v.links.some(([j]) => j === i)) kinds.push('cause');
       const cell: MiniCell = { kinds, pattern: patSet.has(i) };
@@ -172,7 +159,7 @@ export function miniOf(v: WalkthroughView): MiniView {
     return y < 0 || x < 0 ? null : [y, x];
   };
   const lines: MiniLine[] = [];
-  for (const [a, b] of v.chains ?? []) {
+  for (const [a, b] of v.chains) {
     const p = at(a);
     const q = at(b);
     if (p && q) lines.push({ from: p, to: q, kind: 'chain' });

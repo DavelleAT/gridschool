@@ -1,7 +1,6 @@
 // Step 8 content round (owner, 12/9; STEP6-REPORT section 2): what each lesson says and teaches.
 import { describe, expect, it } from 'vitest';
 import {
-  hasSteps,
   CHECKPOINTS,
   GROUPS,
   ORDER,
@@ -22,6 +21,7 @@ import {
   hintText,
   isDue,
   lessonSteps,
+  lessonPictures,
   loadPlayLibrary,
   masteryRule,
   nextPractice,
@@ -39,7 +39,7 @@ import {
   startPractice,
   submitQuestion,
   trace,
-  walkthrough,
+  stepLesson,
 } from './index';
 import { orderSection } from './check';
 import type { Technique } from './index';
@@ -50,6 +50,13 @@ const firstScanTask = () => {
   if (!task) throw new Error('no Scanning warm-up');
   return task;
 };
+
+/** A lesson's steps, with their words as they read. */
+const said = async (t: Technique) =>
+  (await stepLesson(t)).steps.map((s) => ({
+    id: s.id,
+    p: s.p.replace(/\{\w+\|([^}]+)\}/g, '$1').replace(/<\/?b>/g, ''),
+  }));
 
 describe('E11: short first prompts', () => {
   it('Scanning warm-up 1 is one short question', () => {
@@ -123,16 +130,9 @@ describe('C17: the Play coach starts in plain words', () => {
 describe('E3: notes are defined, and Basics say "sees"', () => {
   const BASICS = [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE, S.CORNER, S.CENTER];
   it('Full notes opens by saying what a note is', async () => {
-    const [first] = await walkthrough(S.NOTES);
-    expect(first?.cap).toMatch(/^Notes are small numbers you write in a square to remember what it could still be\./);
+    const [first] = await said(S.NOTES);
+    expect(first?.p).toMatch(/^Notes are small numbers you write in a square to remember what it could still be\./);
   });
-  // Scanning's approved steps show a square being ruled out before they say it
-  it.each(BASICS.filter((t) => !hasSteps(t)))(
-    'skill %i: no "rules out", "ruled out" or "blocks" in its walkthrough',
-    async (t) => {
-      for (const f of await walkthrough(t)) expect(f.cap).not.toMatch(/rules? out|ruled out|\bblocks?\b/i);
-    },
-  );
   it.each(BASICS)('skill %i: no "rules out" or "blocks" in its warm-up prompts, hints or answers', (t) => {
     for (const [step, st] of lessonSteps(t).entries()) {
       if (st.type === 'intro') continue;
@@ -152,10 +152,10 @@ describe('E3: notes are defined, and Basics say "sees"', () => {
 describe('Step 8 copy (Bob): later lessons say "sees" for pattern erases, not "rules out" or "the rest of the area"', () => {
   const BASICS: number[] = [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SINGLE, S.HIDDEN_SINGLE, S.CORNER, S.CENTER];
   const LATER = ORDER.filter((t) => !BASICS.includes(t));
-  it.each(LATER)('skill %i: its walkthrough never says a pattern "rules out" a note', async (t) => {
-    for (const f of await walkthrough(t)) {
-      expect(f.cap).not.toMatch(/rules? out|ruled out/i);
-      expect(f.cap).not.toMatch(/rest of the area/i);
+  it.each(LATER)('skill %i: its lesson never says a pattern "rules out" a note', async (t) => {
+    for (const { p } of await said(t)) {
+      expect(p).not.toMatch(/rules? out|ruled out/i);
+      expect(p).not.toMatch(/rest of the area/i);
     }
   });
   it.each(LATER)('skill %i: its prompts, hints and answers say which squares lose the note', (t) => {
@@ -296,33 +296,33 @@ describe('E8: "Putting it together" checkpoints after Basics and Intermediate', 
   });
 });
 
-describe('R6: long Watch lessons drop the steps every lesson repeated', () => {
+describe('R6: long lessons drop the steps every lesson repeated', () => {
   const careful = new Set<number>([S.NAKED_SINGLE, S.CORNER, S.CENTER]);
-  it.each(ORDER)('Watch %i: no turned board, no plain "notes are back", Careful only for a real trap', async (t) => {
-    const F = await walkthrough(t);
+  it.each(ORDER)('Lesson %i: no turned board, no plain "notes are back", Careful only for a real trap', async (t) => {
+    const F = await said(t);
     const ids = F.map((f) => f.id);
     if (t !== S.SCAN) expect(ids).not.toContain('turned-board');
-    expect(F.map((f) => f.cap)).not.toContain('All the notes are back. The pattern hasn’t moved.');
+    expect(F.map((f) => f.p)).not.toContain('All the notes are back. The pattern hasn’t moved.');
     if (!careful.has(t)) expect(ids).not.toContain('look-alike');
     expect(ids).not.toContain('group-example-4');
   });
   it('one number’s notes show until the erase step brings all of them back', async () => {
-    const F = await walkthrough(S.POINTING);
-    const k = F.findIndex((f) => f.id === 'erase');
-    expect(F.slice(0, k).every((f) => f.view.only === 5)).toBe(true);
-    expect(F[k]?.view.only).toBeUndefined();
-    expect(F[k]?.sec).toBe('why');
+    const { steps } = await stepLesson(S.POINTING);
+    const k = steps.findIndex((s) => s.id === 'erase');
+    expect(steps.slice(0, k).every((s) => s.solo === 5)).toBe(true);
+    expect(steps[k]?.solo).toBeUndefined();
+    expect(steps[k]?.part).toBe('why');
   });
 });
 
-describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
-  const cap = async (t: Technique, id: string) => (await walkthrough(t)).find((f) => f.id === id)?.cap ?? '';
+describe('Reading rows in a lesson (R4, R5, R10, R12-R15)', () => {
+  const cap = async (t: Technique, id: string) => (await said(t)).find((f) => f.id === id)?.p ?? '';
   it('R4: Hidden singles opens with how it differs from Scanning', async () => {
-    const F = await walkthrough(S.HIDDEN_SINGLE);
-    expect(F[0]?.cap).toMatch(/^Scanning .*numbers on the board\. Hidden singles .*notes\.$/);
+    const F = await said(S.HIDDEN_SINGLE);
+    expect(F[0]?.p).toMatch(/^Scanning .*numbers on the board\. Hidden singles .*notes\.$/);
   });
   it('R5: Elimination says the notes are out of date, never "these N notes"', async () => {
-    for (const f of await walkthrough(S.ELIM)) expect(f.cap).not.toMatch(/these \w+ notes/i);
+    for (const { p } of await said(S.ELIM)) expect(p).not.toMatch(/these \w+ notes/i);
     expect(await cap(S.ELIM, 'stale-notes')).toMatch(/still have an 8 in their notes/);
   });
   it('R10: a placed digit sees every other square; the notes rule is for first notes', async () => {
@@ -345,12 +345,12 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
     expect(await cap(S.TOGETHER, 'try-patterns')).toContain('On this board, let’s check pointing');
   });
   it('R15: Scanning’s column example starts without its answer and places it at the end', async () => {
-    const F = await walkthrough(S.SCAN);
-    const at = (id: string) => F.find((f) => f.id === id)?.view;
-    expect(at('turned-board')?.ghost).toBeNull();
+    const F = await lessonPictures(S.SCAN);
+    const at = (id: string) => F.find((f) => f.id === id);
+    expect(at('turned-board')?.placed).toBeNull();
     expect(at('turned-board')?.links).toEqual([]);
     expect(at('turned-blockers')?.links.length).toBeGreaterThan(0);
-    expect(at('turned-place')?.ghost).not.toBeNull();
+    expect(at('turned-place')?.placed).not.toBeNull();
   });
 });
 

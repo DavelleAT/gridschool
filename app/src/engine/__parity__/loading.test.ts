@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { expect, test } from 'vitest';
 
-test('The engine entry keeps the Play library and all 22 Watch lessons in separate lazy chunks', async () => {
+test('The engine entry keeps the Play library and all 22 lessons in separate lazy chunks', async () => {
   const entryPath = fileURLToPath(new URL('../index.ts', import.meta.url));
   const result = await build({
     configFile: false,
@@ -19,9 +19,8 @@ test('The engine entry keeps the Play library and all 22 Watch lessons in separa
   const entry = chunks.find((chunk) => chunk.isEntry);
   if (!entry) throw new Error('Expected an engine entry chunk');
   const dataModules = (id: string) =>
-    id.includes('/engine/watch/') ||
     id.endsWith('/engine/play-library.ts') ||
-    (id.includes('/engine/steps/') && !/\/(?:index|format|frames)\.ts$/.test(id));
+    (id.includes('/engine/steps/') && !/\/(?:index|format|pictures)\.ts$/.test(id));
   expect(Object.keys(entry.modules).some(dataModules)).toBe(false);
 
   const dataChunks = chunks.filter((chunk) => Object.keys(chunk.modules).some(dataModules));

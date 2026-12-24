@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { cleanup, render } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { WatchStep } from '../../engine';
+import { StepWords } from './StepWords';
 import { lastTwo } from './stepView';
 
 describe('a lesson’s explanation never ends in a word on its own line', () => {
@@ -14,5 +18,21 @@ describe('a lesson’s explanation never ends in a word on its own line', () => 
     ['One', 'One'],
   ])('%s', (p, out) => {
     expect(lastTwo(p)).toBe(out.replace('~', '\u00a0').replace('^', '\u2060'));
+  });
+});
+
+describe('colored words', () => {
+  afterEach(cleanup);
+  it('keep the space before and after them, so none runs into the next ("intwo", T15)', () => {
+    const step: WatchStep = {
+      id: 'x',
+      part: 'what',
+      h: 'Corners',
+      p: 'They fit in {beam|row 2} and {beam|row 8}, so these are <b>corners</b>. {open|Two} of them see it.',
+    };
+    const { container } = render(createElement(StepWords, { step }));
+    const said = container.querySelector('p')?.textContent.replace(/\u00a0/g, ' ');
+    expect(said).toBe('They fit in row 2 and row 8, so these are corners. Two of them see it.');
+    expect([...container.querySelectorAll('.teach-word')].map((w) => w.textContent)).toEqual(['row 2', 'row 8', 'Two']);
   });
 });

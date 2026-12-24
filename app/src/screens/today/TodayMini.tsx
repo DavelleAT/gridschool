@@ -1,13 +1,13 @@
-// Today's "Next up" picture: the skill's own pattern on a small tilted board (miniModel.ts). The lesson's Watch
-// frames load lazily (each skill's own chunk); until they arrive the board sits empty at its full size, so nothing
+// Today's "Next up" picture: the skill's own pattern on a small tilted board (miniModel.ts). The lesson
+// loads lazily (each skill's own chunk); until they arrive the board sits empty at its full size, so nothing
 // moves when it fills in.
 import { useEffect, useState } from 'react';
-import { walkthrough, type Technique } from '../../engine';
+import { lessonPictures, type Technique } from '../../engine';
 import { miniOf, pickFrame, type MiniView } from './miniModel';
 
 const CACHE = new Map<Technique, MiniView | null>();
 
-/** An empty 3x3, the picture for "How sudoku works" and while a skill's frames load. */
+/** An empty 3x3, the picture for "How sudoku works" and while a skill's lesson loads. */
 const BLANK: MiniView = {
   rows: 3,
   cols: 3,
@@ -22,7 +22,7 @@ const BLANK: MiniView = {
 };
 
 export function TodayMini({ t }: { t: Technique | null }) {
-  // re-render once a skill's frames arrive; the picture itself is read from the cache
+  // re-render once a skill's lesson arrives; the picture itself is read from the cache
   const [, setLoaded] = useState(0);
   useEffect(() => {
     if (t === null || CACHE.has(t)) return;
@@ -31,7 +31,7 @@ export function TodayMini({ t }: { t: Technique | null }) {
       CACHE.set(t, m);
       if (live) setLoaded((n) => n + 1);
     };
-    void walkthrough(t).then(
+    void lessonPictures(t).then(
       (frames) => {
         const v = pickFrame(frames);
         done(v ? miniOf(v) : null);

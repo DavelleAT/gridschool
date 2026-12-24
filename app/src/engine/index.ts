@@ -13,7 +13,6 @@ export * from './use-it';
 export * from './play';
 export * from './spot-stream';
 export * from './spot';
-export * from './walkthrough';
 export * from './saved-place';
 export * from './steps';
 export * from './board-view';
