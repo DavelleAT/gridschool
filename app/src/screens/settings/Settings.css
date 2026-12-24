@@ -1,280 +1,14 @@
-/* Settings and its pages */
-.settings {
-  max-width: 560px;
-  margin: 0 auto;
-}
-.settings-hello {
-  margin: -6px 0 0;
-  font: 400 var(--fs-16)/1.4 var(--text);
-  color: var(--ink-2);
-}
+/* Settings (the mock's .set) and About */
 .settings-h {
+  margin: 26px 0 4px;
   font: var(--type-group);
   color: var(--ink-2);
-  margin: 26px 0 4px;
+}
+.screen-header + .settings-h {
+  margin-top: 36px;
 }
 .settings-theme {
-  background: none;
-  padding: 6px 0 14px;
-  border-bottom: 1px solid var(--line);
-}
-.settings-theme-label {
-  font: var(--type-row);
-  margin-bottom: 10px;
-}
-.settings-foot {
-  text-align: left;
-  font: 500 var(--fs-16) / 1.4 var(--text);
-  color: var(--ink-2);
-  margin: 20px 0 0;
-}
-
-/* ---- pages ---- */
-.settings-lead {
-  color: var(--ink-2);
-  font: 400 var(--fs-17)/1.45 var(--text);
-  margin-bottom: var(--sp-4);
-}
-.settings-micro {
-  display: block;
-  font: 600 var(--fs-13)/1.35 var(--text);
-  color: var(--ink-2);
-}
-.settings-box {
-  background: var(--wash);
-  padding: var(--sp-4);
-}
-/* a short monospace box: nobody has to read it, Copy does the work (design review M13) */
-.settings-code {
-  font: 600 var(--fs-13)/1.5 var(--mono);
-  letter-spacing: 0;
-  max-height: calc(var(--fs-13) * 1.5 * 3);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  word-break: break-all;
-  margin-top: 6px;
-  user-select: all;
-  -webkit-user-select: all;
-}
-.settings-code:focus-visible {
-  outline: 3px solid var(--open);
-  outline-offset: 4px;
-}
-.settings-actions {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 10px;
-  margin: var(--sp-4) 0 20px;
-}
-.settings-actions.is-one {
-  grid-template-columns: 1fr;
-}
-
-.settings-input {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  padding: 14px var(--sp-4);
-  border-radius: var(--r-box);
-  border: 0;
-  background: var(--wash);
-  color: var(--ink);
-  font: 700 var(--fs-17)/1.4 var(--text);
-  letter-spacing: 0.03em;
-  box-shadow: inset 0 0 0 2px var(--line);
-  resize: none;
-}
-.settings-input::placeholder {
-  color: var(--ink-2);
-}
-.settings-input:focus-visible {
-  outline: 3px solid var(--open);
-  outline-offset: 2px;
-}
-.settings-input.is-bad {
-  box-shadow: none;
-  outline: 2.5px solid var(--open);
-  outline-offset: -2.5px;
-}
-/* with an error, the focus ring is the ink ring: one ring, not blue round red (design review P8) */
-.settings-input.is-bad:focus-visible {
-  outline: 3px solid var(--open);
-  outline-offset: 2px;
-}
-.settings-msg {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  min-height: 24px;
-  margin-top: 10px;
-  font: 700 var(--fs-16) / 1.35 var(--text);
-  color: var(--ink);
-}
-.settings-msg svg {
-  width: 22px;
-  height: 22px;
-  flex: none;
-}
-
-/* ---- Replace your progress? (A9): what changes, this phone → the code ---- */
-.settings-swap {
-  display: grid;
-  gap: 2px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.settings-swap li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font: 700 var(--fs-16)/1.35 var(--text);
-}
-.settings-swap b {
-  color: var(--ink);
-  font: 800 var(--fs-17)/1.35 var(--text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* ---- Welcome back ---- */
-.settings-done {
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-  min-height: calc(100dvh - var(--sp-8));
-}
-.settings-done-top {
-  display: flex;
-  min-height: 56px;
-  align-items: center;
-}
-.settings-done-art {
-  display: grid;
-  place-items: center;
-  margin: 10px 0 8px;
-}
-/* 24px less stage, so Go to Today is on screen at 402x874 (design review P9) */
-.settings-done-title {
-  font: 700 38px/1.06 var(--num);
-  letter-spacing: -0.03em;
-}
-.settings-done-sum {
-  margin: 10px 0 20px;
-  color: var(--ink-2);
-  font: 400 var(--fs-17)/1.4 var(--text);
-}
-.settings-figs {
-  display: grid;
-  /* only the numbers that came over (C20): one, two or three tiles */
-  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: var(--sp-6);
-}
-.settings-fig {
-  display: grid;
-  gap: 4px;
-  padding: 14px 6px 12px;
-  color: var(--seen-ink);
-  animation: settings-pop 420ms var(--glide) var(--d) both;
-}
-.settings-fig b {
-  font: 700 23px/1.06 var(--num);
-}
-.settings-fig span {
-  font: 700 var(--fs-15)/1.2 var(--text);
-}
-.settings-fig-seen {
-  background: var(--seen);
-}
-.settings-fig-open {
-  background: var(--open);
-  color: var(--open-ink);
-}
-.settings-fig-beam {
-  background: var(--beam);
-  color: var(--ink);
-}
-@keyframes settings-pop {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-}
-.settings-done-go {
-  margin-top: auto;
-}
-
-/* ---- About ---- */
-.settings-brand {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin: 8px 2px 18px;
-}
-.settings-about .ui-row {
-  min-height: 64px;
-}
-.settings-why-hi {
-  margin-bottom: 10px;
-}
-.settings-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  font: 700 var(--fs-15)/1.2 var(--text);
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.settings-link svg {
-  width: 18px;
-  height: 18px;
-}
-/* Restore's question can hold five counts (Codex R1 #11): if the sheet is ever taller than the screen, the page behind
-   it scrolls, so Cancel can always be reached (the sheet still sits where every other one does when it fits) */
-.ui-dialog-scrim:has(.settings-swap) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.ui-dialog-scrim:has(.settings-swap) > .ui-dialog {
-  flex: none;
-  margin-top: auto;
-}
-@media (min-width: 700px) {
-  .ui-dialog-scrim:has(.settings-swap) > .ui-dialog {
-    margin-bottom: auto;
-  }
-}
-/* short and wide (a phone sideways): the counts share lines, wrapping where they must, so the sheet fits with
-   Cancel on screen */
-@media (max-height: 500px) and (orientation: landscape) {
-  .settings-swap {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 16px;
-    margin-top: 6px;
-  }
-  .settings-swap li {
-    justify-content: flex-start;
-    gap: 6px;
-  }
-  .settings-swap li,
-  .settings-swap b {
-    font-size: var(--fs-14);
-  }
-  .ui-dialog-body:has(.settings-swap) {
-    margin-bottom: 12px;
-  }
-}
-
-.settings-note {
-  font: 500 var(--fs-16) / 1.4 var(--text);
-  color: var(--ink-2);
+  margin-top: 8px;
 }
 
 /* Note style: a square drawn the way it will look */
@@ -299,4 +33,55 @@
   .settings-notes-sq {
     --c: 60px;
   }
+}
+
+/* ---- About: the note on the green, then what the app is made of ---- */
+.app-frame:has(.about) .app-screen {
+  padding: 0 0 calc(var(--safe-b) + 32px);
+}
+.about-field {
+  padding-top: calc(var(--safe-t) + 8px);
+}
+.about-note {
+  padding: 26px 20px 30px;
+}
+.about-note h1 {
+  margin-bottom: 0.5em;
+  font: 700 clamp(30px, 9.6vw, 42px) / 1.06 var(--num);
+  letter-spacing: var(--ls-title);
+}
+.about-note p {
+  font: 550 clamp(18px, 5.1vw, 21px) / 1.42 var(--text);
+  text-wrap: pretty;
+}
+.about-note p + p {
+  margin-top: 0.9em;
+}
+.about-note .ui-btn {
+  margin-top: 24px;
+}
+.about-facts {
+  margin: 0;
+  padding: 10px 20px 0;
+}
+.about-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+  font: var(--type-row);
+}
+.about-facts dd {
+  margin: 0;
+}
+.about-facts > .about-install {
+  display: block;
+  padding: 18px 0 14px;
+}
+.about-install dd {
+  margin-top: 4px;
+  font: var(--type-body);
+  color: var(--ink-2);
 }

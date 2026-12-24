@@ -1,0 +1,78 @@
+/* Backup codes: the box one is pasted into, or shown in when it can't be copied for you (the mock's .code-box) */
+.restore-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.restore-head label {
+  flex: 1;
+}
+.restore-paste.ui-word-btn {
+  margin: -12px -6px -12px 0;
+  padding: 0 6px;
+  color: var(--ink);
+}
+.restore-box {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border: 2px solid var(--ink-2);
+  border-radius: var(--r-box);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 16px/1.4 var(--text);
+  word-break: break-all;
+  resize: none;
+}
+.restore-box:focus-visible {
+  outline-offset: 0;
+}
+.restore-msg {
+  min-height: 1.35em;
+  margin-top: 10px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Replace your progress? (A9): what changes, this phone → the code */
+.restore-swap {
+  display: grid;
+  gap: 2px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.restore-swap li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.restore-swap b {
+  color: var(--ink);
+  font-weight: 700;
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+/* it can hold five counts (Codex R1 #11): on a short screen they share lines, so the sheet fits with Cancel on screen */
+@media (max-height: 640px) {
+  .restore-swap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    margin-top: 8px;
+  }
+  .restore-swap li {
+    gap: 6px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .restore-box {
+    height: 66px;
+    margin-top: 8px;
+  }
+  .restore-msg {
+    margin-top: 4px;
+  }
+}

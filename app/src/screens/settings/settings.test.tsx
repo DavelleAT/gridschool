@@ -5,9 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SaveStore, memoryAdapter, updateLesson } from '../../save';
 import { setSaveStoreForTests } from '../../save/hooks';
 import { ToastProvider } from '../../ui/Toast';
-import { BackupPage } from './BackupPage';
-import { RestorePage } from './RestorePage';
+import { BackupSheet } from './BackupSheet';
+import { RestoreSheet } from './RestoreSheet';
 
+const noop = () => undefined;
 const flushAsync = async (n = 20) => {
   for (let k = 0; k < n; k++) await act(() => new Promise((r) => setTimeout(r, 0)));
 };
@@ -31,18 +32,18 @@ describe('Back up (A3)', () => {
   it('the code is made again when the save changes, so it never holds older progress', async () => {
     render(
       <ToastProvider>
-        <BackupPage />
+        <BackupSheet onClose={noop} />
       </ToastProvider>,
     );
     await flushAsync();
-    const box = document.querySelector('.settings-code');
-    const first = box?.textContent ?? '';
+    const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Your backup code' });
+    const first = box.value;
     expect(first).toMatch(/^GS[01]\./);
     act(() => {
       store.update(updateLesson('scan', (L) => ({ ...L, mastered: true })));
     });
     await flushAsync();
-    const second = box?.textContent ?? '';
+    const second = box.value;
     expect(second).toMatch(/^GS[01]\./);
     expect(second).not.toBe(first);
     expect(second).toBe(await store.makeBackupCode());
@@ -64,13 +65,13 @@ describe('Back up never offers a code for older progress (Codex R1 #10)', () => 
     });
     render(
       <ToastProvider>
-        <BackupPage />
+        <BackupSheet onClose={noop} />
       </ToastProvider>,
     );
     await flushAsync();
-    const box = () => document.querySelector('.settings-code')?.textContent ?? '';
+    const box = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Your backup code' }).value;
     const copy = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Copy code' });
-    const share = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Share…' });
+    const share = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Share' });
     const old = box();
     expect(old).toMatch(/^GS[01]\./);
     expect(copy().disabled).toBe(false);
@@ -88,7 +89,7 @@ describe('Back up never offers a code for older progress (Codex R1 #10)', () => 
       second?.reject(new Error('no'));
     });
     await flushAsync();
-    expect(box()).toBe('Couldn’t make a code. Close this page and try again.');
+    expect(box()).toBe('Couldn’t make a code. Close this and try again.');
     expect(copy().disabled).toBe(true);
     expect(share().disabled).toBe(true);
     Reflect.deleteProperty(navigator, 'share');
@@ -107,8 +108,12 @@ describe('Restore while a code is being read (A18)', () => {
       await new Promise<void>((r) => (release = r));
       return check(c, w);
     };
-    const view = render(<RestorePage />);
-    const field = screen.getByLabelText('Backup code to restore');
+    const view = render(
+      <ToastProvider>
+        <RestoreSheet onClose={noop} />
+      </ToastProvider>,
+    );
+    const field = screen.getByLabelText('Paste your backup code.');
     fireEvent.change(field, { target: { value: code } });
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
     // locked while it is read
@@ -131,8 +136,12 @@ describe('Restore while a code is being read (A18)', () => {
       await new Promise<void>((r) => releases.push(r));
       return check(c, w);
     };
-    render(<RestorePage />);
-    const field = screen.getByLabelText('Backup code to restore');
+    render(
+      <ToastProvider>
+        <RestoreSheet onClose={noop} />
+      </ToastProvider>,
+    );
+    const field = screen.getByLabelText('Paste your backup code.');
     fireEvent.change(field, { target: { value: good } });
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
     // an edit while it is read (a screen reader or a keyboard can still send one) makes that answer stale
@@ -140,6 +149,6 @@ describe('Restore while a code is being read (A18)', () => {
     releases[0]?.();
     await flushAsync();
     expect(store.get().learn.lessons.scan?.mastered).toBe(false);
-    expect(screen.queryByRole('heading', { name: 'Welcome back!' })).toBeNull();
+    expect(screen.queryByText('Progress restored.')).toBeNull();
   });
 });

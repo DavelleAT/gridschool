@@ -24,7 +24,7 @@ import type { LegacyStored, SaveV1, Stats } from './types';
 export const RESTORE_MESSAGES = {
   empty: 'Paste a backup code first.',
   newer: 'This code is from a newer Gridschool. Close and reopen the app to update it, then try again.',
-  bad: 'That code didn’t work. Copy the whole thing, starting with GS.',
+  bad: 'That code doesn’t work. Check that you copied all of it.',
   cantSave: 'Couldn’t save on this device. Your progress wasn’t changed.',
   /** the live app's tab cover line: another tab saves, this one is read-only */
   otherTab: 'Gridschool is open in another tab.',

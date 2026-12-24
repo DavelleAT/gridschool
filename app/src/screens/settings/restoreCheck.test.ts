@@ -63,7 +63,7 @@ describe('Restore checks open Play puzzles against their givens (Codex R1 #8)', 
     const store = new SaveStore({ adapter: memoryAdapter() });
     const r = await store.checkRestore(await makeBackupCode(withGame(noNotes())), 'home', gamesOpen);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.message).toBe('That code didn’t work. Copy the whole thing, starting with GS.');
+    if (!r.ok) expect(r.message).toBe('That code doesn’t work. Check that you copied all of it.');
   });
 
   it('a board that fits comes over, and Play opens it as it was', async () => {

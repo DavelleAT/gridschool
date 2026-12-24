@@ -14,6 +14,7 @@ export interface DialogAction {
   variant?: ButtonVariant;
   /** It loses something for good: no answer is taken until the sheet has been up a moment (GUARD_MS). */
   destructive?: boolean;
+  disabled?: boolean;
 }
 
 /**
@@ -56,7 +57,9 @@ export interface DialogProps {
   /** Over the title, to the sheet's edges (a skill's pattern on Learn). */
   art?: ReactNode;
   children?: ReactNode;
-  actions: readonly DialogAction[];
+  /** Stacked under the words, the main one first. None where the rows inside are the answers: Close is then only there
+   *  for a keyboard and a screen reader (a tap outside closes it). */
+  actions?: readonly DialogAction[];
   onClose: () => void;
   /** inline: just the sheet, in the flow, not modal (the gallery). */
   placement?: 'modal' | 'inline';
@@ -70,6 +73,7 @@ export function Dialog({ open, title, art, children, actions, onClose, placement
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const modal = placement === 'modal';
+  const answers = !!actions;
 
   useEffect(() => {
     if (!open || !modal) return;
@@ -79,12 +83,14 @@ export function Dialog({ open, title, art, children, actions, onClose, placement
       (el): el is HTMLElement => el instanceof HTMLElement && el !== scrim.current && !el.hasAttribute('inert'),
     );
     for (const el of made) el.setAttribute('inert', '');
-    sheet.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    // where there's a list to read or a box to fill, the sheet itself: its title is read out, and no keyboard comes up
+    const el = sheet.current;
+    (answers && !el?.querySelector('textarea') ? el?.querySelector<HTMLElement>(FOCUSABLE) : el)?.focus();
     return () => {
       for (const el of made) el.removeAttribute('inert');
       back?.focus();
     };
-  }, [open, modal]);
+  }, [open, modal, answers]);
 
   if (!open) return null;
 
@@ -112,6 +118,7 @@ export function Dialog({ open, title, art, children, actions, onClose, placement
       role={modal ? 'dialog' : 'group'}
       aria-modal={modal ? true : undefined}
       aria-labelledby={id}
+      tabIndex={-1}
       onKeyDown={onKeyDown}
     >
       {art ? <div className="ui-dialog-art">{art}</div> : null}
@@ -119,18 +126,24 @@ export function Dialog({ open, title, art, children, actions, onClose, placement
         {title}
       </h2>
       {children ? <div className="ui-dialog-body">{children}</div> : null}
-      <div className="ui-dialog-actions">
-        {actions.map((a, k) => {
-          const variant = a.variant ?? (k === 0 ? 'main' : a.destructive ? 'line' : 'quiet');
-          return a.destructive ? (
-            <GuardedButton key={a.label} label={a.label} variant={variant} onClick={a.onClick} />
-          ) : (
-            <Button key={a.label} variant={variant} onClick={a.onClick}>
-              {a.label}
-            </Button>
-          );
-        })}
-      </div>
+      {actions ? (
+        <div className="ui-dialog-actions">
+          {actions.map((a, k) => {
+            const variant = a.variant ?? (k === 0 ? 'main' : a.destructive ? 'line' : 'quiet');
+            return a.destructive ? (
+              <GuardedButton key={a.label} label={a.label} variant={variant} onClick={a.onClick} />
+            ) : (
+              <Button key={a.label} variant={variant} onClick={a.onClick} disabled={a.disabled ?? false}>
+                {a.label}
+              </Button>
+            );
+          })}
+        </div>
+      ) : (
+        <button type="button" className="ui-dialog-close" onClick={onClose}>
+          Close
+        </button>
+      )}
     </div>
   );
   if (!modal) return box;

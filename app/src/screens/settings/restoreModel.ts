@@ -1,20 +1,9 @@
 // The words Restore uses around a code's progress: what changes (asked first, A9) and what came over (C20).
 import type { ProgressSummary } from '../../save';
 
-const plural = (n: number, one: string, many: string): string => String(n) + ' ' + (n === 1 ? one : many);
-
-/** What came over, in plain words (C20): never a row of zeros that reads like it failed. */
-export function restoredLine(got: ProgressSummary): string {
-  if (got.started)
-    return (
-      plural(got.started, 'skill', 'skills') +
-      ' started, ' +
-      (got.learned ? String(got.learned) + ' mastered.' : 'none mastered yet.')
-    );
-  // anything else that counts as progress (puzzles solved, a streak, a puzzle or lesson in progress: Codex R1 #9)
-  if (!got.empty) return 'Everything from your code is here.';
-  return 'This code has no progress in it yet.';
-}
+/** Said on Today once a code is in. A code with nothing in it says so, so it doesn't read like it failed (C20). */
+export const restoredLine = (got: ProgressSummary): string =>
+  got.empty ? 'Restored. That code had no progress in it yet.' : 'Progress restored.';
 
 /** The rows the ask shows (A9): skills learned always, the rest when they change (at most five). */
 export function swapRows(here: ProgressSummary, inCode: ProgressSummary): [string, number, number][] {

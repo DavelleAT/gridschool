@@ -10,25 +10,15 @@ const sum = (learned: number, started: number, solved = 0, streak = 0, open = 0)
   empty: !(learned || started || solved || streak || open),
 });
 
-describe('Restore says what came over in plain words (C20)', () => {
-  it('the tester code: every skill opened, none finished', () => {
-    expect(restoredLine(sum(0, 20))).toBe('20 skills started, none mastered yet.');
-  });
-  it('some learned', () => {
-    expect(restoredLine(sum(5, 8, 3, 2))).toBe('8 skills started, 5 mastered.');
-    expect(restoredLine(sum(1, 1))).toBe('1 skill started, 1 mastered.');
-  });
-  it('no skills, but puzzles or a streak', () => {
-    expect(restoredLine(sum(0, 0, 4))).toBe('Everything from your code is here.');
-    expect(restoredLine(sum(0, 0, 0, 3))).toBe('Everything from your code is here.');
-  });
-  it('R1-C9: only an unfinished puzzle or lesson: it came over, so it isn’t “no progress”', () => {
-    expect(restoredLine(sum(0, 0, 0, 0, 1))).toBe('Everything from your code is here.');
+describe('Restore says whether anything came over (C20)', () => {
+  it('skills, puzzles, a streak, or only an unfinished puzzle or lesson (R1-C9)', () => {
+    for (const got of [sum(0, 20), sum(5, 8, 3, 2), sum(0, 0, 4), sum(0, 0, 0, 3), sum(0, 0, 0, 0, 1)])
+      expect(restoredLine(got)).toBe('Progress restored.');
     // anything else the shared check counts as progress (a practice day, say) isn't "no progress" either
-    expect(restoredLine({ ...sum(0, 0), empty: false })).toBe('Everything from your code is here.');
+    expect(restoredLine({ ...sum(0, 0), empty: false })).toBe('Progress restored.');
   });
   it('nothing at all', () => {
-    expect(restoredLine(sum(0, 0))).toBe('This code has no progress in it yet.');
+    expect(restoredLine(sum(0, 0))).toBe('Restored. That code had no progress in it yet.');
   });
 });
 

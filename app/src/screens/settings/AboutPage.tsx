@@ -1,98 +1,73 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { takeTitleFocus } from '../../shell/focus';
 import { installEnv, needsIosInstallHelp } from '../../shell/install';
-import { Dialog } from '../../ui/Dialog';
-import { IconChevron, IconExternal } from '../../ui/icons';
-import { Brand } from '../../ui/ScreenHeader';
-import { SubHeader } from './SubHeader';
+import { closeTo } from '../../shell/router';
+import { useFieldTop } from '../../shell/theme';
+import { LinkButton } from '../../ui/Button';
+import { IconButton } from '../../ui/IconButton';
+import { IconBack } from '../../ui/icons';
+import { StageTop } from '../../ui/ScreenHeader';
 
-/** About: the maker's note (the live app's words), version and fonts. Start over is in Settings,
- * under Your progress (C36). */
+/** About: the maker's note, word for word as the owner wrote it, then the version and the fonts. */
 export function AboutPage() {
-  const [why, setWhy] = useState(false);
   const [iosHelp] = useState(() => needsIosInstallHelp(installEnv()));
+  useFieldTop();
+  useEffect(takeTitleFocus, []);
   return (
-    <div className="settings settings-page">
-      <SubHeader title="About" />
-      <div className="settings-brand">
-        <Brand mark />
-      </div>
-      <div className="ui-olist settings-about" role="list">
-        <div role="listitem" className="ui-row-item">
-          <button
-            type="button"
-            className="ui-row"
-            onClick={() => {
-              setWhy(true);
-            }}
+    <div className="about">
+      <div className="about-field ui-field">
+        <StageTop
+          leading={
+            <IconButton
+              label="Back to Settings"
+              onClick={() => {
+                closeTo('settings');
+              }}
+            >
+              <IconBack />
+            </IconButton>
+          }
+        />
+        <div className="about-note">
+          <h1 id="screen-title" tabIndex={-1}>
+            Why I made this
+          </h1>
+          <p>
+            <b>Hi, I’m Davelle.</b> College senior. I made Gridschool.
+          </p>
+          <p>
+            It started as a project in my software development class, but it became a passion project because my partner
+            and I are addicted to getting good at sudoku. I made it with them in mind, and for us to play and learn
+            together.
+          </p>
+          <LinkButton
+            variant="line"
+            block={false}
+            href="https://www.linkedin.com/in/davelleat/"
+            target="_blank"
+            rel="noopener"
           >
-            <span className="ui-row-text">
-              <b>Why I made this</b>
-            </span>
-            <span className="ui-row-end" aria-hidden="true">
-              <IconChevron />
-            </span>
-          </button>
+            Say hi on LinkedIn
+            <span className="sr-only"> (opens outside the app)</span>
+          </LinkButton>
         </div>
+      </div>
+      <dl className="about-facts">
         {iosHelp ? (
-          <div role="listitem" className="ui-row-item">
-            <div className="ui-row">
-              <span className="ui-row-text">
-                <b>Install the app</b>
-                <span>Tap Share, then Add to Home Screen.</span>
-              </span>
-            </div>
+          <div className="about-install">
+            <dt>Install the app</dt>
+            <dd>Tap Share, then Add to Home Screen.</dd>
           </div>
         ) : null}
-        <div role="listitem" className="ui-row-item">
-          <div className="ui-row">
-            <span className="ui-row-text">
-              <b>Version</b>
-              <span>3.0</span>
-            </span>
-          </div>
+        <div>
+          <dt>Version</dt>
+          <dd>3.0</dd>
         </div>
-        <div role="listitem" className="ui-row-item">
-          <div className="ui-row">
-            <span className="ui-row-text">
-              <b>Fonts</b>
-              <span>Unbounded and Figtree, under the SIL Open Font License</span>
-            </span>
-          </div>
+        <div>
+          <dt>Fonts</dt>
+          <dd>Unbounded, Figtree</dd>
         </div>
-      </div>
-
-      <Dialog
-        open={why}
-        title="Why I made this"
-        onClose={() => {
-          setWhy(false);
-        }}
-        actions={[
-          {
-            label: 'Close',
-            variant: 'quiet',
-            onClick: () => {
-              setWhy(false);
-            },
-          },
-        ]}
-      >
-        <p className="settings-why-hi">
-          <b>Hi, I’m Davelle.</b> College senior. I made Gridschool.
-        </p>
-        <p>
-          It started as a project in my software development class, but it became a passion project because my partner
-          and I are addicted to getting good at sudoku. I made it with them in mind, and for us to play and learn
-          together.
-        </p>
-        <p>
-          <a className="settings-link" href="https://www.linkedin.com/in/davelleat/" target="_blank" rel="noopener">
-            Say hi on LinkedIn
-            <IconExternal />
-            <span className="sr-only"> (opens outside the app)</span>
-          </a>
-        </p>
-      </Dialog>
+      </dl>
     </div>
   );
 }

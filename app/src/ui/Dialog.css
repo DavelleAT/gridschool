@@ -32,6 +32,9 @@
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   overflow: hidden;
 }
+.ui-dialog:focus {
+  outline: none;
+}
 .ui-dialog-title {
   font: var(--type-sheet);
   letter-spacing: var(--ls-title);
@@ -49,6 +52,19 @@
   display: grid;
   gap: 10px;
   margin-top: 22px;
+}
+/* a sheet of rows: Close is for a keyboard and a screen reader, and shows only while a keyboard is on it */
+.ui-dialog-close {
+  position: absolute;
+  top: 18px;
+  right: 14px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: var(--type-word);
+}
+.ui-dialog-close:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
 }
 /* while it waits (GUARD_MS) it looks as it will, with no flash of grey, and it takes the early taps itself, so each one
    starts the wait again */

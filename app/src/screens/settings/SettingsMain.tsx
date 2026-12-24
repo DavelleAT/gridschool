@@ -10,6 +10,7 @@ import { feedbackUrl } from '../feedback';
 import { introHref, lessonHref, settingsHref, todayHref } from '../links';
 import { NoteStylePick } from './NoteStylePick';
 import { StartOverRow } from './StartOver';
+import { useBackUp } from './useBackUp';
 
 const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Auto' };
 const THEME_CHOICES = THEME_PREFS.map((p) => ({ value: p, label: THEME_LABEL[p] }));
@@ -28,6 +29,7 @@ type Flag =
 export function SettingsMain() {
   const { pref, setPref } = useTheme();
   const [settings, setSettings] = useSettings();
+  const backUp = useBackUp();
   const sw = (key: Flag) => ({
     checked: settings[key],
     onChange: (on: boolean) => {
@@ -52,107 +54,68 @@ export function SettingsMain() {
           </IconButton>
         }
       />
-      <p className="settings-hello">Changes save right away.</p>
 
-      <div className="settings-cols">
-        <div>
-          <h2 className="settings-h">Look</h2>
-          <div className="settings-theme settings-theme-top">
-            <p className="settings-theme-label" aria-hidden="true">
-              Theme
-            </p>
-            <Segmented choices={THEME_CHOICES} value={pref} onChange={setPref} label="Theme" />
-          </div>
-          <div className="settings-join">
-            <OutlineList>
-              <SwitchRow title="Motion" sub="Screens slide and numbers pop." {...sw('motion')} />
-              <SwitchRow
-                title="Color-blind shapes"
-                sub="A small shape on right and wrong squares."
-                {...sw('colorBlindShapes')}
-              />
-              <SwitchRow
-                title="Bigger text"
-                sub="For lessons and the notes on the board."
-                checked={settings.textSize === 'bigger'}
-                onChange={(on) => {
-                  setSettings({ textSize: on ? 'bigger' : 'default' });
-                }}
-              />
-            </OutlineList>
-          </div>
-
-          <h2 className="settings-h">{hapticWay() === 'none' ? 'Sound' : 'Sound and touch'}</h2>
-          <OutlineList>
-            <SwitchRow title="Sound" sub="Soft glass ticks and chimes." {...sw('sound')} />
-            {/* only where the phone can give one (an iPhone or a phone that vibrates) */}
-            {hapticWay() !== 'none' ? (
-              <SwitchRow title="Haptics" sub="A light tick when you tap keys and answers." {...sw('haptics')} />
-            ) : null}
-          </OutlineList>
-
-          <h2 className="settings-h">In Play</h2>
-          <div>
-            <OutlineList>
-              <SwitchRow title="Show timer" sub="The clock at the top of the board." {...sw('showTimer')} />
-              <SwitchRow title="Show mistakes" sub="Wrong numbers are struck out and shake." {...sw('showMistakes')} />
-              <SwitchRow
-                title="Highlight matching numbers"
-                sub="Tap a 5 to see every 5."
-                {...sw('highlightMatching')}
-              />
-              <SwitchRow
-                title="Highlight row, column and box"
-                sub="Tap a square to see its row, column and box."
-                {...sw('highlightPeers')}
-              />
-            </OutlineList>
-            <NoteStylePick
-              value={settings.noteStyle}
-              onChange={(noteStyle) => {
-                setSettings({ noteStyle });
-              }}
-            />
-            <OutlineList>
-              {settings.noteStyle === 'marks' ? (
-                <>
-                  <LinkRow title="How corner notes work" href={lessonHref('corner')} />
-                  <LinkRow title="How center notes work" href={lessonHref('center')} />
-                  <SwitchRow
-                    title="Auto-notes"
-                    sub="Full notes only"
-                    checked={false}
-                    onChange={() => undefined}
-                    disabled
-                  />
-                </>
-              ) : (
-                <SwitchRow title="Auto-notes" sub="Pencil in every possible number for you." {...sw('autoNotes')} />
-              )}
-            </OutlineList>
-          </div>
-        </div>
-        <div>
-          <h2 className="settings-h">Your progress</h2>
-          <OutlineList>
-            <LinkRow
-              title="Back up or move progress"
-              sub="A code you can keep or paste on another phone"
-              href={settingsHref('backup')}
-            />
-            <LinkRow title="Restore your progress" sub="Paste a backup code" href={settingsHref('restore')} />
-            <StartOverRow />
-          </OutlineList>
-
-          <h2 className="settings-h">Help</h2>
-          <OutlineList>
-            <LinkRow title="How sudoku works" sub="The rules, hands-on" href={introHref(1)} />
-            <LinkRow title="Send feedback" sub="Opens a short form" href={feedbackUrl('settings')} external />
-            <LinkRow title="About gridschool" sub="Why I made this, version, thanks" href={settingsHref('about')} />
-          </OutlineList>
-          <p className="settings-foot">Your progress is saved on this device only.</p>
-        </div>
+      <h2 className="settings-h">Look</h2>
+      <div className="settings-theme">
+        <Segmented choices={THEME_CHOICES} value={pref} onChange={setPref} label="Theme" />
       </div>
+      <OutlineList>
+        <SwitchRow title="Motion" {...sw('motion')} />
+        <SwitchRow
+          title="Bigger text"
+          checked={settings.textSize === 'bigger'}
+          onChange={(on) => {
+            setSettings({ textSize: on ? 'bigger' : 'default' });
+          }}
+        />
+        <SwitchRow title="Color-blind shapes" {...sw('colorBlindShapes')} />
+      </OutlineList>
+
+      <h2 className="settings-h">Sound</h2>
+      <OutlineList>
+        <SwitchRow title="Sound" {...sw('sound')} />
+        {/* only where the phone can give one (an iPhone or a phone that vibrates) */}
+        {hapticWay() !== 'none' ? <SwitchRow title="Haptics" {...sw('haptics')} /> : null}
+      </OutlineList>
+
+      <h2 className="settings-h">Puzzle</h2>
+      <OutlineList>
+        <SwitchRow title="Show timer" {...sw('showTimer')} />
+        <SwitchRow title="Show mistakes" {...sw('showMistakes')} />
+        <SwitchRow title="Highlight matching numbers" {...sw('highlightMatching')} />
+        <SwitchRow title="Highlight row, column and box" {...sw('highlightPeers')} />
+      </OutlineList>
+      <NoteStylePick
+        value={settings.noteStyle}
+        onChange={(noteStyle) => {
+          setSettings({ noteStyle });
+        }}
+      />
+      <OutlineList>
+        {settings.noteStyle === 'marks' ? (
+          <>
+            <LinkRow title="How corner notes work" href={lessonHref('corner')} />
+            <LinkRow title="How center notes work" href={lessonHref('center')} />
+            <SwitchRow title="Auto-notes" sub="Full notes only" checked={false} onChange={() => undefined} disabled />
+          </>
+        ) : (
+          <SwitchRow title="Auto-notes" {...sw('autoNotes')} />
+        )}
+      </OutlineList>
+
+      <h2 className="settings-h">Your progress</h2>
+      <OutlineList>
+        <LinkRow title="Back up" onClick={backUp} />
+        <LinkRow title="Restore" href={settingsHref('restore')} />
+        <StartOverRow />
+      </OutlineList>
+
+      <h2 className="settings-h">Help</h2>
+      <OutlineList>
+        <LinkRow title="How sudoku works" href={introHref(1)} />
+        <LinkRow title="Send feedback" href={feedbackUrl('settings')} external />
+        <LinkRow title="About Gridschool" href={settingsHref('about')} />
+      </OutlineList>
     </div>
   );
 }

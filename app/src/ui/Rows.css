@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 60px;
+  min-height: 59px;
   padding: 0;
   font: var(--type-row);
   text-align: left;
@@ -29,7 +29,7 @@ button.ui-row:focus-visible {
 }
 .ui-row-text span {
   display: block;
-  font: 500 var(--fs-16) / 1.35 var(--text);
+  font: 500 16px/1.35 var(--text);
   color: var(--ink-2);
 }
 .ui-row-end {

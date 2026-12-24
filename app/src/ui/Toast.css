@@ -40,16 +40,16 @@
     transform: translate(-50%, 20px);
   }
 }
-/* full-screen flows (Play, lessons: no tab bar): the keys and Next sit at the bottom, so a toast drops in at the top,
+/* full-screen flows (Play, lessons, not Settings): the keys and Next sit at the bottom, so a toast drops in at the top,
    under the header, and never covers them (design review B4) */
-body:has(.app-frame:not(.app-frame-nav)) .ui-toast:not(.ui-toast-inline) {
+body:has(.app-frame:not(.app-frame-nav, [data-screen='settings'])) .ui-toast:not(.ui-toast-inline) {
   top: calc(var(--top) + 64px);
   bottom: auto;
   animation:
     ui-toast-drop var(--t-slide) var(--spring),
     fade-in var(--t-fade);
 }
-body:has(.app-frame:not(.app-frame-nav)) .ui-toast.is-leaving:not(.ui-toast-inline) {
+body:has(.app-frame:not(.app-frame-nav, [data-screen='settings'])) .ui-toast.is-leaving:not(.ui-toast-inline) {
   transform: translate(-50%, -20px);
 }
 @keyframes ui-toast-drop {

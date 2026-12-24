@@ -190,7 +190,7 @@ describe('the restore guard (the live app refuses the same codes, with the same 
       'This code is from a newer Gridschool. Close and reopen the app to update it, then try again.',
     );
     expect(restoreErrorMessage(new BackupCodeError('shape'))).toBe(
-      'That code didn’t work. Copy the whole thing, starting with GS.',
+      'That code doesn’t work. Check that you copied all of it.',
     );
     expect(restoreErrorMessage(new SyntaxError('x'))).toBe(RESTORE_MESSAGES.bad);
     expect(RESTORE_MESSAGES.empty).toBe('Paste a backup code first.');

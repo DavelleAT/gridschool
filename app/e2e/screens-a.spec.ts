@@ -1020,9 +1020,9 @@ test('Restore: empty, bad and newer codes each say so; nothing changes', async (
   await expect(page.getByRole('alert')).toHaveText('Paste a backup code first.');
   await page.locator('textarea').fill('GS1-7KQ2-M9XA');
   await go.click();
-  await expect(page.getByRole('alert')).toHaveText('That code didn’t work. Copy the whole thing, starting with GS.');
+  await expect(page.getByRole('alert')).toHaveText('That code doesn’t work. Check that you copied all of it.');
   // one error, under the field (D12)
-  await expect(page.getByText(/went missing|didn’t work/)).toHaveCount(1);
+  await expect(page.getByText(/went missing|doesn’t work/)).toHaveCount(1);
   await expect(page.locator('textarea')).toHaveAttribute('placeholder', /^GS1\./);
   await expect(page.locator('textarea')).toHaveAttribute('aria-invalid', 'true');
   await page.locator('textarea').fill(NEWER);
