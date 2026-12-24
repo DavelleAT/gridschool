@@ -148,9 +148,12 @@ test('push to see: a drag moves both numbers and turns the words, and never the 
   await drag(0, square * 1.5);
   await expect(name(page)).toHaveText('The first way');
   expect(await rows(page)).toEqual([2, 8]);
-  // sideways isn't a push, or a swipe
+  await page.waitForTimeout(700); // it has slid back under the pointer
+  // sideways isn't a push, a tap or a swipe, though Safari sends a click for it
   await drag(-150 > -x ? -150 : -x + 4, 4);
+  await page.waitForTimeout(100);
   await expect(name(page)).toHaveText('The first way');
+  expect(await rows(page)).toEqual([2, 8]);
   // past a third finishes it, and the words are the other way's
   await drag(0, square * 3);
   await expect(name(page)).toHaveText('The second way');

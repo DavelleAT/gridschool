@@ -260,32 +260,45 @@ for (const scr of SCREENS) {
 
 // ---------------------------------------------------------------- focus
 
-test('a lesson: focus moves to its title; Tab goes to the steps with a visible ring, Shift+Tab to Close', async ({
-  page,
-  browserName,
-}) => {
-  // Safari tabs to links only with Option held
-  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-  await open(page, 'learn');
-  await page.getByLabel(/: Scanning$/).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('screen-title');
-  // the title sits after Close: Tab goes on to the steps, Shift+Tab back to Close
-  await page.keyboard.press(tab);
-  const ring = await page.evaluate(() => {
-    const el = document.activeElement as HTMLElement;
-    const cs = getComputedStyle(el);
-    return { text: el.textContent, outline: cs.outlineStyle, width: cs.outlineWidth };
+// the new player (Scanning) has no parts to tab to, so Tab goes on to its board; the old one's go to the parts
+for (const [id, title, on] of [
+  ['scan', 'Scanning', /^Row 1, column 1/],
+  ['hiddensingle', 'Hidden singles', /Watch/],
+] as const)
+  test(`a lesson, ${id}: focus moves to its title; Tab goes on with a visible ring, Shift+Tab to Close`, async ({
+    page,
+    browserName,
+  }) => {
+    // Safari tabs to links only with Option held
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    await open(page, 'learn', 'light', (s) => {
+      if (id === 'scan') return;
+      for (const k of ['scan', 'corner', 'notes', 'elim', 'nakedsingle'])
+        Object.assign(s.learn.lessons[k] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
+    });
+    await page.getByLabel(new RegExp(`: ${title}$`)).click();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('screen-title');
+    // the title sits after Close: Tab goes on, Shift+Tab back to Close
+    await page.keyboard.press(tab);
+    const ring = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const cs = getComputedStyle(el);
+      return {
+        text: el.getAttribute('aria-label') ?? el.textContent,
+        outline: cs.outlineStyle,
+        width: cs.outlineWidth,
+      };
+    });
+    expect(ring.text).toMatch(on);
+    expect(ring.outline).not.toBe('none');
+    expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(2);
+    // the title takes focus only from code (tabindex -1), so one step back is Close
+    await page.keyboard.press('Shift+' + tab);
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label')))
+      .toBe('Close the lesson');
   });
-  expect(ring.text).toContain('Watch');
-  expect(ring.outline).not.toBe('none');
-  expect(parseFloat(ring.width)).toBeGreaterThanOrEqual(2);
-  // the title takes focus only from code (tabindex -1), so one step back is Close
-  await page.keyboard.press('Shift+' + tab);
-  await expect
-    .poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label')))
-    .toBe('Close the lesson');
-});
 
 test('Learn: Close on a lesson steps back, so browser Back goes to Today, not the lesson again (hunt B10)', async ({
   page,
@@ -295,8 +308,13 @@ test('Learn: Close on a lesson steps back, so browser Back goes to Today, not th
   await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   await page.getByLabel(/: Scanning$/).click();
   await expect(page).toHaveURL(/#\/learn\/scan/);
-  // a step chip inside the lesson is part of the same trip
-  await page.locator('.lesson-stage').nth(1).click();
+  // going on to Practice, or to another part from its chip, is the same trip
+  await expect(page.locator('.teach-words h2')).toBeVisible();
+  for (let k = 1; k < 11; k++) await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Practice', exact: true }).click();
+  await expect(page).toHaveURL(/#\/learn\/scan\/practice$/);
+  await page.locator('.lesson-stage').nth(2).click();
+  await expect(page).toHaveURL(/#\/learn\/scan\/useit$/);
   await page.getByLabel('Close the lesson').click();
   await expect(page).toHaveURL(/#\/learn$/);
   await page.goBack();
@@ -714,7 +732,7 @@ test('Learn: Start on the current lesson opens it on Watch; locked lessons say t
   await page.getByRole('link', { name: 'Start: Scanning' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan/);
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'step');
+  await expect.poll(() => watchStep(page)).toBe(1);
   await expect.poll(async () => (await readSave(page)).learn.last?.id).toBe('scan');
 });
 
@@ -731,8 +749,11 @@ test('Learn: a locked skill opens nothing; a toast says which skill comes first'
   await expect(page).toHaveURL(/#\/learn$/);
 });
 
+/** The step Watch is on, as it's read out, in the new player (.teach) or the old one. */
 const watchStep = async (page: Page) =>
-  Number(/Step (\d+) of/.exec(await page.locator('.watch-card-top .sr-only').innerText())?.[1] ?? 0);
+  Number(
+    /Step (\d+) of/.exec(await page.locator('.teach-words .sr-only, .watch-card-top .sr-only').innerText())?.[1] ?? 0,
+  );
 
 test('Learn after opening an advanced lesson: earlier levels say what is really learned (hunt B9)', async ({
   page,
@@ -891,23 +912,28 @@ test('Learn (owner 12/13): the optional notes group starts shut, open only while
   await expect(side).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('Watch: Next and Back step through, and where you are is saved', async ({ page }) => {
-  await open(page, 'learn/xwing/watch');
-  await expect.poll(() => watchStep(page)).toBe(1);
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect.poll(() => watchStep(page)).toBe(3);
-  await page.getByRole('button', { name: 'Previous step' }).click();
-  await expect.poll(() => watchStep(page)).toBe(2);
-  await expect.poll(async () => (await readSave(page)).learn.lessons.xwing?.watchFrame).toBe(1);
-  await page.reload();
-  await expect.poll(() => watchStep(page)).toBe(2);
-});
+// both players: X-Wing is written as steps, Swordfish still has the old frames
+for (const [id, back] of [
+  ['xwing', 'Back'],
+  ['swordfish', 'Previous step'],
+] as const)
+  test(`Watch, ${id}: Next and Back step through, and where you are is saved`, async ({ page }) => {
+    await open(page, `learn/${id}/watch`);
+    await expect.poll(() => watchStep(page)).toBe(1);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect.poll(() => watchStep(page)).toBe(3);
+    await page.getByRole('button', { name: back, exact: true }).click();
+    await expect.poll(() => watchStep(page)).toBe(2);
+    await expect.poll(async () => (await readSave(page)).learn.lessons[id]?.watchFrame).toBe(1);
+    await page.reload();
+    await expect.poll(() => watchStep(page)).toBe(2);
+  });
 
 test('Watch (owner 12/9): no self-play and no section row; arrow keys and a sideways swipe step through', async ({
   page,
 }) => {
-  await open(page, 'learn/xwing/watch');
+  await open(page, 'learn/swordfish/watch');
   await expect.poll(() => watchStep(page)).toBe(1);
   await expect(page.getByRole('button', { name: /Play on its own|Play again/ })).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0);
@@ -1464,15 +1490,19 @@ test('Practice erase: the keys say "Pick notes to erase" and count what is picke
 // only tinted; Full notes' box step that changed nothing and didn't say so.
 test('Watch words match the pictures (C39)', async ({ page }) => {
   await open(page, 'learn/scan/watch');
-  const next = page.getByRole('button', { name: 'Next', exact: true });
-  const caption = page.locator('.watch-text');
+  const next = page.locator('[data-lesson-key="main"]');
+  const words = page.locator('.teach-words');
   for (let k = 0; k < 3; k++) await next.click();
-  await expect(caption).toHaveText('One more 3. It sees more squares.');
-  for (let k = 0; k < 7; k++) await next.click();
-  await expect(page.locator('.watch-card-top .ui-chip [aria-hidden="true"]')).toHaveText('In short');
-  await expect(caption).toHaveText(
-    'When every empty square but one in a row, column or box sees a 3, the 3 goes in that one.',
+  await expect(words.locator('p')).toHaveText(
+    'This 3 is one row down. It sees three more of the five squares, so none of those can be 3 either.',
   );
+  await expect(page.locator('.board-cell.m-out')).toHaveCount(4);
+  for (let k = 0; k < 7; k++) await next.click();
+  await expect(words.locator('h2')).toHaveText('In short');
+  await expect(words.locator('p')).toHaveText(
+    'Look at one row, column or box. If every empty square but one sees a 3, the 3 goes in that square. This works for any number.',
+  );
+  const caption = page.locator('.watch-text');
   await open(page, 'learn/notes/watch');
   for (let k = 0; k < 3; k++) await next.click();
   await expect(caption).toHaveText('Check its box: its 6 and 7 are out already.');

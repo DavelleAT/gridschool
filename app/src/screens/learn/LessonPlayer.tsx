@@ -1,7 +1,7 @@
 // Watch, for a lesson written as steps (engine/steps): the words in the green, the board under them, then Back and Next.
 // One step at a time: the buttons, a sideways swipe, or the Left and Right arrow keys. Where you are is saved (its id),
 // and reaching the end marks Watch done. In a step with `push`, two numbers can be pushed; the words follow the board.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   S,
   TUT_SECS,
@@ -26,7 +26,7 @@ import { IconBack, IconClose } from '../../ui/icons';
 import { StepMarkers } from '../../ui/Progress';
 import { StageTop } from '../../ui/ScreenHeader';
 import { Stage } from '../../ui/stage/Stage';
-import { takeTitleFocus } from '../../shell/focus';
+import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
 import { DownloadError } from '../states/DownloadError';
 import { keyAttr } from './lessonKeys';
 import type { StageProps } from './Lesson';
@@ -105,11 +105,19 @@ const Close = () => (
   </IconButton>
 );
 
-/** The screen's title is the lesson's name: read out when it opens, not drawn (each step's own name is). */
+/** The screen's title is the lesson's name: read out when it opens, not drawn (each step's own name is). When the lesson
+ *  arrives, its title takes over the focus from the one that was waiting. */
 function Title({ name }: { name: string }) {
+  const title = useRef<HTMLHeadingElement>(null);
   useEffect(takeTitleFocus, []);
+  useLayoutEffect(() => {
+    const el = title.current;
+    return () => {
+      if (el && document.activeElement === el) requestTitleFocus();
+    };
+  }, []);
   return (
-    <h1 id="screen-title" className="sr-only" tabIndex={-1}>
+    <h1 id="screen-title" className="sr-only" tabIndex={-1} ref={title}>
       {name}
     </h1>
   );

@@ -555,13 +555,13 @@ test('an update waits while an open tab needs a cold lesson offline', async ({ p
   expect(await cacheKeys(page)).toEqual(expect.arrayContaining([...old, 'gsapp-000000000000']));
   await context.setOffline(true);
   await page.goto(srv.base + '#/learn/scan/watch');
-  await expect(page.locator('.lesson-watch .board')).toBeVisible();
+  await expect(page.locator('.teach .board')).toBeVisible();
   await context.setOffline(false);
   await page.close();
   const next = await context.newPage();
   await next.goto(srv.base + '#/learn/scan/watch');
   await expect.poll(() => cacheKeys(next)).toEqual(['gsapp-000000000000']);
-  await expect(next.locator('.lesson-watch .board')).toBeVisible();
+  await expect(next.locator('.teach .board')).toBeVisible();
 });
 
 test('online reload can open a cold lesson offline from the waiting update', async ({ page, context }) => {
@@ -583,6 +583,6 @@ test('online reload can open a cold lesson offline from the waiting update', asy
   await page.evaluate(() => {
     location.hash = '#/learn/scan/watch';
   });
-  await expect(page.locator('.lesson-watch .board')).toBeVisible();
+  await expect(page.locator('.teach .board')).toBeVisible();
   await context.setOffline(false);
 });

@@ -12,7 +12,6 @@ import './PushPair.css';
 
 const SLOP_PX = 5;
 const ENOUGH = 0.33;
-const SAME_CLICK_MS = 80;
 const row = (i: number) => `row ${String(rowOf(i) + 1)}`;
 
 export function PushPair({
@@ -28,10 +27,17 @@ export function PushPair({
 }) {
   const [a, b, c, d] = push.corners;
   const layer = useRef<HTMLDivElement>(null);
-  const grip = useRef<{ id: number; k: 0 | 1; y: number; far: number; from: number } | null>(null);
+  const grip = useRef<{
+    id: number;
+    k: 0 | 1;
+    x: number;
+    y: number;
+    far: number;
+    from: number;
+    pushing: boolean;
+  } | null>(null);
+  /** any drag, sideways too, can end in a click, which must not push the number (Safari sends one wherever it ends) */
   const dragged = useRef(false);
-  /** when a drag ended: the click that comes with it must not push again (Safari's looks just like a key's) */
-  const droppedAt = useRef(-Infinity);
   const [drag, setDrag] = useState<{ k: 0 | 1; t: number } | null>(null);
   const held = drag?.k ?? at.held;
   const { now, to, blocked } = pushed(push, at.way, held);
@@ -46,23 +52,31 @@ export function PushPair({
     if (e.button || grip.current) return;
     dragged.current = false;
     const square = (layer.current?.clientWidth ?? 0) / 9;
-    grip.current = { id: e.pointerId, k, y: e.clientY, far: (rowOf(c) - rowOf(a)) * square, from: place(k) };
+    grip.current = {
+      id: e.pointerId,
+      k,
+      x: e.clientX,
+      y: e.clientY,
+      far: (rowOf(c) - rowOf(a)) * square,
+      from: place(k),
+      pushing: false,
+    };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
     const g = grip.current;
     if (g?.id !== e.pointerId) return;
     const by = e.clientY - g.y;
-    if (!dragged.current && Math.abs(by) < SLOP_PX) return;
-    dragged.current = true;
+    if (Math.hypot(e.clientX - g.x, by) >= SLOP_PX) dragged.current = true;
+    if (!g.pushing && Math.abs(by) < SLOP_PX) return;
+    g.pushing = true;
     setDrag({ k: g.k, t: Math.max(0, Math.min(1, g.from + by / g.far)) });
   };
   const letGo = (e: PointerEvent) => {
     const g = grip.current;
     if (g?.id !== e.pointerId) return;
     grip.current = null;
-    if (!dragged.current) return;
-    droppedAt.current = e.timeStamp;
+    if (!g.pushing) return;
     const t = Math.max(0, Math.min(1, g.from + (e.clientY - g.y) / g.far));
     const done = e.type !== 'pointercancel' && Math.abs(t - g.from) >= ENOUGH;
     setDrag(null);
@@ -99,7 +113,9 @@ export function PushPair({
         onPointerUp={letGo}
         onPointerCancel={letGo}
         onClick={(e) => {
-          if (e.timeStamp - droppedAt.current > SAME_CLICK_MS) flip(k);
+          // detail 0 is a key or a screen reader, never the end of a drag
+          if (dragged.current && e.detail) dragged.current = false;
+          else flip(k);
         }}
         onKeyDown={(e) => {
           key(e, k);

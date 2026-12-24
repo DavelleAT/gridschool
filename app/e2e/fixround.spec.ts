@@ -196,7 +196,8 @@ test.describe('short phones and sideways: the main action is on screen (Codex C8
 
   test('320x568 Watch: Next is on screen at every step', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    for (const id of ['scan', 'nakedsubset', 'er']) {
+    // the old player's; the new one's is in lesson-player.spec.ts
+    for (const id of ['hiddensingle', 'nakedsubset', 'er']) {
       await open(page, `learn/${id}/watch`, 'light');
       const next = page.locator('.watch-next');
       for (let k = 0; k < 40; k++) {

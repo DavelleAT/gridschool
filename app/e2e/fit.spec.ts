@@ -859,7 +859,7 @@ for (const [w, h] of [
     page,
   }) => {
     await page.setViewportSize({ width: w, height: h });
-    await open(page, 'learn/scan/watch', 'light');
+    await open(page, 'learn/hiddensingle/watch', 'light'); // one still in the old player
     await page.locator('.lesson-stages').waitFor();
     const tabs = await box(page, '.lesson-stages');
     const board = await box(page, '.board');
