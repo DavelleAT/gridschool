@@ -279,6 +279,43 @@ describe('Elimination', () => {
   });
 });
 
+describe('Naked singles', () => {
+  it('it’s the only one on the board, each line rules out what the words say, and it leaves a new one', async () => {
+    const lesson = await load(S.NAKED_SINGLE);
+    const { g, m = [], n = 0 } = lesson;
+    const step = (id: string) => lesson.steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
+    const at = step('look-in-area').tap ?? -1;
+    const real = candidates(g);
+    expect(m).toEqual(real.map((x, i) => (g[i] ? 0 : x)));
+    expect(m.flatMap((x, i) => (values(x).length === 1 ? [i] : []))).toEqual([at]);
+    // "Its row has 1, 2, 4 and 6. Its column adds 3, 7 and 9. Its box adds 5."
+    const said = plain(step('blockers').p ?? '')
+      .split('. ')
+      .slice(0, 3);
+    const seen = new Set<number>();
+    units
+      .filter((u) => u.includes(at))
+      .forEach((u, k) => {
+        const fresh = [...new Set(u.map((i) => g[i] ?? 0))].filter((d) => d && !seen.has(d)).sort();
+        fresh.forEach((d) => seen.add(d));
+        expect((said[k]?.replace('Why only 8?', '').match(/\d/g) ?? []).map(Number)).toEqual(fresh);
+      });
+    expect(seen.size).toBe(8);
+    expect(new Set(step('blockers').lit?.map((i) => g[i]))).toEqual(seen);
+    // two notes isn't one, before or after the number goes in
+    const after = [...g];
+    after[at] = n;
+    const now = candidates(after);
+    expect(values(now[step('look-alike').open?.[0] ?? -1] ?? 0)).toHaveLength(2);
+    expect(notePairs(step('place').gone, n).map(([i]) => i)).toEqual(
+      m.flatMap((x, i) => (i !== at && x & bit(n) && sees(i, at) ? [i] : [])),
+    );
+    const next = step('tip').open?.[0] ?? -1;
+    expect(values(real[next] ?? 0)).toHaveLength(2);
+    expect(values(now[next] ?? 0)).toHaveLength(1);
+  });
+});
+
 describe('X-Wing', () => {
   it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
     const lesson = await load(S.XWING);
@@ -337,6 +374,7 @@ describe('where someone left off', () => {
       [S.XWING]:
         'one-digit base-lines pattern-squares crossing-lines first-filling second-filling notes-back each-base-needs-digit crossing-lines-fill contradiction erase-zone erase look-alike strong-links-connection turned-board tip in-short',
       [S.ELIM]: 'digit-lands affected-areas stale-notes erase other-digits-stay tip in-short',
+      [S.NAKED_SINGLE]: 'look-in-area one-note blockers only-digit place look-alike tip in-short',
       [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {

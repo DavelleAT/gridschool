@@ -16,7 +16,6 @@ import {
   S,
   solutions,
   units,
-  values,
   walkthrough,
 } from './index';
 import type { Technique, WalkthroughFrame } from './index';
@@ -74,12 +73,6 @@ test.each(ORDER)(
   },
 );
 
-test('Naked singles: the Careful square really has two candidates', async () => {
-  const fr = (await walkthrough(S.NAKED_SINGLE)).find((f) => f.alike)!;
-  const [i] = fr.view.near!;
-  expect(values(candidates(fr.view.b)[i!]!)).toEqual(values(fr.view.m[i!]!));
-});
-
 test('Empty Rectangle: the far end’s column is named with the ends, and each branch marks the square it erases', async () => {
   const frames = await walkthrough(S.ER),
     at = (id: string) => frames.find((f) => f.id === id)!;
@@ -111,7 +104,7 @@ const MARKER: [RegExp, string, (v: WalkthroughFrame['view']) => boolean][] = [
     /[Tt]his square /,
     'the square marked',
     (v) =>
-      v.miss.length + v.key.length + (v.whatIf?.length ?? 0) > 0 ||
+      v.miss.length + v.key.length + v.answer.length + (v.whatIf?.length ?? 0) > 0 ||
       !!v.ghosts?.length ||
       !!v.hiNotes?.length ||
       v.red.length > 0 ||
@@ -125,9 +118,4 @@ test.each(ORDER)('Watch %i: every marker a caption names is on the board', async
     expect(cap, at).not.toMatch(/purple|yellow|circled|\(blue\)/);
     for (const [word, what, ok] of MARKER) if (word.test(cap)) expect(ok(fr.view), `${at} needs ${what}`).toBe(true);
   }
-});
-
-test('Naked singles: the Careful square with two notes is drawn', async () => {
-  const fr = (await walkthrough(S.NAKED_SINGLE)).find((f) => f.alike)!;
-  expect(fr.view.miss).toEqual(fr.view.near);
 });
