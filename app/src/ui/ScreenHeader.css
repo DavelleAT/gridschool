@@ -41,16 +41,13 @@
   padding: 0 8px 0 20px;
 }
 .ui-brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   font: var(--type-brand);
   letter-spacing: -0.05em;
 }
 .ui-brand svg {
+  display: block;
   width: 28px;
   height: 28px;
-  flex: none;
 }
 /* a button that is a word */
 .ui-word-btn {

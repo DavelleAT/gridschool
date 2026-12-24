@@ -1,95 +1,42 @@
-// "Start where?" (C3, approved mock 15 Dec): Welcome's "I know sudoku" opens one short choice of level, in
-// level rows. Basics starts at Scanning (no "How sudoku works"); a later level is reached by passing the check from the
-// level before it (all but one right). Missing it starts the player on that level instead, losing nothing.
-import { useState } from 'react';
+// "Start where?", the sheet "I know sudoku" opens over Welcome (C3). Basics opens the first lesson, without How sudoku
+// works. A later level is reached by passing the check from the level before it (all but one right); missing it starts the
+// player on that level instead, losing nothing.
 import { CHECKPOINTS, GROUPS } from '../../engine';
 import { markIntro, useSaveActions } from '../../save';
-import { hrefFor } from '../../shell/router';
-import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
-import { IconButton } from '../../ui/IconButton';
-import { IconBack } from '../../ui/icons';
-import { ScreenHeader } from '../../ui/ScreenHeader';
-import { OptionTiles } from '../../ui/Switch';
-import { lessonHref } from '../links';
-import { idOf, nameOf, startCheck } from '../learn/model';
+import { navigate } from '../../shell/router';
+import { Dialog } from '../../ui/Dialog';
+import { LinkRow, OutlineList } from '../../ui/Rows';
+import { idOf, startCheck } from '../learn/model';
 import './StartWhere.css';
 
 /** The levels a player can start at: the four with a check before the next (Final step comes after Expert). */
 const LEVELS = CHECKPOINTS.map((c) => GROUPS[c.level]?.[0] ?? '');
 
-export function StartWhere() {
+export function StartWhere({ onClose }: { onClose: () => void }) {
   const save = useSaveActions();
-  const [pick, setPick] = useState(0);
-  const check = startCheck(pick);
-  const from = check ? (LEVELS[check.level] ?? '') : '';
-  const n = check?.plan.length ?? 0;
-  const first = GROUPS[0]?.[2][0];
-  const go = (href: string) => {
+  const start = (k: number) => {
+    const check = startCheck(k);
+    const first = GROUPS[0]?.[2][0];
     save.update(markIntro('skipped'));
-    window.location.hash = href;
+    if (check) navigate('learn', 'checkpoint', check.id, 'start');
+    else navigate('learn', first !== undefined ? idOf(first) : 'scan');
   };
   return (
-    <div className="welcome-where">
-      <ScreenHeader
-        title="Start where?"
-        leading={
-          <IconButton label="Back" href={hrefFor('welcome')}>
-            <IconBack />
-          </IconButton>
-        }
-      />
-      <p className="welcome-where-lead">To skip ahead, pass a short check from the level before.</p>
-      <Card as="section" className="welcome-where-card">
-        <OptionTiles
-          label="Start at"
-          className="welcome-where-levels"
-          choices={LEVELS.map((name, k) => ({
-            value: String(k),
-            label: name,
-            sub: k === 0 ? 'Start from the first lesson' : `Pass the ${LEVELS[k - 1] ?? ''} check first`,
-          }))}
-          value={String(pick)}
-          onChange={(v) => {
-            setPick(Number(v));
-          }}
-        />
-      </Card>
-      <p className="welcome-where-what" aria-live="polite">
-        {check ? (
-          <>
-            <b>{n} questions</b> on the {from} skills. Get {n - 1} right and {LEVELS[pick]} opens. If not, you start
-            with {from}.
-          </>
-        ) : (
-          <>
-            Five short lessons, starting with <b>{first !== undefined ? nameOf(first) : 'Scanning'}</b>. Good if it’s
-            been a while.
-          </>
-        )}
-      </p>
-      {check ? (
-        <>
-          <Button
-            className="welcome-where-go"
-            onClick={() => {
-              go(hrefFor('learn', 'checkpoint', check.id, 'start'));
-            }}
-          >
-            Take the {from} check
-          </Button>
-          <p className="welcome-where-note">You can take any level’s check later, from Learn.</p>
-        </>
-      ) : (
-        <Button
-          className="welcome-where-go"
-          onClick={() => {
-            go(lessonHref(first !== undefined ? idOf(first) : 'scan'));
-          }}
-        >
-          Start with Basics
-        </Button>
-      )}
-    </div>
+    <Dialog open title="Start where?" onClose={onClose}>
+      <p>To skip ahead, pass a short check.</p>
+      <div className="welcome-where">
+        <OutlineList label="Levels">
+          {LEVELS.map((name, k) => (
+            <LinkRow
+              key={name}
+              title={name}
+              onClick={() => {
+                start(k);
+              }}
+            />
+          ))}
+        </OutlineList>
+      </div>
+    </Dialog>
   );
 }

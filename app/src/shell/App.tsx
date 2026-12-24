@@ -29,7 +29,8 @@ export function App() {
   const def = SCREEN_DEFS[route.screen];
   const nav = typeof def.nav === 'function' ? def.nav(route.rest) : def.nav;
   const where = [route.screen, ...route.rest].join('/');
-  const notes = nav || where === 'settings'; // the pages that say "not saving" and "offline" at the top
+  const page = def.sheets?.includes(route.rest[0] ?? '') ? route.screen : where; // what's under a sheet
+  const notes = nav || page === 'settings'; // the pages that say "not saving" and "offline" at the top
   // Learn, Keep sharp and Play show their own save-failed toast; a lesson, Keep sharp and Play their own
   // "open in another tab" line with Use this tab
   const ownOtherTab =
@@ -68,7 +69,7 @@ export function App() {
     }
     if (!placesItself) window.scrollTo(0, 0);
     requestTitleFocus();
-  }, [where, placesItself]);
+  }, [page, placesItself]);
 
   const Screen = def.Component;
   return (

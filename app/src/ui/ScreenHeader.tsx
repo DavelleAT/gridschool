@@ -28,20 +28,11 @@ export function ScreenHeader({ title, leading }: Props) {
   );
 }
 
-/** The wordmark; with the mark before it on Welcome. */
-export function Brand({ mark = false }: { mark?: boolean }) {
-  return (
-    <span className="ui-brand">
-      {mark ? <Logo /> : null}
-      gridschool
-    </span>
-  );
-}
-
-export function BrandTop({ mark, children }: { mark?: boolean; children?: ReactNode }) {
+/** `mark`: the mark in place of the name (Welcome, which has the name large under it). */
+export function BrandTop({ mark = false, children }: { mark?: boolean; children?: ReactNode }) {
   return (
     <div className="ui-brand-top">
-      <Brand {...(mark ? { mark } : {})} />
+      <span className="ui-brand">{mark ? <Logo /> : 'gridschool'}</span>
       {children}
     </div>
   );

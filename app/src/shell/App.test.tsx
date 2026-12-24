@@ -30,7 +30,7 @@ async function go(hash: string) {
 describe('App shell', () => {
   it('sends a first visit to Welcome, with no tab bar', async () => {
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sudoku, one pattern at a time.' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'gridschool' })).toBeTruthy();
     expect(window.location.hash).toBe('#/welcome');
     expect(document.querySelector('.tabbar')).toBeNull();
   });

@@ -13,6 +13,8 @@ export interface ScreenDef {
    * came after the screen had placed itself (R4-C3).
    */
   placesItself?: (rest: readonly string[]) => boolean;
+  /** Addresses that open a sheet over the screen: it stays where it is under them, and the sheet has the focus. */
+  sheets?: readonly string[];
   Component: LazyExoticComponent<ComponentType>;
 }
 
@@ -38,6 +40,7 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
     title: 'Settings',
     // no tab bar, as in the approved design: Back goes where you came from
     nav: false,
+    sheets: ['backup', 'restore'],
     Component: lazyScreen(() => import('../screens/SettingsScreen')),
   },
   keep: {
@@ -48,6 +51,7 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
   welcome: {
     title: 'Welcome',
     nav: false,
+    sheets: ['where', 'restore'],
     Component: lazyScreen(() => import('../screens/WelcomeScreen')),
   },
   intro: {
