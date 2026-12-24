@@ -100,12 +100,12 @@ export function replayOf(t: Technique, frames: readonly WalkthroughFrame[]): Rep
   // steps (some of them true), and more examples use other boards, so neither counts
   const cutIds = frames.find((f) => f.id === 'erase')?.view.gone ?? [];
   // the digits the lesson talks about on this board (their notes show)
-  const talked = frames
-    .filter((f) => f.view.given.join() === given.join())
-    .flatMap((f) => [...f.view.red, ...f.view.gone]);
+  const here = frames.filter((f) => f.view.given.join() === given.join());
+  const talked = here.flatMap((f) => [...f.view.red, ...f.view.gone]);
   const hiIds = uniq(views.flatMap((v) => v.hiNotes ?? []));
-  // Strong links is about one link; the lesson shows two only to say what comes next
-  const chainFrame = (id === 'strong' ? [] : frames).reduce<WalkthroughView>(
+  // Strong links is about one link; the lesson shows two only to say what comes next. Another board's links aren't this
+  // pattern's.
+  const chainFrame = (id === 'strong' ? [] : here).reduce<WalkthroughView>(
     (best, f) => ((f.view.chains?.length ?? 0) > (best.chains?.length ?? 0) ? f.view : best),
     fin,
   );

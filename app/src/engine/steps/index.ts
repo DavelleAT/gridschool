@@ -18,6 +18,7 @@ const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>>
   13: () => import('./strong'),
   14: () => import('./skyscraper'),
   15: () => import('./kite'),
+  16: () => import('./colouring'),
   18: () => import('./corner'),
   19: () => import('./center'),
   21: () => import('./er'),

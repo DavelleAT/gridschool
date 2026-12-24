@@ -84,7 +84,9 @@ export function stepView(lesson: StepLesson, step: WatchStep, at: PushState = { 
                   : has(step.lit, i)
                     ? 'green'
                     : '';
-    const words = [say, has(step.off, i) ? `not ${String(n)}` : ''].filter(Boolean).join(', ');
+    // a colored square that loses its note says both
+    const color = cutHere && has(step.markA, i) ? 'green circle' : cutHere && has(step.markB, i) ? 'pink diamond' : '';
+    const words = [color, say, has(step.off, i) ? `not ${String(n)}` : ''].filter(Boolean).join(', ');
     if (words) says[i] = words;
     return v;
   });

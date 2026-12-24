@@ -8,6 +8,7 @@ import {
   bit,
   boardOf,
   candidates,
+  colourChains,
   findMoves,
   hasSteps,
   lessonFor,
@@ -151,14 +152,13 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
       // "five {open|empty squares}", "these four squares the {open|corners}"
       const said = /(?<!\bits )\b(two|three|four|five|six|seven) (?:\{open\||squares the \{open\|)/.exec(s.p)?.[1];
       if (said) expect(open, `${s.id}: ${said}`).toHaveLength(COUNT[said] ?? 0);
-      // any row or column said by its number is marked, in or out of a colored word
+      // any row or column said by its number is marked, in or out of a colored word, or a drawn link runs along it
+      const inLine = (u: string, i: number) => (u === 'row' ? Math.floor(i / 9) : i % 9);
       for (const [, u = '', k = ''] of plain(s.p).matchAll(/\b(row|column) (\d)\b/g))
         expect(
           beams.some(
-            ([i, l]) =>
-              (u === 'row' ? /^r(ow|rail)/.test(l) && Math.floor(i / 9) : /^c(ol|rail)/.test(l) && i % 9) ===
-              Number(k) - 1,
-          ),
+            ([i, l]) => (u === 'row' ? /^r(ow|rail)/ : /^c(ol|rail)/).test(l) && inLine(u, i) === Number(k) - 1,
+          ) || s.lines?.some((ends) => ends.every((i) => inLine(u, i) === Number(k) - 1)),
           `${s.id}: ${u} ${k} isn't marked`,
         ).toBe(true);
       // a number said out loud is the one the step is about, or one it shows: a green number, a marked note, or a
@@ -880,5 +880,74 @@ describe('where someone left off', () => {
     const lesson: StepLesson = { ...base, steps: [a, { ...b, after: 'center' }, ...rest] };
     expect(lessonFor(lesson, { corner: true, center: false }).steps).toHaveLength(base.steps.length - 1);
     expect(lessonFor(lesson, { corner: false, center: true }).steps).toHaveLength(base.steps.length);
+  });
+});
+
+describe('Simple Coloring', () => {
+  it('both boards: the chain the engine finds, a circle at one end of every link and a diamond at the other', async () => {
+    const lesson = await load(S.COLORING);
+    for (const id of ['linked-squares', 'coloring-complete', 'wrap-rule', 'tip', 'in-short']) {
+      const s = byId(lesson, id);
+      const { g, m = [], n } = boardOf(lesson, s);
+      expect(m).toEqual(candidates(g));
+      const squares = [...(s.lines ?? []).flat()];
+      const chain = colourChains(g, m, n).find((c) => c.cells.includes(squares[0] ?? -1));
+      const line = (l: readonly number[]) =>
+        l
+          .slice(0, 2)
+          .sort((a, b) => a - b)
+          .join();
+      expect(new Set(s.lines?.map(line)), id).toEqual(new Set(chain?.links.map(line)));
+      if (!s.markA) continue;
+      const sides = [s.markA, s.markB ?? []].map((x) => [...x].sort((a, b) => a - b).join());
+      expect(sides.sort(), id).toEqual(chain?.sides.map((x) => [...x].sort((a, b) => a - b).join()).sort());
+    }
+  });
+  it('the coloring grows by one square and one link a step, from a square that has its color', async () => {
+    const { steps } = await load(S.COLORING);
+    const grow = steps.filter((s) => /^(start-color|color-link-\d)$/.test(s.id));
+    expect(grow).toHaveLength(7);
+    for (const [k, s] of grow.entries()) {
+      const now = [...(s.markA ?? []), ...(s.markB ?? [])];
+      expect(now).toHaveLength(k + 1);
+      expect(s.lines).toHaveLength(k);
+      if (!k) continue;
+      const before = [...(grow[k - 1]?.markA ?? []), ...(grow[k - 1]?.markB ?? [])];
+      const ends = s.lines?.at(-1) ?? [];
+      const fresh = now.filter((i) => !before.includes(i));
+      expect(ends.filter((i) => before.includes(i))).toHaveLength(1);
+      expect(ends).toContain(fresh[0]);
+      // the words name the color it gets
+      expect(s.p).toContain(s.markA?.includes(fresh[0] ?? -1) ? '{circle|green circle}' : '{diamond|pink diamond}');
+    }
+  });
+  it('one color is all 9s and the other has none, so the square that sees both loses its 9', async () => {
+    const lesson = await load(S.COLORING);
+    const answer = solutions(lesson.g, 1)[0] ?? [];
+    const { markA = [], markB = [], cut } = byId(lesson, 'erase');
+    const [right, wrong] = answer[markA[0] ?? -1] === 9 ? [markA, markB] : [markB, markA];
+    for (const i of right) expect(answer[i]).toBe(9);
+    for (const i of wrong) expect(answer[i]).not.toBe(9);
+    const [move] = movesFor(lesson.g, lesson.m ?? [], S.COLORING).filter((x) => x.key.includes(markA[0] ?? -1));
+    expect(ids(notePairs(cut, 9))).toEqual(ids(move?.cut ?? []));
+    // the two it sees are the ones that fade when it's pretended to be 9
+    const off = byId(lesson, 'contradiction').off ?? [];
+    const both = Number(Object.keys(byId(lesson, 'contradiction').trial ?? {})[0]);
+    expect(notePairs(cut, 9).map(([i]) => i)).toEqual([both]);
+    expect([...markA, ...markB].filter((i) => sees(i, both)).sort()).toEqual([...off].sort());
+  });
+  it('the other rule: two of the three circles share the green row, and every circle loses its number', async () => {
+    const lesson = await load(S.COLORING);
+    const s = byId(lesson, 'wrap-rule');
+    const { g, m = [], n } = boardOf(lesson, s);
+    const row = units[Math.floor((s.beams?.[0]?.[0] ?? 0) / 9)] ?? [];
+    expect(s.markA?.filter((i) => row.includes(i))).toHaveLength(2);
+    expect(s.markB?.some((i) => row.includes(i))).toBe(false);
+    expect(s.cut).toEqual(s.markA);
+    expect(s.cut).toHaveLength(3); // "all three 2s"
+    expect(findMoves(g, m, S.COLORING).some((x) => ids(x.cut).join() === ids(notePairs(s.cut, n)).join())).toBe(true);
+    // and every diamond is one
+    const answer = solutions(g, 1)[0] ?? [];
+    for (const i of s.markB ?? []) expect(answer[i]).toBe(n);
   });
 });

@@ -7,7 +7,6 @@ export const walkthroughLoaders: Partial<Record<Technique, () => Promise<{ frame
   10: () => import('./watch/swordfish'),
   11: () => import('./watch/xywing'),
   12: () => import('./watch/together'),
-  16: () => import('./watch/colouring'),
   17: () => import('./watch/xyzwing'),
   20: () => import('./watch/wwing'),
 };
