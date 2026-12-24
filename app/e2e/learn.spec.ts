@@ -1664,7 +1664,7 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
   await expect(notes).toBeVisible();
   const size = () =>
     page.evaluate(() => {
-      const all = [...document.querySelectorAll<HTMLElement>('.board-notes i')];
+      const all = [...document.querySelectorAll<HTMLElement>('.board-notes i:not(:empty)')];
       const first = all[0],
         ctx = document.createElement('canvas').getContext('2d');
       if (!first || !ctx) return { px: 0, weight: 0, fits: false };
@@ -1674,10 +1674,10 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
         const ns = getComputedStyle(n);
         // measured 20 times bigger: Linux rounds canvas ink to whole pixels, a tenth of a note this small
         ctx.font = `${ns.fontWeight} ${String(parseFloat(ns.fontSize) * 20)}px ${ns.fontFamily}`;
-        const m = ctx.measureText(n.textContent || '8');
-        const box = n.getBoundingClientRect();
+        const m = ctx.measureText(n.textContent);
+        const grid = (n.parentElement as Element).getBoundingClientRect();
         const ink = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 20;
-        return ink <= box.height && m.width / 20 <= box.width;
+        return ink <= grid.height / 3 && m.width / 20 <= grid.width / 3;
       });
       return { px: parseFloat(cs.fontSize), weight: Number(cs.fontWeight), fits };
     });

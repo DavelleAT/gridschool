@@ -306,8 +306,8 @@ test('rollback with a new-app tab open, then the new app again: progress made on
 
   // the first new tab, open since before the rollback and never reloaded: "Use this tab" takes the save back, and it
   // goes on from the newest save
-  await A.locator('.play-other-tab').getByRole('button', { name: 'Use this tab' }).click();
-  await expect(A.locator('.play-other-tab')).toHaveCount(0);
+  await A.getByRole('button', { name: 'Use this tab' }).click();
+  await expect(A.getByRole('button', { name: 'Use this tab' })).toHaveCount(0);
   await setSound(A, true);
   await expect.poll(async () => (await saveOf(A)).settings.sound).toBe(true);
   expect((await saveOf(A)).learn.lessons.notes?.mastered).toBe(true);
