@@ -74,6 +74,10 @@
   margin: 0 -0.04em;
   padding: 0.02em 0.26em 0.06em;
   white-space: nowrap;
+  /* the mock's. It also makes Chrome and Safari skip "pretty" in a paragraph with a colored word, so lines break where
+     the mock's do */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .teach-word-open {
   background: var(--open);
