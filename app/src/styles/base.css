@@ -9,7 +9,6 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: var(--paper);
-  overscroll-behavior-y: none;
 }
 body {
   margin: 0;

@@ -1665,10 +1665,12 @@ test('Bigger text makes the notes on the board bigger and heavier too, and they 
       // each note's digit, as drawn (its ink, measured in its own font), inside its slot of the square's 3x3 grid
       const fits = all.every((n) => {
         const ns = getComputedStyle(n);
-        ctx.font = `${ns.fontWeight} ${ns.fontSize} ${ns.fontFamily}`;
+        // measured 20 times bigger: Linux rounds canvas ink to whole pixels, a tenth of a note this small
+        ctx.font = `${ns.fontWeight} ${String(parseFloat(ns.fontSize) * 20)}px ${ns.fontFamily}`;
         const m = ctx.measureText(n.textContent || '8');
         const box = n.getBoundingClientRect();
-        return m.actualBoundingBoxAscent + m.actualBoundingBoxDescent <= box.height && m.width <= box.width;
+        const ink = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 20;
+        return ink <= box.height && m.width / 20 <= box.width;
       });
       return { px: parseFloat(cs.fontSize), weight: Number(cs.fontWeight), fits };
     });
