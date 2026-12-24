@@ -856,6 +856,8 @@ describe('where someone left off', () => {
         'one-digit box-notes row-and-column empty-rectangle box-row box-column other-line strong-link near-and-far-ends near-end far-end sees-both notes-back contradiction erase-zone erase look-alike pointing-connection turned-board tip in-short',
       [S.SWORDFISH]:
         'one-digit base-lines pattern-squares crossing-lines first-filling second-filling each-base-needs-digit crossing-lines-fill contradiction erase-zone erase x-wing-connection tip in-short',
+      [S.XYWING]:
+        'pivot wings first-pivot-digit second-pivot-digit wing-has-digit contradiction erase-zone erase tip in-short',
       [S.COLORING]:
         'one-digit linked-squares start-color color-link-0 color-link-1 color-link-2 color-link-3 color-link-4 color-link-5 coloring-complete blue-is-true orange-is-true one-color-true contradiction erase-zone erase wrap-rule tip in-short',
     };
@@ -959,6 +961,20 @@ describe('Simple Coloring', () => {
   });
 });
 
+/** An outlined pivot with `size` notes and two green wings it sees, each with two notes: together the pivot's numbers and
+ *  the one that goes, which both wings have. */
+function isWing(lesson: StepLesson, s: WatchStep, size: 2 | 3) {
+  const { m = [], n } = boardOf(lesson, s);
+  const [pivot = -1] = s.ring ?? [];
+  const [a = 0, b = 0] = (s.lit ?? []).map((i) => m[i] ?? 0);
+  expect(s.lit?.every((i) => sees(i, pivot))).toBe(true);
+  expect(values(m[pivot] ?? 0)).toHaveLength(size);
+  for (const w of [a, b]) expect(values(w)).toHaveLength(2);
+  expect(values(a & b)).toEqual([n]);
+  const all = values(a | b);
+  expect(values(m[pivot] ?? 0)).toEqual(size === 3 ? all : all.filter((d) => d !== n));
+}
+
 describe('Swordfish', () => {
   it('both boards hold the pattern the engine finds, three base lines and three crossing ones', async () => {
     const lesson = await load(S.SWORDFISH);
@@ -1016,5 +1032,27 @@ describe('Swordfish', () => {
     const s = byId(lesson, 'three-places');
     const count = [1, 4, 7].map((r) => places(boardOf(lesson, s).g, units[r] ?? [], 9).length);
     expect(count).toEqual([3, 2, 2]);
+  });
+});
+
+describe('XY-Wing', () => {
+  it('both boards hold the pattern the engine finds, with the notes it erases', async () => {
+    const lesson = await load(S.XYWING);
+    for (const id of ['erase-zone', 'erase', 'wing-in-box', 'in-short']) {
+      const s = byId(lesson, id);
+      await engineFinds(S.XYWING, id, [...(s.ring ?? []), ...(s.lit ?? [])]);
+      isWing(lesson, s, 2);
+    }
+    expect(notePairs(byId(lesson, 'wing-in-box').cut, 4)).toHaveLength(3); // "three 4s go"
+  });
+  it('one wing isn’t enough: the square it shows sees one, has a 6, and keeps it', async () => {
+    const lesson = await load(S.XYWING);
+    const { lit = [], open: [i = -1] = [] } = byId(lesson, 'one-wing');
+    expect(lit.filter((w) => sees(w, i))).toHaveLength(1);
+    expect((lesson.m?.[i] ?? 0) & bit(6)).toBeTruthy();
+    expect(byId(lesson, 'one-wing').cut).toBeUndefined();
+  });
+  it('the erased note leaves a naked single', async () => {
+    leavesSingle(await load(S.XYWING));
   });
 });

@@ -16,6 +16,7 @@ const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>>
   8: () => import('./boxline'),
   9: () => import('./xwing'),
   10: () => import('./swordfish'),
+  11: () => import('./xywing'),
   13: () => import('./strong'),
   14: () => import('./skyscraper'),
   15: () => import('./kite'),

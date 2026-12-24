@@ -53,7 +53,7 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
             ...new Set([
               ...[...always, ...placed].map(([i]) => i),
               ...(s.alone ? [] : (s.open ?? [])),
-              ...(s.ring ?? []),
+              ...(lesson.green ? [] : (s.ring ?? [])),
             ]),
           ]
         : seers,
@@ -86,9 +86,11 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
       keyLabel: '',
       ...(typeof s.solo === 'number' ? { only: s.solo } : {}),
       ...(s.tie || s.markA
-        ? { chains: (s.lines ?? []).map(([a, b]): [number, number, number, string] => [a, b, n, 'chain']) }
+        ? { chains: (s.lines ?? []).map(([a, b]): [number, number, number, string] => [a, b, s.hn ?? n, 'chain']) }
         : {}),
       ...(s.markA || s.markB ? { roles: [...set('cblue', s.markA), ...set('corange', s.markB)] } : {}),
+      // a lesson with wings: green squares, and the pivot or the strong link that's outlined
+      ...(lesson.green && s.lit ? { roles: [...set(lesson.ringed ?? 'link', s.ring), ...set('bwing', s.lit)] } : {}),
     };
     return {
       id: s.id,

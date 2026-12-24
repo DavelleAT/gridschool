@@ -61,7 +61,7 @@ export interface WatchStep extends Partial<LessonBoard> {
   tap?: number;
   /** A small x: this square can't be the number. */
   out?: readonly number[];
-  /** An ink outline: the ends of a strong link. */
+  /** An ink outline: the ends of a strong link, or a wing's pivot. */
   ring?: readonly number[];
   /** The two sets of a chain: green circles, pink diamonds. */
   markA?: readonly number[];
@@ -112,8 +112,11 @@ export interface StepLesson extends LessonBoard {
   quiet?: boolean;
   /** The last button: what Practice opens with. */
   end: string;
-  /** What a pink square is, for a screen reader. "could be here" without it. */
+  /** What a pink, an outlined and a green empty square are, for a screen reader: "could be here", "strong link" and
+   *  "green" without them. */
   pink?: string;
+  ringed?: string;
+  green?: string;
   steps: readonly WatchStep[];
 }
 

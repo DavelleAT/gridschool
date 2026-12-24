@@ -80,9 +80,9 @@ export function stepView(lesson: StepLesson, step: WatchStep, at: PushState = { 
               : has(step.markB, i)
                 ? 'pink diamond'
                 : has(step.ring, i)
-                  ? 'strong link'
+                  ? (lesson.ringed ?? 'strong link')
                   : has(step.lit, i)
-                    ? 'green'
+                    ? (lesson.green ?? 'green')
                     : '';
     // a colored square that loses its note says both
     const color = cutHere && has(step.markA, i) ? 'green circle' : cutHere && has(step.markB, i) ? 'pink diamond' : '';
