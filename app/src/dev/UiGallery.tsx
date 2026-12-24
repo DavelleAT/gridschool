@@ -128,7 +128,7 @@ function LiveSegmented() {
       choices={[
         { value: 'light', label: 'Light' },
         { value: 'dark', label: 'Dark' },
-        { value: 'auto', label: 'Match device' },
+        { value: 'auto', label: 'Auto' },
       ]}
       className="gal-w300"
     />

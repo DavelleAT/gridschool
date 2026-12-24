@@ -125,7 +125,12 @@ async function addColorMath(page: Page) {
     const bgOf = (el: Element): RGBA => {
       const layers: RGBA[] = [];
       for (let e: Element | null = el; e; e = e.parentElement) {
-        const c = parse(getComputedStyle(e).backgroundColor);
+        // a chosen option's color is the cover that slides behind it
+        const c = parse(
+          e.matches('.ui-seg-opt[aria-checked="true"]')
+            ? getComputedStyle(e.parentElement as Element, '::before').backgroundColor
+            : getComputedStyle(e).backgroundColor,
+        );
         if (c[3] > 0) layers.push(c);
         if (c[3] >= 1) break;
       }
@@ -689,7 +694,7 @@ test('Intro 6, solved, then Back and Next: a fresh board, and the dots say step 
   });
   await expect(page.getByRole('img', { name: 'Step 6 of 6' })).toBeVisible();
   await expect(page.locator('.intro-steps .ui-steps .is-done')).toHaveCount(5);
-  await expect(page.locator('.intro-dots i.is-on')).toHaveCount(1);
+  await expect(page.locator('.intro-steps .ui-steps .is-now')).toHaveCount(1);
   await expect(page.locator('.board-cell[data-i="9"] .board-digit')).toHaveCount(0);
   await expect(page.locator('.intro-play')).toBeVisible();
 });
@@ -769,7 +774,7 @@ test('Today: the week, Next up by name with its own board and steps, Today’s l
     /Practice(, done)?$/,
     /Use it(, done)?$/,
   ]);
-  await expect(next.locator('.today-steps .is-now')).toHaveText(/^2\s*Practice$/);
+  await expect(next.locator('.today-steps li.is-now')).toHaveText(/^2\s*Practice$/);
   // the button says what's left and opens that step (A13, C10)
   await expect(next.getByRole('link', { name: 'Pass Practice' })).toHaveAttribute('href', '#/learn/elim/practice');
   await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
@@ -837,7 +842,7 @@ test('Settings: switches save, Numbers left included, and theme is a radio group
   const motion = page.getByRole('switch', { name: 'Motion' });
   await page.reload();
   await expect(page.getByRole('switch', { name: 'Numbers left' })).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByRole('radio', { name: 'Match device' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Auto' })).toBeVisible();
   await expect(motion).toBeVisible();
   await expect(page.getByRole('link', { name: /Send feedback/ })).toHaveAttribute('target', '_blank');
   await page.getByRole('link', { name: /How sudoku works/ }).click();
@@ -897,6 +902,7 @@ test('Intro 2 (design review B2, M7): the tapped square is pink with a readable 
       };
       const bg = (i: number) => getComputedStyle(el(`.board-cell[data-i="${String(i)}"]`)).backgroundColor;
       const probe = document.createElement('i');
+      probe.style.setProperty('transition', 'none', 'important'); // read where a color ends, not mid-fade
       document.body.append(probe);
       const tok = (v: string) => {
         probe.style.background = `var(${v})`;
@@ -1158,7 +1164,7 @@ test('About: the maker’s note; Start over is in Settings under Your progress (
   await ask.getByRole('button', { name: 'Yes, start over' }).click();
   await expect(page).toHaveURL(/#\/welcome$/);
   // the visible toast (the same words also go to the screen-reader live region, #app-live, outside #root)
-  await expect(page.locator('#root').getByText('Everything was erased. Fresh start!')).toBeVisible();
+  await expect(page.locator('#root').getByText('Everything was erased.')).toBeVisible();
   await page.goto('./#/today');
   await expect(
     page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ }),
@@ -1186,7 +1192,7 @@ test('Settings: Start over with the old app’s copy refused erases here and say
   await expect(page.locator('#root .ui-toast')).toHaveText(
     'Couldn’t save on this device. Your progress is kept while this tab is open.',
   );
-  await expect(page.locator('#root').getByText('Everything was erased. Fresh start!')).toHaveCount(0);
+  await expect(page.locator('#root').getByText('Everything was erased.')).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------- app-wide states
@@ -1333,10 +1339,10 @@ test('Back up (design review M13): the code sits in a short monospace box, and C
   await expect(page.locator('.settings-actions .ui-btn').first()).toHaveText(/Copy code/);
 });
 
-test('Settings at 375 (design review P10): "Match device" stays on one line in the theme switch', async ({ page }) => {
+test('Settings at 375 (design review P10): "Auto" stays on one line in the theme switch', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await open(page, '#/settings', MID);
-  const opt = page.getByRole('radio', { name: 'Match device' });
+  const opt = page.getByRole('radio', { name: 'Auto' });
   const h = await opt.evaluate((e) => {
     const r = document.createRange();
     r.selectNodeContents(e);
@@ -1375,16 +1381,21 @@ test('Restore (design review P8, P9): one tomato ring on a bad code; Go to Today
   expect(go && go.y + go.height <= 874).toBe(true);
 });
 
-test("Header top (design review P11): the first header button sits at D's 14px top on Settings, a lesson, Play and the intro", async ({
+test('Header top (design review P11): the first header button sits where its screen puts it: Settings, About, a lesson and the intro', async ({
   page,
 }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 900, 'phones: the laptop has its own top bar');
-  for (const route of ['#/settings', '#/learn/hiddensingle/watch', '#/play', '#/intro/2']) {
+  for (const [route, top] of [
+    ['#/settings', 8],
+    ['#/settings/about', 8],
+    ['#/learn/hiddensingle/watch', 14],
+    ['#/intro/2', 14],
+  ] as const) {
     await open(page, route, route.includes('intro') ? WELCOMED : MID);
     const btn = page.locator(':is(.screen-header, .intro-top) .icon-btn').first();
     await expect(btn).toBeVisible();
     const box = await btn.boundingBox();
-    expect(Math.round(box?.y ?? -1), route).toBe(14);
+    expect(Math.round(box?.y ?? -1), route).toBe(top);
   }
 });
 

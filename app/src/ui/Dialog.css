@@ -59,6 +59,16 @@
     animation: fade-in var(--t-sheet) var(--glide);
   }
 }
+/* a phone held sideways: tighter, so a sheet with three answers shows whole */
+@media (max-height: 500px) {
+  .ui-dialog {
+    padding-block: 16px calc(12px + var(--safe-b));
+  }
+  .ui-dialog-actions {
+    gap: 8px;
+    margin-top: 14px;
+  }
+}
 /* in the page flow (the gallery) */
 .ui-dialog.ui-dialog-inline {
   animation: none;

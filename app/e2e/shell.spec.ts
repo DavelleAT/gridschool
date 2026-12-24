@@ -97,7 +97,7 @@ test('theme: light, dark and auto, saved and live', async ({ page }) => {
   await page.goto('./#/settings');
   const choice = (name: string) => page.getByRole('radio', { name });
   // a new install is auto
-  await expect(choice('Match device')).toHaveAttribute('aria-checked', 'true');
+  await expect(choice('Auto')).toHaveAttribute('aria-checked', 'true');
   await expectBg(page, 'rgb(255, 255, 255)');
 
   await choice('Dark').click();
@@ -116,7 +116,7 @@ test('theme: light, dark and auto, saved and live', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
   // auto follows the phone, live
-  await choice('Match device').click();
+  await choice('Auto').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

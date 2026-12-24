@@ -166,7 +166,7 @@
   box-shadow: none;
 }
 .mst-shelf-cap {
-  margin: 12px 10px 0;
+  margin: 8px 10px 0;
   font: 600 var(--fs-15) / 1.4 var(--text);
   text-align: center;
 }

@@ -52,7 +52,12 @@ async function addColorMath(page: Page) {
     const bgOf = (el: Element): RGBA => {
       const layers: RGBA[] = [];
       for (let e: Element | null = el; e; e = e.parentElement) {
-        const c = parse(getComputedStyle(e).backgroundColor);
+        // a chosen option's color is the cover that slides behind it
+        const c = parse(
+          e.matches('.ui-seg-opt[aria-checked="true"]')
+            ? getComputedStyle(e.parentElement as Element, '::before').backgroundColor
+            : getComputedStyle(e).backgroundColor,
+        );
         if (c[3] > 0) layers.push(c);
         if (c[3] >= 1) break;
       }

@@ -2718,13 +2718,14 @@ test('D6: with motion on the board moves to its finished size and the button wai
   expect((await board.boundingBox())?.width ?? 0).toBeLessThan((was?.width ?? 0) - 40);
 });
 
-// D24: a tablet got the phone's column with 40% of the screen blank, and at 1024 a lesson's board ran over the words
+// D24: at 1024 a lesson's board ran over the words. (Today, Learn, Play and Settings are one centered column in the
+// approved design: shell.spec.ts)
 for (const [w, h] of [
   [768, 1024],
   [1024, 768],
   [1440, 900],
 ] as const) {
-  test(`D24: two columns at ${w}x${h}: Today, Learn, Settings, a lesson and Mastered`, async ({ page }) => {
+  test(`D24: two columns at ${w}x${h}: a lesson, Use it and Mastered`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await open(page, 'today', 'light', (s) => {
       s.app.intro = 'skipped';
@@ -2739,11 +2740,6 @@ for (const [w, h] of [
       expect(b?.y ?? 9999, `${right} starts beside ${left}`).toBeLessThan((a?.y ?? 0) + (a?.height ?? 0));
       await noSideScroll(page);
     };
-    await beside('.today-next', '.today-three');
-    await page.goto('./#/learn');
-    await beside('.learn-lvl-wrap', '.learn-levels > div:nth-child(2)');
-    await page.goto('./#/settings');
-    await beside('.settings-cols > div:first-child', '.settings-cols > div:last-child');
     await page.goto('./#/learn/nakedsubset/watch');
     await beside('.lesson-watch .board', '.watch-say');
     await page.goto('./#/learn/nakedsubset/useit');

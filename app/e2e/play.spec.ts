@@ -463,15 +463,19 @@ test.describe('behavior', () => {
       .first()
       .evaluate((cell) => {
         const after = getComputedStyle(cell, '::after');
+        const size = after.backgroundSize
+          .split(',')[0]!
+          .trim()
+          .replace(/\s+(?!.*[(]).*$/, '');
         // the background's width, laid on a probe the size of the square (a % is of the square)
         const probe = document.createElement('i');
-        probe.style.cssText = `position:absolute;left:0;top:0;height:1px;width:${after.backgroundSize.replace(/\s+auto$/, '')}`;
+        probe.style.cssText = `position:absolute;left:0;top:0;height:1px;width:${size}`;
         cell.append(probe);
         const w = probe.getBoundingClientRect().width;
         probe.remove();
         return { w, cell: cell.getBoundingClientRect().width, img: after.backgroundImage };
       });
-    expect(size.img).toContain('svg');
+    expect(size.img).toContain('linear-gradient');
     expect(size.w).toBeGreaterThanOrEqual(14);
     expect(size.w).toBeLessThanOrEqual(Math.min(18, size.cell / 2));
   });

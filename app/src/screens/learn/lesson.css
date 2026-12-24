@@ -307,22 +307,16 @@
 }
 @media (max-width: 340px) {
   .q-screen > .ui-panel {
-    padding-top: 16px;
+    padding: 16px 16px calc(var(--bottom) + 2px);
   }
 }
 .q-ask {
   margin: 4px 0 14px;
 }
+/* a question is a sentence, so it's in the reading font: the longest takes two lines */
 .q-title {
-  font: var(--type-section);
+  font: 700 20px/1.25 var(--text);
   margin: 0;
-}
-/* the smallest phones: a question in the reading font, so the longest takes two lines */
-@media (max-width: 340px) {
-  .q-title {
-    font: 700 19px/1.25 var(--text);
-    letter-spacing: 0;
-  }
 }
 .q-how {
   font: var(--type-small);

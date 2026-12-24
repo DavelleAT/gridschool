@@ -53,9 +53,9 @@ test('E5, D25: About’s row says Why I made this, once', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Why I made this' })).toBeVisible();
 });
 
-test('E3, E4: Settings says Sound where nothing buzzes, Match device, and what the tint does', async ({ page }) => {
+test('E3, E4: Settings says Sound where nothing buzzes, Auto, and what the tint does', async ({ page }) => {
   await open(page, 'settings');
-  await expect(page.getByRole('radio', { name: 'Match device' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Auto' })).toBeVisible();
   const haptics = await page.getByRole('switch', { name: 'Haptics' }).count();
   await expect(page.getByRole('heading', { name: haptics ? 'Sound and touch' : 'Sound', exact: true })).toBeVisible();
   await expect(page.getByText('Tap a square to see its row, column and box.')).toBeVisible();

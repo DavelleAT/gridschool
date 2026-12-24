@@ -47,6 +47,13 @@
   --cell-line: var(--ink);
   --cell-box: var(--ink);
 }
+/* on bright green the lines are the green's own dark ink, in both themes */
+.board-cell.m-right,
+.lesson-watch .board-cell.m-answer:has(> .board-digit),
+.lesson-board-wrap.is-right .board-cell.m-answer {
+  --cell-line: var(--seen-ink);
+  --cell-box: var(--seen-ink);
+}
 .board-digit {
   position: relative;
   z-index: 1;
@@ -294,7 +301,7 @@
   color: var(--bad-ink);
 }
 /* notes on a flipped square flip with it (a badge keeps its own colors) */
-.board-cell.is-wrong :is(.board-notes i, .board-marks b):not(.n-link, .n-red),
+.board-cell.is-wrong :is(.board-notes i, .board-marks b):not(.n-link, .n-red, .n-hi),
 .board-cell.is-wrong.is-sel .board-marks {
   color: var(--bad-ink);
 }

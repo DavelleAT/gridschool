@@ -10,7 +10,7 @@ import { feedbackUrl } from '../feedback';
 import { introHref, settingsHref, todayHref } from '../links';
 import { StartOverRow } from './StartOver';
 
-const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Match device' };
+const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Auto' };
 const THEME_CHOICES = THEME_PREFS.map((p) => ({ value: p, label: THEME_LABEL[p] }));
 const NOTE_CHOICES: { value: Settings['noteStyle']; label: string }[] = [
   { value: 'full', label: 'Full notes' },

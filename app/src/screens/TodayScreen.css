@@ -86,6 +86,7 @@
   letter-spacing: -0.045em;
   overflow-wrap: normal;
   hyphens: none;
+  text-wrap: wrap; /* balanced, "Two-String" broke at its hyphen */
 }
 .today-next-row {
   display: flex;
@@ -219,13 +220,13 @@
     font-size: min(46px, calc((100vw - 2 * var(--side)) / (var(--longest, 8) * 0.73)));
   }
   .today-next-row {
-    margin-top: 12px;
+    margin-top: 6px;
   }
   .today-mini {
     width: 108px;
   }
   .today-next-go {
-    margin-top: 14px;
+    margin-top: 10px;
   }
   /* the list's first task sits above the tab bar (Codex C17) */
   .today-sec {
