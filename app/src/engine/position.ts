@@ -1,21 +1,7 @@
-import {
-  bit,
-  candidates,
-  cells,
-  col,
-  decodeNotes,
-  digits,
-  encodeNotes,
-  movesFor,
-  peers,
-  row,
-  units,
-  values,
-} from './solver';
+import { bit, candidates, decodeNotes, digits, movesFor, peers, units, values } from './solver';
 import { unitsOfCell } from './words';
 import { S } from './curriculum';
 import { facts, scanEvidence } from './facts';
-import { pool } from './catalog';
 import type { Board, CellDigit, PoolKind, Puzzle } from './types';
 import type { Technique } from './curriculum';
 import type { Position } from './question';
@@ -103,28 +89,4 @@ export function position(t: Technique, p: Puzzle, kind: PoolKind = 'drill'): Pos
   }
   if (x.move) x.facts = facts(x.move, x.b, x.m, x);
   return x;
-}
-// The Watch board: the last Practice board, which Practice never asks. The Skyscraper is taught upright, so its
-// board is turned to match: walls in columns, the floor below the roof. A sudoku stays a sudoku (and the pattern
-// the same pattern) when it's mirrored on its diagonal or turned upside down.
-export function watchPosition(t: Technique) {
-  const P = pool(t, 'drill')[pool(t, 'drill').length - 1],
-    x = position(t, P!, 'drill');
-  if (t !== S.SKYSCRAPER || !x.move) return x;
-  const sky = x.facts!.sky,
-    tr = sky!.baseKind === 'row',
-    to = (i: number) => (tr ? col(i) * 9 + row(i) : i);
-  const fr = row(to(sky!.floor[0]!)),
-    flip = fr < row(to(sky!.roof[0]!)),
-    at = (i: number) => {
-      const j = to(i);
-      return flip ? (8 - row(j)) * 9 + col(j) : j;
-    };
-  const b = Array.from({ length: 81 }, () => 0),
-    m = Array.from({ length: 81 }, () => 0);
-  cells.forEach((i) => {
-    b[at(i)] = x.b[i]!;
-    m[at(i)] = x.m![i]!;
-  });
-  return position(t, { ...P, b: b.join(''), d: encodeNotes(b, m) }, 'drill');
 }

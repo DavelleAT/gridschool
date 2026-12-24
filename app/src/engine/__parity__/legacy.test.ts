@@ -20,7 +20,6 @@ import type {
   UseItSession,
 } from '../index';
 import { patchLegacy } from './__tests__/intended';
-import { alikeShape } from '../check';
 
 const root = new URL('../../../../legacy/', import.meta.url);
 // the live app's scripts with the rebuild's intended differences applied (intended.json)
@@ -39,7 +38,6 @@ const paths = [
   'ui/task-board',
   'model/practice',
   'model/use-it',
-  'walkthroughs',
   'play',
   'spot',
 ];
@@ -82,7 +80,6 @@ type OldEngine = Pick<
   | 'boardView'
   | 'position'
   | 'facts'
-  | 'watchPosition'
   | 'lessonSteps'
   | 'spotSources'
   | 'spotBoard'
@@ -123,7 +120,7 @@ const old = evaluate<OldEngine>(
     oldCheck +
     `
 ({
- catalog,playLibrary,findMoves,movesFor,solutions,trace,decodeNotes,hintRungs,hintText,hintCell,promptFor,boardView,position,facts,watchPosition,
+ catalog,playLibrary,findMoves,movesFor,solutions,trace,decodeNotes,hintRungs,hintText,hintCell,promptFor,boardView,position,facts,
  lessonSteps,spotSources,spotBoard,spotLevel,drillPlan,newTask,buildDrillTask,checkTask,revealTask,solveNextMove,solvePlace,solveErase,
  solveHint,startApply,startSession,sessionNext,spotJudge,staleNotes,playPuzzle,logicalNotes,available
 })
@@ -289,7 +286,6 @@ test.each(engine.ORDER)(
   (t) => {
     const steps = engine.lessonSteps(t);
     equal(steps, old.lessonSteps(t));
-    equal(engine.watchPosition(t), old.watchPosition(t));
     for (const [step, st] of steps.entries()) {
       if (st.type === 'intro') continue;
       const p = engine.pool(t, 'ex')[st.example]!;
@@ -450,12 +446,6 @@ test.each(engine.ORDER)('Practice round %i preserves dealing, retries and clean 
     evaluate<engine.SavedPracticeRound>(`progress.sessions[drillKey(${t},'drill')]`),
   );
   equal(engine.savePractice(engine.resumePractice(t, saved, state.lesson, state.how)!.round), saved);
-});
-
-test.each(engine.ORDER)('Watch skill %i picks the same Careful look-alike', (t) => {
-  const x = engine.watchPosition(t);
-  if (!x.move || !x.m) return;
-  equal(alikeShape(x), evaluate(`(()=>{const x=watchPosition(${t});return alikeShape(x)})()`));
 });
 
 test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', async () => {
@@ -728,10 +718,7 @@ test('Use it pad repeats the legacy already-ruled-out toast and feedback without
 test('Mastered facts and Spot completion text match their legacy screens', () => {
   const screens = source('js/screens.js');
   const mastered = screens.slice(screens.indexOf('function masteredHtml('), screens.indexOf('// Keep sharp: mixed'));
-  const sourceFacts = mastered.slice(
-    mastered.indexOf(' const x=watchPosition'),
-    mastered.indexOf(' const next=nextLesson'),
-  );
+  const sourceFacts = mastered.slice(mastered.indexOf(' const L=progress'), mastered.indexOf(' const next=nextLesson'));
   for (const t of engine.ORDER) {
     const lesson = { mastered: true, applied: true };
     const attempts = [{ ok: true }, { ok: false }];

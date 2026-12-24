@@ -19,12 +19,6 @@
       "to": "'? Tap the one square left.'"
     },
     {
-      "why": "E11: Scanning walkthrough's extra board",
-      "file": "walkthroughs",
-      "from": "if(F.length<8)F.push(rotFrame());",
-      "to": "if(F.length<8)F.push({...rotFrame(),cap:'Same idea, in a column this time.'});"
-    },
-    {
       "why": "E9: Scanning warm-up example 0 gets one hint rung (the namedLook text) before Answer",
       "file": "teach/hints",
       "from": "if(!given&&!(ex0&&finding&&!LOOK_ONE[t])&&",
@@ -65,60 +59,6 @@
       "file": "play",
       "from": "g.message=g.hint===1?'Look for '+aN(techLabel(mv))+'.':g.hint===2?(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):coachWhy(g,mv,f);",
       "to": "g.message=g.hint===1?(mv.t===S.NAKED_SINGLE?'One square here can only be one number. Find it?':mv.put?'One number has only one place left in a row, column or box. Find it?':'Some notes here can go. A pattern in the notes shows which. Find it?'):g.hint===2?'It’s '+aN(techLabel(mv))+'. '+(mv.t===S.COLORING?'Try the '+f.digit+'s. Follow their strong links through the outlined areas.':'Look in '+areaList(f.focus)+' (outlined).'):coachWhy(g,mv,f);"
-    },
-    {
-      "why": "E3: Scanning's rule says 'sees'",
-      "file": "walkthroughs",
-      "from": "cap:'Every area (a row, column or box) holds 1 to 9, once each. So '+aN(n)+' rules out the rest of its row, column and box.'",
-      "to": "cap:'Every area (a row, column or box) holds 1 to 9, once each. So '+aN(n)+' sees every square in its row, column and box. None of them can be '+n+'.'"
-    },
-    {
-      "why": "E3: Scanning's blockers 'see'",
-      "file": "walkthroughs",
-      "from": "cap:k===0?'See this '+n+'? It blocks '+(one?'a square':'squares')+' in its '+list(via)+'.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out!'",
-      "to": "cap:k===0?'This '+n+' sees '+(one?'a square':'squares')+' in its '+list(via)+'. '+(one?'That square':'Those squares')+' can’t be '+n+'.':k===ev.blockers.length-1?'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…':'Here’s another '+n+'. It sees '+(one?'another square':'more squares')+'!'"
-    },
-    {
-      "why": "E3: Scanning in short",
-      "file": "walkthroughs",
-      "from": "inShort('when every square but one in an area is ruled out for a digit, the digit goes in that one.');",
-      "to": "inShort('when every empty square but one in a row, column or box sees '+aN(n)+', the '+n+' goes in that one.');"
-    },
-    {
-      "why": "E3: Full notes' first line says what a note is",
-      "file": "walkthroughs",
-      "from": "cap:'What could this square be? Start with all nine digits.'",
-      "to": "cap:'Notes are small digits you write in a square to remember what it could still be. Start with all nine.'"
-    },
-    {
-      "why": "E3: Corner marks: the digits nearby 'see'",
-      "file": "walkthroughs",
-      "from": "cap:(ev.blockers.length===1?'The '+n+' nearby (purple) rules out':'The '+n+'s nearby (purple) rule out')+' most of the box.'",
-      "to": "cap:(ev.blockers.length===1?'The '+n+' nearby (purple) sees':'The '+n+'s nearby (purple) see')+' most of the box.'"
-    },
-    {
-      "why": "E3: Center marks: the square 'sees' the new digit",
-      "file": "walkthroughs",
-      "from": "cap:'That rules out the '+list(L.map(l=>l[1]))+' here.'",
-      "to": "cap:'This square sees it, so its '+list(L.map(l=>l[1]))+(L.length===1?' mark goes.':' marks go.')"
-    },
-    {
-      "why": "E3: Naked singles' look-alike",
-      "file": "walkthroughs",
-      "from": "Wait until one of them is ruled out.'",
-      "to": "Wait until one of them goes.'"
-    },
-    {
-      "why": "E3: Hidden singles' blockers 'see'",
-      "file": "walkthroughs",
-      "from": "cap:k===0?'See this '+n+'? It rules out '+(one?'a square':'squares')+' in '+U+'.':k===ev.blockers.length-1?'One more '+n+', one more '+(one?'square':'set of squares')+' ruled out.':'Here’s another '+n+'. '+(one?'Another square':'More squares')+' ruled out.'",
-      "to": "cap:k===0?'This '+n+' sees '+(one?'a square':'squares')+' in '+U+'. '+(one?'That square':'Those squares')+' can’t be '+n+'.':k===ev.blockers.length-1?'One more '+n+', one more '+(one?'square':'set of squares')+' it sees.':'Here’s another '+n+'. It sees '+(one?'another square':'more squares')+'.'"
-    },
-    {
-      "why": "E3: Hidden singles in short",
-      "file": "walkthroughs",
-      "from": "inShort('when a digit fits in just one square of an area, it goes there, whatever other notes that square has.');",
-      "to": "inShort('if a digit fits in just one square of a row, column or box, it goes there. Other notes don’t matter.');"
     },
     {
       "why": "E3: Scanning's look hint",
@@ -313,18 +253,6 @@
       "to": "fb.text='Those squares don’t let you erase any notes. Look for a group that does.';"
     },
     {
-      "why": "Naked groups' In short: sees wording for the erase",
-      "file": "walkthroughs",
-      "from": "{red}erase those digits from the rest of the area.');",
-      "to": "{red}erase those digits from every other square that sees '+(K==='two'?'both':'all '+K)+'.');"
-    },
-    {
-      "why": "Empty Rectangle: no 'ruled out'. T1 (fix round): the real reason, one branch per line: the box points along its row, or the far end takes the crossing column; the square is marked",
-      "file": "walkthroughs",
-      "from": "connects('pointing-connection','It’s pointing with a twist: the box points along its row or its column, and either way that square is ruled out.',v=>{v.outline=[e.boxU]});",
-      "to": "connects('pointing-connection','It’s like pointing, with a twist: either the box’s '+n+' points along '+FL+', or the far end is the '+n+' in '+X+'. Both see that square.',v=>{v.outline=[e.boxU,e.farU,e.crossU];v.miss=new Set([target])});"
-    },
-    {
       "why": "T1 (fix round 12/9): a walkthrough's Careful look-alike holds on the board's real candidates. Its erase zone with every candidate the placed digits allow written in must still erase nothing; one that only looks idle because its notes were already cut is never shown",
       "file": "teach/check",
       "from": " const ok=idleShapes(x).filter(k=>k.every(i=>!skip.has(i))&&alikeParts(x,k));",
@@ -335,36 +263,6 @@
       "file": "teach/check",
       "from": "// What a look-alike is made of and where it would erase: its caption,",
       "to": "// A look-alike's erase zone (the rest of the line or box, the other squares of its areas, the squares it shades, or\n// for a hidden group its own squares) with every candidate the placed digits allow written in: still nothing to erase.\nfunction alikeHolds(x,k){\n const t=x.t,a=alikeParts(x,k),inU=u=>i=>units[u].includes(i),c=candidates(x.b),m=[...x.m];\n const z=t===S.HIDDEN_SUBSET?k:t===S.POINTING?units[a.units[1]].filter(i=>!inU(a.units[0])(i)):t===S.BOXLINE?units[a.units[0]].filter(i=>!inU(a.units[1])(i)):t===S.NAKED_SUBSET||FISH_SKILLS.has(t)?cells.filter(i=>a.units.some(u=>inU(u)(i))&&!k.includes(i)):a.shade;\n z.forEach(i=>{if(!x.b[i])m[i]|=c[i]});\n return !findMoves(x.b,m,t).some(mv=>mv.cut.length&&mv.key.join(',')===k.join(','));\n}\n// What a look-alike is made of and where it would erase: its caption,"
-    },
-    {
-      "why": "T1: Empty Rectangle names the far end's line (X) as soon as the far end is named",
-      "file": "walkthroughs",
-      "from": "const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n));",
-      "to": "const inLine=u=>e.box.filter(i=>units[u].includes(i)),ids=cs=>new Set(cs.map(i=>i+':'+n)),X=unitName(e.crossU),boxEnd=e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i));"
-    },
-    {
-      "why": "T1: Empty Rectangle step 9 says where the far end is",
-      "file": "walkthroughs",
-      "from": "', in line with the box. The other is the far end.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU]}});",
-      "to": "', in line with the box. The far end sits in '+X+'.',fx:v=>{v.outline=[e.boxU,e.nearU,e.linkU,e.crossU]}});"
-    },
-    {
-      "why": "T1: Empty Rectangle, one frame per branch, the erase square marked in both and the line that reaches it outlined",
-      "file": "walkthroughs",
-      "from": "whyFrame('near-end','Either the near end is '+n+'. Then '+NL+' has its '+n+' there, so the box’s '+n+' is in '+FL+'…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids(e.box.filter(i=>!units[e.nearU].includes(i)));v.outline=[e.boxU,e.farU]});\n  whyFrame('far-end','…or the far end is '+n+'.',v=>{v.ghosts=[[e2,n]];v.outline=[e.linkU]});",
-      "to": "whyFrame('near-end','Either the near end is '+n+'. Then the box’s '+n+' is in '+FL+', and it sees this square…',v=>{v.ghosts=[[e1,n]];v.ruled=new Set(inLine(e.nearU));v.hiNotes=ids([...e.box.filter(i=>!units[e.nearU].includes(i)),target]);v.outline=[e.boxU,e.farU];v.miss=new Set([target]);v.links=[[boxEnd,target]]});\n  whyFrame('far-end','…or the far end is '+n+'. It sees this square down '+X+'.',v=>{v.ghosts=[[e2,n]];v.ruled=new Set();v.hiNotes=ids([target]);v.outline=[e.linkU,e.crossU];v.miss=new Set([target]);v.links=[[e2,target]]});"
-    },
-    {
-      "why": "T1: Empty Rectangle, after both branches: either way",
-      "file": "walkthroughs",
-      "from": "F.push({id:'sees-both',spot:true,cap:'This square sees both places: '+FL+' in the box, and the far end.',fx:v=>{v.outline=[e.boxU,e.farU];v.hiNotes=ids([target]);v.miss=new Set([target]);v.links=[[e2,target],[e.box.find(i=>units[e.farU].includes(i)&&!units[e.nearU].includes(i)),target]]}});",
-      "to": "F.push({id:'sees-both',spot:true,cap:'Either way, a '+n+' sees this square.',fx:v=>{v.ghosts=null;v.ruled=new Set();v.outline=[e.boxU,e.farU,e.crossU];v.hiNotes=ids([target]);v.miss=new Set([target]);v.links=[[e2,target],[boxEnd,target]]}});"
-    },
-    {
-      "why": "T1: Empty Rectangle's In short in plain sentences",
-      "file": "walkthroughs",
-      "from": "inShort('if a {boxn}box’s notes fit a row and column and a {link}link lines up with one, {red}erase from the other in line with the far end.');",
-      "to": "inShort('a {boxn}box’s notes fit one row and one column. A {link}strong link starts in line with one of them. {red}Erase where the other one meets the far end’s line.');"
     },
     {
       "why": "T2: lesson text names its markers by role or shape, not a colour the board doesn't draw (key squares are sun, not purple)",
@@ -535,120 +433,6 @@
       "all": true
     },
     {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "The other two are the free ends (solid purple).",
-      "to": "The other two are the free ends."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": " (solid purple).",
-      "to": " (marked).",
-      "all": true
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "nearby (purple)",
-      "to": "nearby (marked)",
-      "all": true
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "That’s the group (purple).",
-      "to": "That’s the group (marked).",
-      "all": true
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "purple square",
-      "to": "pattern square",
-      "all": true
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "It sees two wings (purple).",
-      "to": "It sees two wings (shaded).",
-      "all": true
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "(outlined in purple)",
-      "to": "(shaded)"
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": " (circled). Now try",
-      "to": " (highlighted). Now try"
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "They’re the wings (purple).",
-      "to": "They’re the wings (shaded)."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "a strong link (purple).",
-      "to": "a strong link (blue line).",
-      "all": true
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "These are the box’s '+n+'s (blue).",
-      "to": "These are the box’s '+n+'s (shaded)."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "That’s the empty rectangle (shaded).",
-      "to": "That’s the empty rectangle."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "Those four squares are the corners (purple).",
-      "to": "Those four squares are the corners (marked)."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "Those squares are the pattern (purple).",
-      "to": "Those squares are the pattern (marked)."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "That’s the knot (purple).",
-      "to": "That’s the knot (marked)."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "strong links on '+n+' (circled).",
-      "to": "strong links on '+n+' (highlighted)."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "These two squares are the ends (purple).",
-      "to": "These two squares are the ends (marked)."
-    },
-    {
-      "why": "T2: Watch captions name markers the board draws: key squares are marked (sun), wings and box notes shaded, note pills highlighted, links a blue line",
-      "file": "walkthroughs",
-      "from": "v.outline=[];v.near=new Set([two]);",
-      "to": "v.outline=[];v.near=new Set([two]);v.miss=new Set([two]);"
-    },
-    {
       "why": "T2: Full notes' Practice line names the marked square (key squares are sun, not purple)",
       "file": "screens",
       "from": "Write the notes for every purple square, then Check.",
@@ -709,168 +493,16 @@
       "to": "'Last step: pass a Practice round.'"
     },
     {
-      "why": "T16: a step keeps what the steps before it placed and erased",
-      "file": "walkthroughs",
-      "from": "const inShort=cap=>F.push({id:'in-short',short:true,cap:'In short: '+cap,fx:v=>{v.gone?.forEach(id=>v.red.add(id));v.gone?.clear();v.pop=-1}});",
-      "to": "const inShort=cap=>F.push({id:'in-short',short:true,cap:'In short: '+cap,fx:v=>{v.pop=-1}});"
-    },
-    {
-      "why": "T16: a step keeps what the steps before it placed and erased",
-      "file": "walkthroughs",
-      "from": "Wait until one of them goes.',fx:v=>{v.ghost=null;v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);",
-      "to": "Wait until one of them goes.',fx:v=>{v.pop=-1;v.key=new Set();v.outline=[];v.near=new Set([two]);"
-    },
-    {
       "why": "T17: Mastered shows the round that passed, kept by the new app; the last ten answers matched nothing on screen",
       "file": "screens",
       "from": "const facts=[last.length?[right+'/'+last.length,'found in practice']:null,",
       "to": "const facts=[null,"
     },
     {
-      "why": "T18: X-Wing's Careful step outlines the base lines the lesson taught, and shades the lines it would erase from",
-      "file": "walkthroughs",
-      "from": "v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase';\n   if(ch){",
-      "to": "v.hiNotes=new Set(a.circle);v.outlineLabel='Where it would erase';\n   // a fish: outline its base lines, as the lesson just did, and shade the lines it would erase from (fix T18)\n   if(t===S.XWING||t===S.SWORDFISH){const cu=a.units;v.outline=[...new Set(k.map(i=>cu[0]>=9?row(i):9+col(i)))].sort((p,q)=>p-q);v.shade=new Set(cu.flatMap(u=>units[u]).filter(i=>!x.b[i]&&!k.includes(i)));v.outlineLabel='Base '+(cu[0]>=9?'rows':'columns');v.shadeLabel='Where it would erase'}\n   if(ch){"
-    },
-    {
-      "why": "T18: X-Wing's Careful step outlines the base lines the lesson taught, and shades the lines it would erase from",
-      "file": "walkthroughs",
-      "from": "F.push({id:'look-alike',aside:true,alike:true,cap:a.cap,fx:v=>{v.gone?.forEach(",
-      "to": "F.push({id:'look-alike',aside:true,alike:true,cap:t===S.XWING||t===S.SWORDFISH?a.cap.replace(' have no other',' (shaded) have no other'):a.cap,fx:v=>{v.gone?.forEach("
-    },
-    {
       "why": "D9: the final skill is 'Putting it all together'; the level checks are named for their level",
       "file": "lessons",
       "from": "{id:'together',name:'Putting it together',",
       "to": "{id:'together',name:'Putting it all together',"
-    },
-    {
-      "why": "R6: 'All the notes are back. The pattern hasn’t moved.' is no longer its own step: its board change joins the next step (or the one before, when the next is an aside)",
-      "file": "walkthroughs",
-      "from": "const notesBack=()=>F.push({id:'notes-back',back:true,",
-      "to": "const notesBack=()=>F.push({id:'notes-back',fold:true,back:true,"
-    },
-    {
-      "why": "R6: fold the plain notes-back step into its neighbour",
-      "file": "walkthroughs",
-      "from": "function tutFrames(t,x){return addSections(t,linkAsides(shortLast(tutFrames0(t,x))))}",
-      "to": "// R6: a step marked fold has no caption of its own: its board change joins the next step, or the step before when\n// the next one is an aside (an aside puts the board back afterwards, so the change would be lost)\nfunction foldSteps(F){\n const G=[];\n F.forEach((f,k)=>{\n  if(!f.fold){G.push(f);return}\n  const n=F[k+1];\n  if(n&&!n.aside)F[k+1]={...n,back:true,fx:v=>{f.fx(v);n.fx(v)}};\n  else{const p=G.pop();G.push({...p,fx:v=>{p.fx(v);f.fx(v)}})}\n });\n return G;\n}\nfunction tutFrames(t,x){return addSections(t,linkAsides(shortLast(foldSteps(tutFrames0(t,x)))))}"
-    },
-    {
-      "why": "R6: no 'Same pattern, turned on its side' step after the Intermediate and Advanced lessons",
-      "file": "walkthroughs",
-      "all": true,
-      "from": "F.push(rotFrame());return F;",
-      "to": "return F;"
-    },
-    {
-      "why": "R6: no turned board after X-Wing and Swordfish",
-      "file": "walkthroughs",
-      "from": "  F.push(rotFrame());\n  return F;",
-      "to": "  return F;"
-    },
-    {
-      "why": "R6: no Careful look-alike that only erases nothing (Naked singles, Corner and Center marks keep their real traps)",
-      "file": "walkthroughs",
-      "all": true,
-      "from": "lookAlike();",
-      "to": ""
-    },
-    {
-      "why": "R6: one bigger example (the triple), not two",
-      "file": "walkthroughs",
-      "from": "const bigger=()=>pool(t,'watch').forEach(",
-      "to": "const bigger=()=>pool(t,'watch').slice(0,1).forEach("
-    },
-    {
-      "why": "R6: Empty Rectangle's pointing aside retold the proof",
-      "file": "walkthroughs",
-      "from": "  connects('pointing-connection','It’s like pointing, with a twist: either the box’s '+n+' points along '+FL+', or the far end is the '+n+' in '+X+'. Both see that square.',v=>{v.outline=[e.boxU,e.farU,e.crossU];v.miss=new Set([target])});\n",
-      "to": ""
-    },
-    {
-      "why": "R4: Hidden singles opens by saying how it differs from Scanning",
-      "file": "walkthroughs",
-      "from": "  F.push({id:'one-digit',cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});",
-      "to": "  F.push({id:'vs-scanning',cap:'Scanning finds where a digit goes from the placed digits. Hidden singles finds it from your notes.',fx:v=>{}});\n  F.push({id:'one-digit',cap:'Pick one digit: '+n+'. For now, only its notes are showing.',fx:v=>{v.only=n}});"
-    },
-    {
-      "why": "R5: Elimination's notes line can't read as a count",
-      "file": "walkthroughs",
-      "from": "'…so these '+n+' notes are out of date.'",
-      "to": "'…so every '+n+' note here is out of date.'"
-    },
-    {
-      "why": "R10: a placed digit rules out the other squares of its areas, not its own",
-      "file": "walkthroughs",
-      "from": "' sees every square in its row, column and box.",
-      "to": "' sees every other square in its row, column and box."
-    },
-    {
-      "why": "R10: the placed-digits rule is for the first notes you write",
-      "file": "walkthroughs",
-      "from": "When you write notes, only placed digits rule a digit out.",
-      "to": "When you first write notes, only placed digits rule a digit out."
-    },
-    {
-      "why": "R12: Corner marks names the line's digit plainly",
-      "file": "walkthroughs",
-      "from": "So the '+n+' of '+LN+' is in this box.",
-      "to": "So the '+n+' for '+LN+' must be in this box."
-    },
-    {
-      "why": "R12: the previews name the lesson",
-      "file": "walkthroughs",
-      "from": "Pointing builds on this.",
-      "to": "The Pointing lesson builds on this."
-    },
-    {
-      "why": "R12: the previews name the lesson",
-      "file": "walkthroughs",
-      "from": "Naked pairs builds on this.",
-      "to": "The naked pairs lesson builds on this."
-    },
-    {
-      "why": "R12: mark lessons are optional, so the link to them says if",
-      "file": "walkthroughs",
-      "from": "'You’ve seen this with center marks: two squares in one area with the same two marks.'",
-      "to": "'If you use center marks: two squares in one area with the same two marks are a naked pair.'"
-    },
-    {
-      "why": "R12: mark lessons are optional, so the link to them says if",
-      "file": "walkthroughs",
-      "from": "'You’ve seen this with corner marks: two marks in one row of a box put the box’s digit in that row.'",
-      "to": "'If you use corner marks: two marks in one row of a box put the box’s digit in that row.'"
-    },
-    {
-      "why": "R13: Kite's In short gives the plain rule first",
-      "file": "walkthroughs",
-      "from": "inShort('two {string}strings tied in a {knot}knot put the digit on a {end}free end, so {red}squares that see both free ends lose it.');",
-      "to": "inShort('a {string}strong link in a row and one in a column meet in one box (the {knot}knot). {red}Squares that see both {end}free ends lose the digit.');"
-    },
-    {
-      "why": "R13: Skyscraper's In short gives the plain rule first",
-      "file": "walkthroughs",
-      "from": "inShort('two {wall}walls on a shared {floor}floor put the digit in a {roof}roof square, so {red}squares that see both roof squares lose it.');",
-      "to": "inShort('two {wall}strong links on one digit line up at one end (the {floor}floor). {red}Squares that see both {roof}other ends lose the digit.');"
-    },
-    {
-      "why": "R14: Putting it all together shows this board's quickest checks, not every pattern",
-      "file": "walkthroughs",
-      "from": "So try the patterns in turn: pointing and box/line, then pairs, then the bigger ones.",
-      "to": "So try the patterns, easiest first. On this board, the quickest checks are these."
-    },
-    {
-      "why": "R15: Scanning's column example plays out like the first one, instead of showing the answer already placed",
-      "file": "walkthroughs",
-      "from": "if(F.length<8)F.push({...rotFrame(),cap:'Same idea, in a column this time.'});",
-      "to": "if(F.length<8){const turned=(id,cap,fx)=>F.push({id,rot:true,cap,fx});\n   turned('turned-board','Same idea, in a column this time.',v=>{v.ghost=null;v.pop=-1;v.answer=new Set();v.key=new Set();v.ruled=new Set();v.links=[]});\n   turned('turned-blockers','The '+n+'s see every square but one.',v=>{ev.blockers.forEach(j=>v.key.add(j));ev.links.forEach(([a,c])=>{v.ruled.add(c);v.links.push([a,c])})});\n   turned('turned-place','So the '+n+' goes here!',v=>{v.answer.add(mv.put[0]);v.ghost=mv.put;v.pop=mv.put[0]})}"
-    },
-    {
-      "why": "R6: Kite's Skyscraper aside said what its Tip says",
-      "file": "walkthroughs",
-      "from": "  connects('skyscraper-connection','It’s a Skyscraper with a box for a floor: one string runs along a row, the other down a column.');\n",
-      "to": ""
     },
     {
       "why": "R17: Spot's 'streak' meant days elsewhere: its notes say 'in a row' and 'this Spot goal'",
@@ -1745,223 +1377,6 @@
     },
     {
       "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'a {string}strong link in a row and one in a column meet in one box (the {knot}knot). {red}Squares that see both {end}free ends lose the digit.'",
-      "to": "'a {string}strong link in a row and one in a column meet in one box (the {knot}knot). {red}Squares that see both {end}free ends lose the number.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'color the chain {cblue}blue and {corange}orange, and if two squares of one color share an area, {red}that whole color loses the digit.'",
-      "to": "'color the chain {cblue}blue and {corange}orange, and if two squares of one color share an area, {red}that whole color loses the number.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'two {wall}strong links on one digit line up at one end (the {floor}floor). {red}Squares that see both {roof}other ends lose the digit.'",
-      "to": "'two {wall}strong links on one number line up at one end (the {floor}floor). {red}Squares that see both {roof}other ends lose the number.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'the {pivot}pivot holds three digits, each {bwing}wing two of them. {red}Squares that see all three lose the one they share.'",
-      "to": "'the {pivot}pivot holds three numbers, each {bwing}wing two of them. {red}Squares that see all three lose the one they share.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'when a {link}strong link ties two {bwing}wings with the same pair, {red}squares that see both wings lose the other digit.'",
-      "to": "'when a {link}strong link ties two {bwing}wings with the same pair, {red}squares that see both wings lose the other number.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'each {bwing}wing holds a different {pivot}pivot digit plus a shared one. {red}Squares that see both wings lose that one.'",
-      "to": "'each {bwing}wing holds a different {pivot}pivot number plus a shared one. {red}Squares that see both wings lose that one.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'color the chain {cblue}blue and {corange}orange, and {red}any square that sees both colors loses the digit.'",
-      "to": "'color the chain {cblue}blue and {corange}orange, and {red}any square that sees both colors loses the number.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'Same with three squares and three digits (a triple), or four (a quad). A square needn’t hold them all.'",
-      "to": "'Same with three squares and three numbers (a triple), or four (a quad). A square needn’t hold them all.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'Notes are small digits you write in a square to remember what it could still be. Start with all nine.'",
-      "to": "'Notes are small numbers you write in a square to remember what it could still be. Start with all nine.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'if a digit fits in just one square of a row, column or box, it goes there. Other notes don’t matter.'",
-      "to": "'if a number fits in just one square of a row, column or box, it goes there. Other notes don’t matter.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'When you first write notes, only placed digits rule a digit out. A note in another square doesn’t.'",
-      "to": "'When you first write notes, only placed numbers rule a number out. A note in another square doesn’t.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'Scanning finds where a digit goes from the placed digits. Hidden singles finds it from your notes.'",
-      "to": "'Scanning finds where a number goes from the placed numbers. Hidden singles finds it from your notes.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'if a digit’s {gold}notes in a box all sit on one line, {red}erase it from the rest of that line.'",
-      "to": "'if a number’s {gold}notes in a box all sit on one line, {red}erase it from the rest of that line.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'if a digit’s {gold}notes on a line all sit in one box, {red}erase it from the rest of that box.'",
-      "to": "'if a number’s {gold}notes on a line all sit in one box, {red}erase it from the rest of that box.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'when a digit has just two or three places left in a box, write it small in their corners.'",
-      "to": "'when a number has just two or three places left in a box, write it small in their corners.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'If you use corner marks: two marks in one row of a box put the box’s digit in that row.'",
-      "to": "'If you use corner marks: two marks in one row of a box put the box’s number in that row.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'when a digit has just {gold}two places in an area, one of them is always that digit.'",
-      "to": "'when a number has just {gold}two places in an area, one of them is always that number.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'when a square can only be two or three digits, write them all small in its middle.'",
-      "to": "'when a square can only be two or three numbers, write them all small in its middle.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'when a digit lands, {red}erase its notes from the rest of its row, column and box.'",
-      "to": "'when a number lands, {red}erase its notes from the rest of its row, column and box.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'a square’s notes are the digits its row, column and box don’t have yet.'",
-      "to": "'a square’s notes are the numbers its row, column and box don’t have yet.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'A naked single is the same idea at its smallest: one square, one digit.'",
-      "to": "'A naked single is the same idea at its smallest: one square, one number.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'Same with three digits in three squares (a triple), or four (a quad).'",
-      "to": "'Same with three numbers in three squares (a triple), or four (a quad).'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "' digits, {red}erase those digits from every other square that sees '",
-      "to": "' numbers, {red}erase those numbers from every other square that sees '"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'Check its row, column and box. Every digit already there is out.'",
-      "to": "'Check its row, column and box. Every number already there is out.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'when a {gold}square has just one note left, that digit goes in.'",
-      "to": "'when a {gold}square has just one note left, that number goes in.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "' landed. Careful: list every digit that’s left. Leave out the '",
-      "to": "' landed. Careful: list every number that’s left. Leave out the '"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'Its row, column and box already use every other digit.'",
-      "to": "'Its row, column and box already use every other number.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'if a digit’s {gold}two places in each of two '",
-      "to": "'if a number’s {gold}two places in each of two '"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "': every digit already there is out.'",
-      "to": "': every number already there is out.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'if a digit’s {gold}places in three '",
-      "to": "'if a number’s {gold}places in three '"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "' notes go. Other digits stay put.'",
-      "to": "' notes go. Other numbers stay put.'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'All three share one digit: '",
-      "to": "'All three share one number: '"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "' digits fit only in {gold}'",
-      "to": "' numbers fit only in {gold}'"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'Pick one digit: '",
-      "to": "'Pick one number: '",
-      "all": true
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "' digits: '",
-      "to": "' numbers: '"
-    },
-    {
-      "why": "R9: number, not digit",
-      "file": "walkthroughs",
-      "from": "'digit'",
-      "to": "'number'"
-    },
-    {
-      "why": "R9: number, not digit",
       "file": "play",
       "from": "'<span class=\"play-tip-hold\">Tip: press and hold a digit to add a note.</span><span class=\"play-tip-keys\">Tip: press N to switch to notes.</span>'",
       "to": "'<span class=\"play-tip-hold\">Tip: press and hold a number to add a note.</span><span class=\"play-tip-keys\">Tip: press N to switch to notes.</span>'"
@@ -2190,24 +1605,6 @@
       "to": "(at=>w.text.replace(/^That square/,at?'The square in '+at:'The top one').replace(/^That (\\d)/,at?'The $1 in '+at:'The $1 in the top one'))(extra.some(j=>j!==first&&rowOf(j)===rowOf(first))?cellName(first):'')"
     },
     {
-      "why": "C39 (Review 4): the last Scanning blocker says what it sees, not 'crossed off' (the squares are only tinted)",
-      "file": "walkthroughs",
-      "from": "'One more '+n+', '+(one?'one more square':'more squares')+' crossed off…'",
-      "to": "'One more '+n+'. It sees '+(one?'one more square':'more squares')+'.'"
-    },
-    {
-      "why": "C39 (Review 4): Full notes' area step that rules nothing new out says so (the box step changed nothing on the board)",
-      "file": "walkthroughs",
-      "from": "F.push({id:'check-'+w,cap:'Check its '+w+': every number already there is out.',",
-      "to": "F.push({id:'check-'+w,cap:(ds=>ds.length&&ds.every(d=>us.slice(0,k).some(u=>units[u].some(j=>x.b[j]===d)))?'Check its '+w+': its '+list(ds)+' '+(ds.length===1?'is':'are')+' out already.':'Check its '+w+': every number already there is out.')(digits.filter(d=>units[us[k]].some(j=>x.b[j]===d))),"
-    },
-    {
-      "why": "C24 (Review 4): Naked pairs' 'what if' step says it with the pair's two numbers (fresh eyes found it hard to follow)",
-      "file": "walkthroughs",
-      "from": "ifFrame('If this square were '+d+', none of the group could be '+d+'. Then '",
-      "to": "ifFrame(k===2?'Say this square were '+d+'. Then neither square in the group could be '+d+', so both would have to be '+D.find(n=>n!==d)+'. One area can’t hold two '+D.find(n=>n!==d)+'s.':'If this square were '+d+', none of the group could be '+d+'. Then '"
-    },
-    {
       "why": "C17 (Review 4): Scanning's why options all say 'sees a 5 in its …' (they differed by verbs: has, sees, is blocked by)",
       "file": "lessons",
       "all": true,
@@ -2276,12 +1673,6 @@
       "to": "&&!avoid.has(boardKey(t,pk,i))&&(n=>n===undefined?0:(s.hist||[]).filter(h=>h.x.move?.put?.[1]===n).length)(position(t,q,pk).move?.put?.[1])<2)?p=>(p.u??0)>=18:null,"
     },
     {
-      "why": "C32: Scanning's first Watch step names the 3 to start from and says what 'sees' means, one idea at a time",
-      "file": "walkthroughs",
-      "from": "cap:'Every area (a row, column or box) holds 1 to 9, once each. So '+aN(n)+' sees every other square in its row, column and box. None of them can be '+n+'.'",
-      "to": "cap:'Look at this '+n+' (marked). No other '+n+' can go in its row, column or box. We say it sees those squares.'"
-    },
-    {
       "why": "D2 (Review 4): Coloring names each color's shape too (blue circles, orange diamonds), so it never rests on color alone",
       "file": "teach/prompts",
       "from": "'from every square that sees a blue square and an orange square'",
@@ -2300,18 +1691,6 @@
       "file": "teach/prompts",
       "from": "Erase every '+x.facts.digit+' of the color with two squares that see each other.",
       "to": "Erase each '+x.facts.digit+' in the group with two circles or diamonds that clash."
-    },
-    {
-      "why": "D2: introduce the blue circle in Watch",
-      "file": "walkthroughs",
-      "from": "Start anywhere. Color this square blue.",
-      "to": "Start anywhere. Mark this square with a blue circle."
-    },
-    {
-      "why": "D2: introduce the orange diamonds on the first two links in Watch",
-      "file": "walkthroughs",
-      "from": "k===0?'A strong link in '+unitName(u)+' joins it to the next square. One of them is '+n+' and the other isn’t, so it gets the other color: orange.':",
-      "to": "k===0?'Only one end of this strong link in column 8 is '+n+'. Mark the other end with an orange diamond.':k===1?'Next link, in '+unitName(u)+': another orange diamond.':"
     },
     {
       "why": "D19: Full notes' Use it question on one line or two (it took four, and the grid paid for it); the coach and the keys say how",
