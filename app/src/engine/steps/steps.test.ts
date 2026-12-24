@@ -140,7 +140,7 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
       for (const [, kind = '', word = ''] of words) {
         expect(on[kind], `${s.id}: "${word}" has no ${kind} on the board`).toBe(true);
         if (kind !== 'beam') continue;
-        for (const [, u = '', ks = ''] of word.matchAll(/(row|column)s? ([\d and]+)/g))
+        for (const [, u = '', ks = ''] of word.matchAll(/(row|column)s? ([\d, and]+)/g))
           for (const k of ks.match(/\d/g) ?? [])
             expect(
               filled.some(
@@ -162,9 +162,11 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
           `${s.id}: ${u} ${k} isn't marked`,
         ).toBe(true);
       // a number said out loud is the one the step is about, or one it shows: a green number, a marked note, or a
-      // note in a square the words point at
+      // note in a square that's marked
       const { g, m, v, cut } = shown(lesson, s);
-      const at = [...open, ...nums(s.put), ...nums(s.trial)].map((x) => (typeof x === 'number' ? x : x[0]));
+      const at = [...open, ...(s.lit ?? []), ...(s.ring ?? []), ...nums(s.put), ...nums(s.trial)].map((x) =>
+        typeof x === 'number' ? x : x[0],
+      );
       const named = new Set([
         n,
         ...[...(s.lit ?? []), ...at, ...nums(s.eyes).map(([i]) => i)].map((i) => v[i] ?? 0),
@@ -174,7 +176,7 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
         ),
       ]);
       for (const d of plain(s.p).match(/\b\d\b/g) ?? [])
-        if (!/\b(?:row|column|rows|columns) (?:\d and )?\d/.test(plain(s.p)))
+        if (!/\b(?:row|column|rows|columns) (?:\d(?:, | and ))*\d/.test(plain(s.p)))
           expect(named, `${s.id}: ${d} isn't on the board`).toContain(Number(d));
     }
   });
@@ -206,6 +208,7 @@ describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
       expect(plain(s.p).length, s.id).toBeLessThanOrEqual(160);
       const said = s.h + ' ' + plain(s.p);
       expect(said, 'one name for each thing').not.toMatch(/\b(candidates?|marks?|digits?|cells?|eliminat\w*)\b/i);
+      expect(s.p, 'the title says it already').not.toMatch(/^In short/i);
       expect(said, 'no leftover markup').not.toMatch(/[{}|<>✓✔]/);
     }
   });
@@ -605,8 +608,8 @@ describe.each([
 });
 
 /** What the engine finds with exactly these squares, and the squares it erases the number from. */
-async function engineFinds(t: Technique, id: string, key: readonly number[]) {
-  const lesson = await load(t);
+async function engineFinds(t: Technique, id: string, key: readonly number[], from: Technique = t) {
+  const lesson = await load(from);
   const s = lesson.steps.find((x) => x.id === id);
   if (!s) throw new Error(id);
   const { g, m = [], n } = boardOf(lesson, s);
@@ -851,6 +854,10 @@ describe('where someone left off', () => {
         'one-digit candidate-places two-strings knot free-ends notes-back knot-shares-box first-knot-digit second-knot-case free-end-has-digit contradiction erase-zone erase look-alike skyscraper-connection turned-board tip in-short',
       [S.ER]:
         'one-digit box-notes row-and-column empty-rectangle box-row box-column other-line strong-link near-and-far-ends near-end far-end sees-both notes-back contradiction erase-zone erase look-alike pointing-connection turned-board tip in-short',
+      [S.SWORDFISH]:
+        'one-digit base-lines pattern-squares crossing-lines first-filling second-filling each-base-needs-digit crossing-lines-fill contradiction erase-zone erase x-wing-connection tip in-short',
+      [S.COLORING]:
+        'one-digit linked-squares start-color color-link-0 color-link-1 color-link-2 color-link-3 color-link-4 color-link-5 coloring-complete blue-is-true orange-is-true one-color-true contradiction erase-zone erase wrap-rule tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {
       const { steps } = await load(Number(t) as Technique);
@@ -949,5 +956,65 @@ describe('Simple Coloring', () => {
     // and every diamond is one
     const answer = solutions(g, 1)[0] ?? [];
     for (const i of s.markB ?? []) expect(answer[i]).toBe(n);
+  });
+});
+
+describe('Swordfish', () => {
+  it('both boards hold the pattern the engine finds, three base lines and three crossing ones', async () => {
+    const lesson = await load(S.SWORDFISH);
+    for (const [id, base, cross] of [
+      ['erase', 'col', 'row'],
+      ['with-rows', 'row', 'col'],
+    ] as const) {
+      const s = byId(lesson, id);
+      await engineFinds(S.SWORDFISH, id, s.open ?? []);
+      const { g, m, n } = boardOf(lesson, s);
+      expect(m).toEqual(candidates(g));
+      const line = (kind: string, i: number) => (kind === 'row' ? Math.floor(i / 9) : i % 9);
+      const [bases, crosses] = [base, cross].map((k) => [...new Set(s.open?.map((i) => line(k, i)))]);
+      expect(bases).toHaveLength(3);
+      expect(crosses).toHaveLength(3);
+      // every place left in a base line is a pattern square, and everything else in the crossing lines is struck
+      for (const b of bases ?? [])
+        for (const i of places(g, units[b + (base === 'row' ? 0 : 9)] ?? [], n)) expect(s.open).toContain(i);
+      const rest = (crosses ?? []).flatMap((c) => places(g, units[c + (cross === 'row' ? 0 : 9)] ?? [], n));
+      expect(ids(notePairs(s.cut, n))).toEqual(
+        ids(rest.filter((i) => !s.open?.includes(i)).map((i) => [i, n] as const)),
+      );
+    }
+    expect(byId(lesson, 'pattern-squares').open).toHaveLength(6);
+    expect(notePairs(byId(lesson, 'erase').cut, 7)).toHaveLength(4);
+  });
+  it('the two ways are the only two, with one 7 in each base column and each row', async () => {
+    const lesson = await load(S.SWORDFISH);
+    const six = byId(lesson, 'pattern-squares').open ?? [];
+    const ways: string[] = [];
+    for (const a of six)
+      for (const b of six)
+        for (const c of six)
+          if (a < b && b < c && !sees(a, b) && !sees(b, c) && !sees(a, c)) ways.push([a, b, c].join());
+    const drawn = ['first-filling', 'second-filling'].map((id) =>
+      nums(byId(lesson, id).put)
+        .map(([i]) => i)
+        .sort((a, b) => a - b)
+        .join(),
+    );
+    expect(ways.sort()).toEqual(drawn.sort());
+  });
+  it('pretending: two columns have the one place that’s shown, and the third has none', async () => {
+    const lesson = await load(S.SWORDFISH);
+    const { g, n = 0 } = lesson;
+    const board = [...g];
+    for (const [i, d] of nums(byId(lesson, 'contradiction').trial)) board[i] = d;
+    const forced = nums(byId(lesson, 'one-place-each').put).map(([i]) => i);
+    for (const i of forced) expect(places(board, units[9 + (i % 9)] ?? [], n)).toEqual([i]);
+    for (const i of forced) board[i] = n;
+    expect(places(board, units[10] ?? [], n)).toEqual([]); // column 2
+  });
+  it('the row with three places has three, and the other two have two', async () => {
+    const lesson = await load(S.SWORDFISH);
+    const s = byId(lesson, 'three-places');
+    const count = [1, 4, 7].map((r) => places(boardOf(lesson, s).g, units[r] ?? [], 9).length);
+    expect(count).toEqual([3, 2, 2]);
   });
 });

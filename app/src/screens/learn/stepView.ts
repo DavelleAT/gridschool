@@ -114,11 +114,13 @@ export function stepView(lesson: StepLesson, step: WatchStep, at: PushState = { 
 }
 
 /** An explanation with its last two words held together, so the last one never stands alone on a line. A no-break space
- *  does it in every browser, next to a colored word too, and never adds a line. In "X-Wing" the hyphen is held too. */
+ *  does it in every browser, next to a colored word too, and never adds a line. The hyphen in "X-Wing" is held too, all
+ *  the way through. */
 export const lastTwo = (p: string): string =>
   p
     .replace(/ (?=(?:\{\w+\|)?(?:<b>)?[^\s{}<>|]+(?:<\/b>)?\}?[^\s{}<>|]*$)/, '\u00a0')
-    .replace(/-(?=[^\s-]+$)/, '-\u2060');
+    .replace(/-(?=[^\s-]+$)/, '-\u2060')
+    .replace(/\b(X|XY|XYZ|W)-Wing/g, '$1-\u2060Wing');
 
 const place = (i: number) => `row ${String(rowOf(i) + 1)}, column ${String(colOf(i) + 1)}`;
 /** What a push says when the step's words stay the same. */

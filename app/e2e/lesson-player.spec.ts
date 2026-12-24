@@ -64,6 +64,7 @@ const STEPS = {
   kite: 16,
   er: 19,
   colouring: 19,
+  swordfish: 19,
 };
 
 for (const [lesson, count] of Object.entries(STEPS))

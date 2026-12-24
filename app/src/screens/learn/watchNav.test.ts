@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { S, walkthrough } from '../../engine';
-import { capText, forPlayer, swipeStep } from './watchNav';
+import { forPlayer, swipeStep } from './watchNav';
 
 describe('Watch swipe', () => {
   it('left is next, right is back', () => {
@@ -11,19 +11,6 @@ describe('Watch swipe', () => {
     expect(swipeStep(0, 0)).toBe(0);
     expect(swipeStep(-20, 2)).toBe(0);
     expect(swipeStep(-80, 140)).toBe(0);
-  });
-});
-
-// C39 (Review 4, fresh eyes #27): the "In short" chip, then "In short: …" in the caption under it.
-describe('the In short step says it once (C39)', () => {
-  it('drops the caption’s prefix on the In short step only', async () => {
-    // a lesson still in the old player: a step has no prefix to drop
-    const frames = await walkthrough(S.SWORDFISH);
-    const short = frames.find((f) => f.short);
-    expect(short && capText(short)).toBe(
-      'If a number’s {gold}places in three rows all fall in three columns, {red}erase it from the rest of those columns.',
-    );
-    for (const f of frames.filter((f) => !f.short)) expect(capText(f)).toBe(f.cap);
   });
 });
 

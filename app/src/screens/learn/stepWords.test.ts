@@ -10,6 +10,7 @@ describe('a lesson’s explanation never ends in a word on its own line', () => 
     ['in {beam|row 2}. Tap it.', 'in {beam|row 2}. Tap~it.'],
     ['Two are both in {beam|row 8}.', 'Two are both in {beam|row~8}.'], // already kept in one piece
     ['you have an X-Wing.', 'you have an~X-^Wing.'],
+    ['An XY-Wing uses three squares.', 'An XY-^Wing uses three~squares.'], // nor a line in "XY-"
     ['One', 'One'],
   ])('%s', (p, out) => {
     expect(lastTwo(p)).toBe(out.replace('~', '\u00a0').replace('^', '\u2060'));
