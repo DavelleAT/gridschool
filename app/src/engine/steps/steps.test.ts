@@ -382,6 +382,37 @@ describe('Corner notes', () => {
   });
 });
 
+describe('Center notes', () => {
+  it('center notes are every number the square could be, but for the one left out on purpose', async () => {
+    const lesson = await load(S.CENTER);
+    const real = candidates(lesson.g);
+    for (const s of lesson.steps)
+      for (const [i, ds] of Object.entries(s.center ?? {})) {
+        const all = values(real[Number(i)] ?? 0);
+        expect(ds, s.id).toEqual(s.id === 'look-alike' ? [3] : all);
+        expect(all.length).toBeLessThanOrEqual(3);
+        // and the one left out is the right one
+        if (s.id === 'look-alike') expect(solutions(lesson.g, 1)[0]?.[Number(i)]).toBe(1);
+      }
+  });
+  it('the row and the column take out what the words say, and the pair rules out numbers in the rest of its column', async () => {
+    const lesson = await load(S.CENTER);
+    const { g } = lesson;
+    const step = (id: string) => lesson.steps.find((s) => s.id === id);
+    const at = step('target-square')?.open?.[0] ?? -1;
+    const [row = [], column = [], box = []] = units
+      .filter((u) => u.includes(at))
+      .map((u) => u.map((i) => g[i] ?? 0).filter(Boolean));
+    expect([...row].sort()).toEqual([4, 5, 8, 9]);
+    expect(column.filter((d) => !row.includes(d)).sort()).toEqual([2, 6, 7]);
+    expect([...box].sort()).toEqual([4, 5, 6]);
+    const out = step('naked-pair-preview')?.out ?? [];
+    const real = candidates(g);
+    expect(out).toEqual((units[9 + (at % 9)] ?? []).filter((i) => !g[i] && !step('naked-pair-preview')?.center?.[i]));
+    for (const i of out) expect((real[i] ?? 0) & (bit(1) | bit(3))).toBeTruthy();
+  });
+});
+
 describe('X-Wing', () => {
   it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
     const lesson = await load(S.XWING);
@@ -445,6 +476,8 @@ describe('where someone left off', () => {
         'vs-scanning one-digit find-digit blocker-0 blocker-1 only-square notes-back no-other-square place hidden-single-in-box place-in-box tip in-short',
       [S.CORNER]:
         'find-digit blockers remaining-squares write-marks digit-lands erase-marks place look-alike corner-marks-in-line pointing-preview tip in-short',
+      [S.CENTER]:
+        'target-square check-areas remaining-digits write-marks digits-land erase-marks place look-alike matching-center-marks naked-pair-preview tip in-short',
       [S.NOTES]: 'all-digits check-row check-column check-box remaining-notes placed-digits-only tip in-short',
     };
     for (const [t, ids] of Object.entries(old)) {

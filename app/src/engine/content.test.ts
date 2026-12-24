@@ -319,10 +319,11 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
   const cap = async (t: Technique, id: string) => (await walkthrough(t)).find((f) => f.id === id)?.cap ?? '';
   it('R4: Hidden singles opens with how it differs from Scanning', async () => {
     const F = await walkthrough(S.HIDDEN_SINGLE);
-    expect(F[0]?.cap).toMatch(/^Scanning .*placed numbers\. Hidden singles .*notes\.$/);
+    expect(F[0]?.cap).toMatch(/^Scanning .*numbers on the board\. Hidden singles .*notes\.$/);
   });
-  it('R5: Elimination never says "these N notes"', async () => {
-    expect(await cap(S.ELIM, 'stale-notes')).toMatch(/^…so (every \d note here is|this \d note is) out of date\.$/);
+  it('R5: Elimination says the notes are out of date, never "these N notes"', async () => {
+    for (const f of await walkthrough(S.ELIM)) expect(f.cap).not.toMatch(/these \w+ notes/i);
+    expect(await cap(S.ELIM, 'stale-notes')).toMatch(/still have an 8 in their notes/);
   });
   it('R10: a placed digit sees every other square; the notes rule is for first notes', async () => {
     // C32: one idea at a time, from the marked 3 the board shows; "other" keeps R10 (a 3 doesn't rule itself out)
@@ -334,9 +335,7 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
   it('R12: links to the optional mark lessons say "If you use"', async () => {
     expect(await cap(S.NAKED_SUBSET, 'center-marks-connection')).toMatch(/^If you use center notes/);
     expect(await cap(S.POINTING, 'corner-marks-connection')).toMatch(/^If you use corner notes/);
-    expect(await cap(S.CORNER, 'corner-marks-in-line')).toMatch(
-      /So the \d for the \w+ (row|column) must be in this box\./,
-    );
+    expect(await cap(S.CORNER, 'corner-marks-in-line')).toMatch(/so the column’s \d has to be in this box\./);
   });
   it('R13: Skyscraper and Kite In short start with the plain rule', async () => {
     expect(await cap(S.SKYSCRAPER, 'in-short')).toMatch(/^In short: two \{wall\}strong links/);
