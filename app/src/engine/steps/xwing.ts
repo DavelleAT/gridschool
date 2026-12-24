@@ -12,6 +12,11 @@ const M2 = [66,70,0,0,0,0,3,69,0,0,86,86,0,0,0,0,68,6,0,0,0,0,0,0,0,0,0,106,78,1
 /** the corners: A and C in column 2, B and D in column 8 */
 const [A, B, C, D] = [10, 16, 64, 70];
 const FOUR = [A, B, C, D];
+/** the two 1s you push: down column 2, and up column 8 */
+const PUSH = [
+  [A, C],
+  [D, B],
+] as const;
 /** the notes the pattern erases, and the square the proof tries out */
 const CUT = [11, 15, 63, 69];
 const PRETEND = 11;
@@ -112,7 +117,7 @@ export const lesson: StepLesson = {
       p: 'The other base column still needs a 1, and only its bottom corner is left. So each row gets one 1. Now push the 1 with the arrow down its column.',
       solo: 1,
       beams: [...columns, row2, row8],
-      push: { corners: [A, B, C, D], way: 0 },
+      push: { ends: PUSH, way: 0 },
       drop: D,
     },
     {
@@ -122,7 +127,7 @@ export const lesson: StepLesson = {
       p: 'The 1 on the left is now in the bottom corner, so the other 1 had to move up to the top. Again there’s one 1 in {beam|row 2} and one in {beam|row 8}.',
       solo: 1,
       beams: [...columns, row2, row8],
-      push: { corners: [A, B, C, D], way: 1 },
+      push: { ends: PUSH, way: 1 },
     },
     {
       id: 'same-result',
@@ -131,7 +136,7 @@ export const lesson: StepLesson = {
       p: 'We don’t know yet which way is right. Push either 1 up or down: {beam|rows 2 and 8} each get one 1, and it’s always in a corner.',
       solo: 1,
       beams: [...columns, row2, row8],
-      push: { corners: [A, B, C, D] },
+      push: { ends: PUSH },
     },
     {
       id: 'the-name',

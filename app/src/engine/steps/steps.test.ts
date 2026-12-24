@@ -38,8 +38,8 @@ function shown(lesson: StepLesson, s: WatchStep) {
   const put = [...nums(s.put), ...nums(s.trial), ...nums(s.bad), ...(push?.now ?? []).map((i) => [i, n] as const)];
   const v = [...g];
   for (const [i, d] of put) v[i] = d;
-  const cut = [...notePairs(s.cut, n), ...(push ? [[push.blocked, n] as const] : [])];
-  return { g, m, n, v, put, cut, push, open: [...(s.open ?? []), ...(push ? [push.to[0]] : [])] };
+  const cut = [...notePairs(s.cut, n), ...(push?.out ?? []).map((i) => [i, n] as const)];
+  return { g, m, n, v, put, cut, push, open: [...(s.open ?? []), ...(push?.open ?? [])] };
 }
 
 describe.each(ORDER)('Lesson %i, written as steps', (t) => {
@@ -779,18 +779,41 @@ describe('X-Wing', () => {
       );
     }
   });
-  it('push to see: each way leaves one 1 in each row, and the struck corner is the one the held 1 sees', async () => {
-    const lesson = await load(S.XWING);
-    const push = lesson.steps.find((s) => s.push)?.push;
-    if (!push) throw new Error('no push');
-    for (const way of [0, 1] as const) {
-      const { now } = pushed(push, way, 0);
-      expect(now.map((i) => Math.floor(i / 9)).sort()).toEqual([1, 7]);
-      for (const held of [0, 1] as const) {
-        const { now: at, to, blocked } = pushed(push, way, held);
-        expect(sees(at[held], blocked)).toBe(true);
-        expect(to[held] % 9).toBe(at[held] % 9); // straight along its column
+});
+
+describe('push to see', () => {
+  it.each([
+    ['X-Wing', S.XWING, 2],
+    ['Strong links', S.STRONG, 1],
+  ] as const)('%s: the two ways are the only two, and what’s struck is ruled out', async (_, t, count) => {
+    const lesson = await load(t);
+    const steps = lesson.steps.filter((s) => s.push);
+    expect(steps.slice(0, 2).map((s) => s.push?.way)).toEqual([0, 1]);
+    for (const s of steps) {
+      const { push } = s;
+      if (!push) continue;
+      const { g, n } = boardOf(lesson, s);
+      expect(push.ends).toHaveLength(count);
+      const squares = push.ends.flat();
+      for (const end of push.ends) {
+        // it's pushed straight along a line where its two squares are the only places left
+        const line = units.slice(0, 18).find((u) => end.every((i) => u.includes(i))) ?? [];
+        expect(places(g, line, n)).toEqual([...end].sort((a, b) => a - b));
       }
+      for (const way of [0, 1] as const)
+        for (const held of push.ends.keys()) {
+          const { now, to, open, out } = pushed(push, way, held);
+          expect([...now, ...to].sort()).toEqual([...squares].sort());
+          expect(now.some((i) => now.some((j) => sees(i, j)))).toBe(false);
+          // one in each row, either way
+          const rows = (at: readonly number[]) => [...new Set(at.map((i) => Math.floor(i / 9)))].sort();
+          expect(rows(now)).toHaveLength(count);
+          expect(rows(now)).toEqual(rows(squares));
+          for (const i of out) expect(now.some((j) => sees(i, j))).toBe(true);
+          // pink is where the one you push can go; a lone number leaves a strike there
+          expect([...open, ...out].sort()).toEqual([...to].sort());
+          expect(open).toEqual(count > 1 ? [to[held]] : []);
+        }
     }
   });
 });

@@ -34,9 +34,11 @@ async function open(
 }
 const readSave = async (page: Page) =>
   JSON.parse(await page.evaluate(() => localStorage.getItem('gsnext.save') ?? '')) as SaveV1;
-const at = (id: string) => (s: SaveV1) => {
-  s.learn.lessons.xwing = { watchStep: id } as never;
-};
+const at =
+  (id: string, lesson = 'xwing') =>
+  (s: SaveV1) => {
+    s.learn.lessons[lesson] = { watchStep: id } as never;
+  };
 const name = (page: Page) => page.locator('.teach-words h2');
 const next = (page: Page) => page.locator('[data-lesson-key="main"]');
 /** The two numbers, by the row each is in now. */
@@ -301,6 +303,130 @@ test('push to see: tap a number, tap the pink corner, and the keys; the words st
   await next(page).click();
   await expect(name(page)).toHaveText('Where the name comes from');
   await expect(page.locator('.push')).toHaveCount(0);
+});
+
+/** Each lesson with numbers to push: its first step about them, the two ways' names, and where the numbers are. */
+const PUSHES = [
+  ['xwing', 'first-way', 'The first way', 'The second way', ['row 2', 'row 8'], ['row 8', 'row 2']],
+  ['strong', 'first-end', 'Say this end is 8', 'Say it isn’t 8', ['column 2'], ['column 7']],
+] as const;
+const places = async (page: Page) =>
+  (await page.locator('.push-num').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') ?? ''))).map(
+    (l) => / is in (\w+ \d)\./.exec(l)?.[1],
+  );
+
+for (const [lesson, id, first, second, one, two] of PUSHES)
+  test(`push to see, ${lesson}: a real finger pushes there and back, and never the page or the step`, async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.startsWith('chromium-phone'), 'real touches need Chrome’s own protocol, and a phone');
+    test.setTimeout(60_000);
+    const cdp = await page.context().newCDPSession(page);
+    for (const [width, height] of [
+      [320, 568],
+      [402, 874],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await open(page, `learn/${lesson}/watch`, at(id, lesson), 'no-preference');
+      await expect(name(page)).toHaveText(first);
+      const square = (await page.locator('.board-cell').first().boundingBox())?.width ?? 0;
+      const across = lesson === 'strong';
+      /** along the number's line, in squares, then sideways to it */
+      const finger = async (by: number, off = 0, cancel = false) => {
+        // the number has come to rest
+        await page
+          .locator('.push-num')
+          .first()
+          .evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));
+        const b = await page.locator('.push-num').first().boundingBox();
+        if (!b) throw new Error('no number');
+        const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+        const point = (k: number) => {
+          const [a, o] = [(by * square * k) / 8, (off * square * k) / 8];
+          return [{ x: x + (across ? a : o), y: y + (across ? o : a) }];
+        };
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+        for (let k = 1; k <= 8; k++)
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(k) });
+        await cdp.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+        await page.waitForTimeout(60); // a click would have come by now
+        expect(await page.evaluate(() => [scrollX, scrollY, visualViewport?.offsetTop])).toEqual([0, 0, 0]);
+      };
+      await finger(1); // not far enough: it slides back
+      await expect(name(page)).toHaveText(first);
+      await finger(0, 4); // across its line isn't a push, a tap or a swipe
+      await expect(name(page)).toHaveText(first);
+      expect(await places(page)).toEqual(one);
+      await finger(4, 1, true); // the phone takes the finger away halfway
+      expect(await places(page)).toEqual(one);
+      await finger(4, 1);
+      await expect(name(page)).toHaveText(second);
+      expect(await places(page)).toEqual(two);
+      await finger(-4, 1);
+      await expect(name(page)).toHaveText(first);
+      expect(await places(page)).toEqual(one);
+      // a tap does it too
+      await page.locator('.push-num').first().tap();
+      await expect(name(page)).toHaveText(second);
+      expect(await places(page)).toEqual(two);
+    }
+  });
+
+test('Strong links: push the 8 with the mouse, the keys, or a tap on its other end; the one left behind is struck', async ({
+  page,
+}) => {
+  await open(page, 'learn/strong/watch', at('first-end', 'strong'), 'no-preference');
+  const eight = page.locator('.push-num');
+  await expect(eight).toHaveCount(1);
+  await expect(page.locator('.push')).toHaveAttribute('aria-label', 'One number you can push');
+  await expect(eight).toHaveAttribute('aria-label', 'The 8 in row 2 is in column 2. Push it to column 7.');
+  const struck = page.locator('.board-cell:has(.n-cut)');
+  await expect(struck).toHaveAttribute('data-i', '15');
+  await expect(struck).toHaveAttribute('aria-label', /ruled out/);
+  await page.waitForTimeout(600);
+  const [box, end] = [await eight.boundingBox(), await struck.boundingBox()];
+  if (!box || !end) throw new Error('no 8');
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2, y + 6, { steps: 6 });
+  // it goes along the row only, as far as its other end, and nothing is struck while it moves
+  const held = await eight.boundingBox();
+  expect(Math.abs((held?.y ?? 0) - box.y)).toBeLessThan(1);
+  expect(Math.abs((held?.x ?? 0) + (held?.width ?? 0) / 2 - (end.x + end.width / 2))).toBeLessThan(3);
+  await expect.poll(() => struck.locator('.n-cut').evaluate((e) => getComputedStyle(e, '::after').opacity)).toBe('0');
+  await page.mouse.up();
+  await expect(name(page)).toHaveText('Say it isn’t 8');
+  await expect(struck).toHaveAttribute('data-i', '10');
+  await expect(eight).toHaveAttribute('aria-label', 'The 8 in row 2 is in column 7. Push it to column 2.');
+  // the arrow points the way it can go
+  const [n, way] = [await eight.boundingBox(), await page.locator('.push-way').boundingBox()];
+  expect(way?.x).toBeLessThan(n?.x ?? 0);
+  // a tap on the struck end brings it back
+  await struck.click();
+  await expect(name(page)).toHaveText('Say this end is 8');
+  // the keys: along its row to the other end, then on to the next step, as anywhere else in a lesson
+  await eight.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(name(page)).toHaveText('Say it isn’t 8');
+  await expect(eight).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(name(page)).toHaveText('Say this end is 8');
+  for (const key of ['Enter', 'Space']) await page.keyboard.press(key);
+  await expect(name(page)).toHaveText('Say this end is 8');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(name(page)).toHaveText('One of them has to be 8');
+  await expect(page.locator('.push')).toHaveCount(0);
+  // Next and Back work without pushing
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(name(page)).toHaveText('Say this end is 8');
+  await expect(struck).toHaveAttribute('data-i', '15');
+  await next(page).click();
+  await expect(name(page)).toHaveText('Say it isn’t 8');
+  await expect(struck).toHaveAttribute('data-i', '10');
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
 });
 
 test('X-Wing step 13: the two 1s that break the rule are black squares with no strike, and say so', async ({

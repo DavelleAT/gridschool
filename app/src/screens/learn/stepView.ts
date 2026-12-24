@@ -12,10 +12,10 @@ import {
 import type { BoardProps } from '../../ui/board/Board';
 import { boxOf, colOf, rowOf, type Beam, type CellMark, type NoteMark } from '../../ui/board/boardLogic';
 
-/** Where the two numbers you can push are now: which way, and which one was pushed last. */
+/** Where the numbers you can push are now: which way, and which one was pushed last. */
 export interface PushState {
   way: 0 | 1;
-  held: 0 | 1;
+  held: number;
 }
 export type StepView = Pick<
   BoardProps,
@@ -33,9 +33,9 @@ export function stepView(lesson: StepLesson, step: WatchStep, at: PushState = { 
   const { g, m, n } = boardOf(lesson, step);
   const push = step.push ? pushed(step.push, at.way, at.held) : null;
   const put = push ? Object.fromEntries(push.now.map((i) => [i, n])) : (step.put ?? {});
-  const open = push ? [push.to[at.held]] : (step.open ?? []);
-  const cut = push ? [push.blocked] : (step.cut ?? []);
-  const keep = step.push?.corners ?? step.keep;
+  const open = push ? push.open : (step.open ?? []);
+  const cut = push ? push.out : (step.cut ?? []);
+  const keep = step.push?.ends.flat() ?? step.keep;
 
   const gone = new Set(notePairs(step.gone, n).map(([i, d]) => `${String(i)}:${String(d)}`));
   const only = step.solo === undefined ? null : typeof step.solo === 'number' ? [step.solo] : step.solo;
@@ -125,6 +125,6 @@ export const lastTwo = (p: string): string =>
 const place = (i: number) => `row ${String(rowOf(i) + 1)}, column ${String(colOf(i) + 1)}`;
 /** What a push says when the step's words stay the same. */
 export function pushWords(push: LessonPush, n: number, { way, held }: PushState): string {
-  const [a, b] = pushed(push, way, held).now;
-  return `The ${String(n)}s are in ${place(a)}, and ${place(b)}. Each row has one ${String(n)}.`;
+  const now = pushed(push, way, held).now.map(place).join(', and ');
+  return `The ${String(n)}s are in ${now}. Each row has one ${String(n)}.`;
 }
