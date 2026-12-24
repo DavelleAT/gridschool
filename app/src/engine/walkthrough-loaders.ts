@@ -5,5 +5,4 @@ import type { WalkthroughFrame } from './walkthrough';
 // A lesson written as steps (./steps) isn't here.
 export const walkthroughLoaders: Partial<Record<Technique, () => Promise<{ frames: WalkthroughFrame[] }>>> = {
   12: () => import('./watch/together'),
-  20: () => import('./watch/wwing'),
 };

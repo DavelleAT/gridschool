@@ -24,6 +24,7 @@ const loaders: Partial<Record<Technique, () => Promise<{ lesson: StepLesson }>>>
   17: () => import('./xyzwing'),
   18: () => import('./corner'),
   19: () => import('./center'),
+  20: () => import('./wwing'),
   21: () => import('./er'),
 };
 

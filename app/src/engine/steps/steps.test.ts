@@ -860,6 +860,8 @@ describe('where someone left off', () => {
         'pivot wings first-pivot-digit second-pivot-digit wing-has-digit contradiction erase-zone erase tip in-short',
       [S.XYZWING]:
         'pivot wings shared-digit first-pivot-digit second-pivot-digit third-pivot-digit one-of-three-has-digit xy-wing-connection pivot-must-see contradiction erase-zone erase tip in-short',
+      [S.WWING]:
+        'wings separate-wings strong-link wings-see-ends first-link-end second-link-end wing-has-digit contradiction erase-zone erase xy-wing-connection tip in-short',
       [S.COLORING]:
         'one-digit linked-squares start-color color-link-0 color-link-1 color-link-2 color-link-3 color-link-4 color-link-5 coloring-complete blue-is-true orange-is-true one-color-true contradiction erase-zone erase wrap-rule tip in-short',
     };
@@ -1081,5 +1083,24 @@ describe('XYZ-Wing', () => {
   });
   it('the erased note leaves a naked single', async () => {
     leavesSingle(await load(S.XYZWING));
+  });
+});
+
+describe('W-Wing', () => {
+  it('both boards hold the pattern the engine finds, tied by the strong link that’s drawn', async () => {
+    const lesson = await load(S.WWING);
+    for (const id of ['erase-zone', 'erase', 'link-in-row', 'in-short']) {
+      const s = byId(lesson, id);
+      const [ring = [], lit = []] = [s.ring, s.lit];
+      await engineFinds(S.WWING, id, [...ring, ...lit]);
+      const { m = [], n } = boardOf(lesson, s);
+      const tied = s.hn ?? 0;
+      for (const w of lit) expect(values(m[w] ?? 0)).toEqual([n, tied].sort((a, b) => a - b));
+      expect(sees(lit[0] ?? -1, lit[1] ?? -1)).toBe(false);
+      for (const [k, end] of ring.entries())
+        expect(sees(end, lit[id === 'link-in-row' ? 1 - k : k] ?? -1), id).toBe(true);
+      const link = units.filter((u) => ring.every((i) => u.includes(i)));
+      expect(link.some((u) => u.filter((i) => (m[i] ?? 0) & bit(tied)).join() === ring.join())).toBe(true);
+    }
   });
 });
