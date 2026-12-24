@@ -45,3 +45,12 @@ export function CornerCenterNotes({
     </span>
   );
 }
+
+/** One number's note, large: a lesson about that number alone. */
+export function BigNote({ d, classOf }: { d: number; classOf?: ClassOf }) {
+  return (
+    <span className="board-big-note" aria-hidden="true">
+      <i className={classOf?.(d)}>{d}</i>
+    </span>
+  );
+}

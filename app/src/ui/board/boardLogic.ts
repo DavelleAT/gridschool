@@ -111,7 +111,19 @@ export type CellMark =
   | 'alone'
   | 'quiet'
   | 'circle'
-  | 'diamond';
+  | 'diamond'
+  // a lesson step: a pink square that could be the number, a small x where it can't be, a number we only pretend is
+  // there, an ink outline, a set's mark that isn't true in this case, notes that fly off, and a square that's
+  // background
+  | 'open'
+  | 'out'
+  | 'trial'
+  | 'ring'
+  | 'off'
+  | 'poof'
+  | 'far'
+  // its number is drawn over the board (push to see)
+  | 'under';
 
 /** A single note's mark in a lesson: to erase (red), yours to erase, wrong, the one to look at, missing, gone,
  * one end of a strong link; in a puzzle, one of the number you tapped (seen) and one a hint takes out (cut). */
@@ -131,6 +143,8 @@ export interface CellState {
   erase?: number[];
   /** notes at one end of a strong link */
   linked?: number[];
+  /** a lesson step's own words for the square, in place of the marks' */
+  say?: string;
 }
 
 const MARK_WORDS: Partial<Record<CellMark, string>> = {
@@ -163,17 +177,19 @@ export function cellLabel(i: number, c: CellState): string {
   const parts = [`Row ${rowOf(i) + 1}, column ${colOf(i) + 1}`];
   if (c.value) {
     parts.push(String(c.value));
-    parts.push(c.given ? 'given' : 'yours');
-    if (c.wrong) parts.push('mistake');
+    // nothing on a lesson's board is yours
+    if (c.given || c.say === undefined) parts.push(c.given ? 'given' : 'yours');
+    if (c.wrong && c.say === undefined) parts.push('mistake');
   } else {
     parts.push('empty');
     if (c.ghost) parts.push(`proposed ${c.ghost}`);
     if (c.notes.length) parts.push(`notes ${c.notes.join(' ')}`);
     if (c.corner.length) parts.push(`corner notes ${c.corner.join(' ')}`);
     if (c.center.length) parts.push(`center notes ${c.center.join(' ')}`);
-    if (c.erase?.length) parts.push(`to erase ${c.erase.join(' ')}`);
+    if (c.erase?.length && c.say === undefined) parts.push(`to erase ${c.erase.join(' ')}`);
     if (c.linked?.length) parts.push(`strong link ${c.linked.join(' ')}`);
   }
+  if (c.say !== undefined) return [...parts, ...(c.say ? [c.say] : [])].join(', ');
   for (const m of c.marks) {
     const w = MARK_WORDS[m];
     if (w) parts.push(w);
@@ -259,17 +275,19 @@ export function clashWords(d: number, lines: readonly UnitName[], count: number)
 export const MAX_EYES = 2;
 
 /** A number that shows you something: where it is, and the square it looks at. */
-export interface Seer {
+export interface Seer<At = number> {
   cell: number;
-  at: number;
+  at: At;
 }
+/** Or it looks along its row, its column and its box, then rests (a lesson). */
+export type Look = number | 'around';
 /** Of the numbers that explain a square, the nearest first: the ones that open their eyes, and the rest, which only
  *  turn green. Closed eyes elsewhere on the board count too. */
-export function openEyes(
-  seers: readonly Seer[],
+export function openEyes<At = number>(
+  seers: readonly Seer<At>[],
   closed = 0,
-): { eyes: ReadonlyMap<number, number>; green: ReadonlySet<number> } {
-  const eyes = new Map<number, number>();
+): { eyes: ReadonlyMap<number, At>; green: ReadonlySet<number> } {
+  const eyes = new Map<number, At>();
   const green = new Set<number>();
   for (const { cell, at } of seers) {
     if (eyes.has(cell)) continue;

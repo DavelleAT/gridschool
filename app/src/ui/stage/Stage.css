@@ -26,9 +26,13 @@
   height: calc(var(--stage-top) + var(--safe-t));
   padding-top: var(--safe-t);
 }
-.stage > .board {
+.stage > :is(.board, .stage-board) {
   flex: none;
   width: var(--w);
+}
+/* a board with something of its own drawn over it */
+.stage-board {
+  position: relative;
 }
 .ui-stage-top-mid:has(> .stage-meter) {
   margin-right: 0;
@@ -318,7 +322,7 @@ body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
     grid-template: auto minmax(0, 1fr) / var(--w) minmax(0, 1fr);
     width: 100%;
   }
-  .stage > :is(.board, .stage-rest) {
+  .stage > :is(.board, .stage-board, .stage-rest) {
     grid-area: 1 / 1 / -1 / 2;
     align-self: center;
     box-shadow: 3px 0 0 var(--rule);

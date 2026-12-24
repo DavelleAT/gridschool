@@ -20,6 +20,7 @@ const rows: LessonBeam[] = [
 export const lesson: StepLesson = {
   g: G,
   n: 3,
+  end: 'Practice',
   steps: [
     {
       id: 'area-rule',

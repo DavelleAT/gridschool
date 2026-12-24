@@ -1,0 +1,85 @@
+// One text size for a whole lesson: the largest that fits its longest step. When even the smallest is too big for the
+// phone, the board gives way (for the whole lesson, never under 240px), and the words are never cut. Measured on a
+// hidden copy of every step's words, before anything is painted; again when the window changes and when fonts arrive.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+export interface Fit {
+  /** px */
+  size: number;
+  /** the tallest step, px: every step takes this much, so each name starts in the same place */
+  tall: number;
+  /** the board's width when it has to give way, px */
+  board: number | null;
+  /** even that isn't enough (a tiny window, 200% zoom): the words scroll */
+  scroll: boolean;
+}
+
+const LEAST_BOARD = 240;
+const STEP = 0.5;
+/** the board is beside the words, not under them (Stage.css) */
+const BESIDE = '(min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px)';
+const LAPTOP = '(min-width: 1000px) and (min-height: 600px)';
+
+export function sizesFor(bigger: boolean, laptop: boolean): readonly [least: number, most: number] {
+  return bigger ? [18, 30] : laptop ? [22, 28] : [16, 26];
+}
+
+/** The largest size, in half pixels, whose tallest step fits `room`; the least one if none does. */
+export function largestThatFits(least: number, most: number, room: number, tallAt: (size: number) => number): number {
+  let lo = 0,
+    hi = Math.round((most - least) / STEP);
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (tallAt(least + mid * STEP) <= room) lo = mid;
+    else hi = mid - 1;
+  }
+  return least + lo * STEP;
+}
+
+/** `fit` is null while measuring: render the probe (every step's words) inside the area the words go in, and the board at
+ *  its full width. */
+export function useFitWords() {
+  const say = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<Fit | null>(null);
+
+  useLayoutEffect(() => {
+    const area = say.current,
+      copy = probe.current,
+      under = board.current;
+    if (fit || !area || !copy || !under) return;
+    const cs = getComputedStyle(area);
+    const room = area.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const tallAt = (size: number) => {
+      copy.style.fontSize = `${String(size)}px`;
+      return Math.ceil(Math.max(0, ...Array.from(copy.children, (e) => (e as HTMLElement).offsetHeight)));
+    };
+    const [least, most] = sizesFor(
+      document.documentElement.dataset.text === 'bigger',
+      window.matchMedia(LAPTOP).matches,
+    );
+    const size = largestThatFits(least, most, room, tallAt);
+    const tall = tallAt(size);
+    const over = tall - room;
+    const width = under.offsetWidth;
+    const beside = window.matchMedia(BESIDE).matches;
+    const less = over > 0 && !beside ? Math.min(width, Math.max(LEAST_BOARD, Math.floor(width - over))) : null;
+    setFit({ size, tall, board: less, scroll: over > (less === null ? 0 : width - less) });
+  }, [fit]);
+
+  useEffect(() => {
+    const again = () => {
+      setFit(null);
+    };
+    // jsdom has no document.fonts
+    const fonts = document.fonts as FontFaceSet | undefined;
+    window.addEventListener('resize', again);
+    fonts?.addEventListener('loadingdone', again);
+    return () => {
+      window.removeEventListener('resize', again);
+      fonts?.removeEventListener('loadingdone', again);
+    };
+  }, []);
+  return { fit, say, probe, board };
+}

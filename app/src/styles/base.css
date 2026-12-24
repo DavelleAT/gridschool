@@ -116,6 +116,11 @@ h1:focus-visible {
     opacity: 0;
   }
 }
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
 
 /* ---- Gentle motion (the phone's setting, or the app's own Motion switch): everything becomes a fade of .2s or less.
    Nothing repeats, jumps, shakes, blinks or slides. Animations stop at their end; only colors and opacity still
@@ -138,12 +143,18 @@ h1:focus-visible {
   .ui-toast:not(.ui-toast-inline, .is-leaving),
   .board-beam:not(.is-off),
   .board-eyes,
-  .board-cell:is(.is-lit, .is-awake, .is-same, .is-open, .m-alone)::after,
+  .board-cell:is(.is-lit, .is-awake, .is-same, .is-open, .m-alone, .m-out, .m-trial)::after,
   .board-solved .board-cell::after,
   .board-solved .is-last,
   .stage-flood,
-  .stage-words {
+  .stage-words,
+  .teach-words p,
+  .push-num {
     animation: fade-in 0.2s both !important;
+  }
+  /* notes that go still stay long enough to be read */
+  .board-cell.m-poof .n-cut {
+    animation: fade-out 0.2s 1.1s both !important;
   }
 }
 :root[data-motion='off'] *,
@@ -163,10 +174,15 @@ h1:focus-visible {
 :root[data-motion='off'] .ui-toast:not(.ui-toast-inline, .is-leaving),
 :root[data-motion='off'] .board-beam:not(.is-off),
 :root[data-motion='off'] .board-eyes,
-:root[data-motion='off'] .board-cell:is(.is-lit, .is-awake, .is-same, .is-open, .m-alone)::after,
+:root[data-motion='off'] .board-cell:is(.is-lit, .is-awake, .is-same, .is-open, .m-alone, .m-out, .m-trial)::after,
 :root[data-motion='off'] .board-solved .board-cell::after,
 :root[data-motion='off'] .board-solved .is-last,
 :root[data-motion='off'] .stage-flood,
-:root[data-motion='off'] .stage-words {
+:root[data-motion='off'] .stage-words,
+:root[data-motion='off'] .teach-words p,
+:root[data-motion='off'] .push-num {
   animation: fade-in 0.2s both !important;
+}
+:root[data-motion='off'] .board-cell.m-poof .n-cut {
+  animation: fade-out 0.2s 1.1s both !important;
 }

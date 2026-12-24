@@ -64,3 +64,26 @@
     transform: scaleY(0.08);
   }
 }
+
+/* along its row, up its column, across its box, and back to you: once */
+.board-eyes.is-around b {
+  animation: board-eyes-around 1.8s var(--glide);
+}
+@keyframes board-eyes-around {
+  0%,
+  14% {
+    transform: none;
+  }
+  33%,
+  36% {
+    transform: translateX(16%);
+  }
+  55%,
+  58% {
+    transform: translateY(-16%);
+  }
+  77%,
+  81% {
+    transform: translate(11%, 11%);
+  }
+}

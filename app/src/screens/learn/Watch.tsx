@@ -1,14 +1,14 @@
-// Watch: the walkthrough, one step at a time. The frames are the
+// Watch for the lessons not yet written as steps (those play in LessonPlayer.tsx): the walkthrough, one step at a time. The frames are the
 // engine's (the live app's captions and boards, word for word), loaded only for this skill. The step line, then
 // the caption, on the page; a square per step, Back and Next at the bottom (Practice at the end);
 // a swipe or the arrow keys step too. A step that
 // opens a section (What it is, Why it works, ...) names it in the chip. Where you are is saved as the
 // live app saves it (watchStep, watchFrame); reaching the end the first time marks Watch learned.
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { download } from '../../shell/download';
 import { DownloadError } from '../states/DownloadError';
 import { S, TUT_SECS, learnDone, walkthroughResume, walkthroughSections, type WalkthroughFrame } from '../../engine';
-import { markPractice, useSave, useSaveActions } from '../../save';
+import { useSave } from '../../save';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { IconButton } from '../../ui/IconButton';
@@ -17,8 +17,10 @@ import { Caption } from './Caption';
 import { LessonBoard } from './lessonBoard';
 import { LessonHeader } from './LessonHeader';
 import { keyAttr } from './lessonKeys';
-import { capText, forPlayer, swipeStep } from './watchNav';
-import { changeLesson, lessonOf } from './model';
+import { capText, forPlayer } from './watchNav';
+import { lessonOf } from './model';
+import { useStepping } from './useStepping';
+import { useWatchPlace } from './useWatchPlace';
 import type { StageProps } from './Lesson';
 import { T } from '../../engine';
 
@@ -27,7 +29,6 @@ export default function Watch({ t, go, readOnly }: StageProps) {
   // the optional mark lessons watched: their steps in other skills' walkthroughs show only then (C24)
   const corner = useSave((s) => learnDone(lessonOf(s, S.CORNER)));
   const center = useSave((s) => learnDone(lessonOf(s, S.CENTER)));
-  const { update } = useSaveActions();
   const [frames, setFrames] = useState<WalkthroughFrame[] | null>(null);
   const [k, setK] = useState(0);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -61,52 +62,19 @@ export default function Watch({ t, go, readOnly }: StageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, attempt]);
 
-  // tutRemember: the step's id (and index); the end, the first time, marks it learned and counts as practice
-  const remember = (to: number, all: WalkthroughFrame[]) => {
-    const fr = all[to];
-    if (!fr || readOnly) return;
-    const finished = to === all.length - 1;
-    update(
-      changeLesson(t, (L) => {
-        if (L.watchStep === fr.id && (L.watchFrame ?? 0) === to && (!finished || L.learned)) return L;
-        const next = { ...L, watchStep: fr.id };
-        if (to) next.watchFrame = to;
-        else delete next.watchFrame;
-        if (finished) next.learned = true;
-        return next;
-      }),
-    );
-    if (finished && !lesson.learned) update(markPractice('lesson', false));
-  };
+  const remember = useWatchPlace(t, readOnly);
   const show = (to: number) => {
     if (!frames) return;
     const j = Math.max(0, Math.min(frames.length - 1, to));
     setK(j);
-    remember(j, frames);
+    const id = frames[j]?.id;
+    if (id) remember(id, j, j === frames.length - 1);
   };
 
-  // Back and Next also come from a swipe on the lesson (a short tap isn't a swipe) and the arrow keys
-  const startAt = useRef<{ x: number; y: number } | null>(null);
-  const step = (by: number) => {
-    if (frames) show(k + by);
-  };
-  const onArrow = useEffectEvent((by: number) => {
-    step(by);
+  // Back and Next also come from a swipe on the lesson and the arrow keys
+  const swipe = useStepping((by) => {
+    show(k + by);
   });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      const el = e.target as HTMLElement | null;
-      if (el?.closest('input, textarea, select, [role="radiogroup"], [role="grid"], [role="slider"]')) return;
-      e.preventDefault();
-      onArrow(e.key === 'ArrowRight' ? 1 : -1);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, []);
 
   if (!frames) {
     return (
@@ -147,24 +115,7 @@ export default function Watch({ t, go, readOnly }: StageProps) {
 
   return (
     <div className="lesson-page lesson-watch">
-      <div
-        className="lesson-wide watch-swipe"
-        onPointerDown={(e) => {
-          if (e.pointerType !== 'mouse') startAt.current = { x: e.clientX, y: e.clientY };
-        }}
-        onPointerCancel={() => {
-          startAt.current = null;
-        }}
-        onPointerUp={(e) => {
-          const from = startAt.current;
-          startAt.current = null;
-          if (!from) return;
-          const dx = e.clientX - from.x,
-            dy = e.clientY - from.y;
-          const by = swipeStep(dx, dy);
-          if (by) step(by);
-        }}
-      >
+      <div className="lesson-wide watch-swipe" {...swipe}>
         <div className="watch-board-col">
           <LessonHeader t={t} stage="learn" />
           <div className="lesson-board-wrap" inert>

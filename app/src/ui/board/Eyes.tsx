@@ -22,12 +22,13 @@ const spot = (d: number) => {
   return { '--ex': `${String(x)}em`, '--ey': `${String(y)}em` };
 };
 
-export function Eyes({ d, look }: { d: number; look: readonly [x: number, y: number] }) {
+export function Eyes({ d, look }: { d: number; look: readonly [x: number, y: number] | 'around' }) {
+  const [x, y] = look === 'around' ? [0, 0] : look;
   return (
     <span
-      className="board-eyes"
+      className={'board-eyes' + (look === 'around' ? ' is-around' : '')}
       aria-hidden="true"
-      style={{ ...spot(d), '--lx': look[0].toFixed(2), '--ly': look[1].toFixed(2) } as CSSProperties}
+      style={{ ...spot(d), '--lx': x.toFixed(2), '--ly': y.toFixed(2) } as CSSProperties}
     >
       <i>
         <b />

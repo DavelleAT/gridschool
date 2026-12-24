@@ -108,6 +108,8 @@ export interface WatchStep extends Partial<LessonBoard> {
 export interface StepLesson extends LessonBoard {
   /** The numbers on the board are only background: they fade (a lesson about one number's notes). */
   quiet?: boolean;
+  /** The last button: what Practice opens with. */
+  end: string;
   /** What a pink square is, for a screen reader. "could be here" without it. */
   pink?: string;
   steps: readonly WatchStep[];

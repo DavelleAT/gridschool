@@ -211,6 +211,7 @@
     .m-alone,
     .m-circle,
     .m-diamond,
+    .m-trial,
     .is-done,
     .is-star,
     .is-last
@@ -343,6 +344,105 @@
 }
 .board-cell.m-diamond :is(.board-notes, .board-marks) {
   color: var(--open-ink);
+}
+
+/* ---- a lesson step's marks ---- */
+/* one number's note, large */
+.board-big-note i {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font: 400 calc(var(--c) * 0.5) / 1 var(--num);
+  color: var(--mine);
+  transition: opacity 0.3s;
+}
+.board-cell.is-open .board-big-note i {
+  color: var(--mine);
+}
+.board-big-note i.n-seen {
+  inset: 3px;
+  background: var(--seen);
+  color: var(--seen-ink);
+  font-weight: 800;
+}
+.board-big-note i.n-cut {
+  color: var(--ink-2);
+}
+.board-big-note i.n-cut::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 47%;
+  height: 3px;
+  background: var(--open);
+  transform: rotate(-45deg);
+}
+.board-cell:is(.m-circle, .m-diamond) .board-big-note i {
+  font-weight: 700;
+}
+.board-cell.m-circle .board-big-note i {
+  color: var(--seen-ink);
+}
+.board-cell.m-diamond .board-big-note i {
+  color: var(--open-ink);
+}
+/* a square the step isn't about */
+.board-cell.m-far :is(.board-digit, .board-notes, .board-marks, .board-big-note i) {
+  opacity: 0.36;
+}
+/* its number is drawn over the board */
+.board-cell.m-under .board-digit {
+  opacity: 0;
+}
+/* a small x: this square can't be the number */
+.board-cell.m-out::after {
+  content: '';
+  position: absolute;
+  inset: 32%;
+  background:
+    linear-gradient(45deg, transparent 41%, var(--mine) 41% 59%, transparent 59%),
+    linear-gradient(-45deg, transparent 41%, var(--mine) 41% 59%, transparent 59%);
+  animation: grow-in var(--t-slide) 0.3s var(--spring) backwards;
+}
+/* a number we only pretend is there: solid pink */
+.board-cell.m-trial::after {
+  background: var(--open);
+  animation: grow-in var(--t-slide) var(--spring);
+}
+.board-cell.m-trial .board-digit {
+  color: var(--open-ink);
+  font-weight: 800;
+}
+/* one end of a strong link */
+.board-cell.m-ring::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+/* a set's mark that isn't true in this case: it fades, its number stays */
+.board-cell.m-off::after {
+  opacity: 0.22;
+}
+.board-cell.m-off .board-big-note i {
+  color: var(--ink-2);
+}
+/* struck notes fly off, once they've been read */
+.board-cell.m-poof .n-cut {
+  animation: board-poof 0.6s 1.1s both;
+}
+@keyframes board-poof {
+  40% {
+    transform: scale(1.7);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0) rotate(50deg);
+    opacity: 0;
+  }
 }
 
 /* a note of the number you tapped, and one a hint takes out */

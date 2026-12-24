@@ -29,6 +29,7 @@ export const lesson: StepLesson = {
   m: M,
   n: 1,
   quiet: true,
+  end: 'Find an X-Wing',
   pink: 'corner',
   steps: [
     {

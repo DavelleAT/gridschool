@@ -22,7 +22,7 @@ import {
   type Ref,
 } from 'react';
 import { Eyes, ClosedEyes } from './Eyes';
-import { CornerCenterNotes, FullNotes } from './Notes';
+import { BigNote, CornerCenterNotes, FullNotes } from './Notes';
 import { drop, hop, shake } from './boardMotion';
 import {
   DIGITS,
@@ -42,6 +42,7 @@ import {
   type Beam,
   type CellMark,
   type CellState,
+  type Look,
   type NoteMark,
   type Seer,
 } from './boardLogic';
@@ -66,6 +67,8 @@ export interface BoardProps {
   given: readonly boolean[];
   /** Full notes per square (81 entries, each a list of digits). */
   notes?: readonly Digits[];
+  /** Each square's one note stands large (a lesson about a single number). */
+  bigNotes?: boolean;
   /** Corner and center notes per square (the other note style). */
   corner?: readonly Digits[];
   center?: readonly Digits[];
@@ -75,10 +78,13 @@ export interface BoardProps {
   marks?: Readonly<Partial<Record<number, CellMark | readonly CellMark[]>>>;
   /** Marks on single notes: square → digit → mark. */
   noteMarks?: Readonly<Partial<Record<number, Readonly<Partial<Record<number, NoteMark>>>>>>;
+  /** A lesson step's own words for its squares, read out after what's in them. Giving any (or an empty object) makes
+   *  this a lesson's board: the marks' own words, and "yours" and "mistake", are left out. */
+  says?: Readonly<Partial<Record<number, string>>>;
   /** A digit shown faint in an empty square (a lesson's proposed answer). */
   ghosts?: Readonly<Partial<Record<number, number>>>;
   /** The numbers that explain a square, the nearest first. The first two open their eyes; the rest turn green. */
-  awake?: readonly Seer[];
+  awake?: readonly Seer<Look>[];
   /** Rows, columns and boxes being looked along. */
   beams?: readonly Beam[];
   /** Drawn over the squares (an svg with viewBox 0 0 9 9: a lesson's links and outlines). Decorative. */
@@ -87,6 +93,8 @@ export interface BoardProps {
   dim?: boolean;
   selected?: number | null;
   onSelect?: (i: number) => void;
+  /** A square tapped or pressed, but not one the arrow keys only pass through (a lesson). */
+  onPress?: (i: number) => void;
   onDigit?: (d: number) => void;
   onErase?: () => void;
   /** Sliding a finger over the board moves the square (a puzzle, where the page itself doesn't scroll). */
@@ -221,11 +229,13 @@ export function Board({
   values,
   given,
   notes,
+  bigNotes = false,
   corner,
   center,
   wrong,
   marks,
   noteMarks,
+  says,
   ghosts,
   awake,
   beams,
@@ -233,6 +243,7 @@ export function Board({
   dim = false,
   selected = null,
   onSelect,
+  onPress,
   onDigit,
   onErase,
   slide = false,
@@ -273,7 +284,7 @@ export function Board({
   // a number you tapped, or a right one that just landed: green, looking along its row, column and box
   const seen = clash ? null : (glance ?? (selV && !selWrong ? selected : null));
   const same = clash || !highlightSame ? 0 : selV && !selWrong ? selV : 0;
-  const { eyes, green } = openEyes(
+  const { eyes, green } = openEyes<Look>(
     [...(clash ? clash.by.map((cell) => ({ cell, at: clash.at })) : []), ...(awake ?? [])],
     solved ? 1 : 0,
   );
@@ -354,6 +365,7 @@ export function Board({
         center: v ? [] : cleanDigits(center?.[i]),
         marks: proves && !ms.includes('proof') ? [...ms, 'proof'] : ms,
       };
+      if (says) st.say = says[i] ?? '';
       const nm = noteMarks?.[i];
       const ghost = v ? 0 : (ghosts?.[i] ?? 0);
       if (ghost) st.ghost = ghost;
@@ -368,10 +380,10 @@ export function Board({
       if (v) k.push(st.given ? 'is-given' : 'is-user');
       if (isWrong) k.push('is-wrong');
       if (picked) k.push('is-sel');
-      if (picked && !v) k.push('is-open');
+      if ((picked && !v) || ms.includes('open')) k.push('is-open');
       else if (highlightPeers && !clash && selected !== null && !selV && sees(i, selected)) k.push('is-peer');
       if (same && v === same && !picked && i !== seen && !isWrong) k.push('is-same');
-      if (at !== undefined) k.push('is-awake', ...(crowded(i) ? ['is-low'] : []));
+      if (at !== undefined) k.push('is-awake', ...(!bigNotes && crowded(i) ? ['is-low'] : []));
       else if (proves || ms.includes('proof') || i === seen) k.push('is-lit');
       if (solved) k.push(i === solved.last ? 'is-last' : v === solved.star ? 'is-star' : 'is-done');
       for (const m of ms) k.push(`m-${m}`);
@@ -386,13 +398,14 @@ export function Board({
         inner = (
           <span className="board-digit">
             {v}
-            {at !== undefined ? <Eyes d={v} look={lookTo(i, at)} /> : null}
+            {at !== undefined ? <Eyes d={v} look={at === 'around' ? at : lookTo(i, at)} /> : null}
             {solved?.last === i ? <ClosedEyes d={v} mood="happy" /> : null}
           </span>
         );
       else if (ghost) inner = <span className="board-digit board-ghost">{ghost}</span>;
       else if (st.corner.length || st.center.length)
         inner = <CornerCenterNotes corner={st.corner} center={st.center} classOf={noteClass} />;
+      else if (bigNotes) inner = st.notes[0] ? <BigNote d={st.notes[0]} classOf={noteClass} /> : null;
       else if (st.notes.length || nm)
         inner = <FullNotes has={(d) => st.notes.includes(d) || nm?.[d] === 'missing'} classOf={noteClass} />;
       if (shapes && (isWrong || ms.includes('right')))
@@ -430,6 +443,7 @@ export function Board({
             onClick={() => {
               setFocusIdx(i);
               onSelect?.(i);
+              onPress?.(i);
             }}
           >
             {inner}
