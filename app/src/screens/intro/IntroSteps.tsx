@@ -9,6 +9,7 @@ import { Board, type BoardFlash, type BoardProps } from '../../ui/board/Board';
 import { beamsOf, toggleNote, type Beam } from '../../ui/board/boardLogic';
 import { Button } from '../../ui/Button';
 import { feedback } from '../../ui/feedback';
+import { guardDoubleTap } from '../../ui/guard';
 import { IconBack, IconNotes } from '../../ui/icons';
 import { StepMarkers } from '../../ui/Progress';
 import { StageTop } from '../../ui/ScreenHeader';
@@ -319,7 +320,9 @@ export function IntroSteps({
             ) : null}
             <Button
               ref={main}
-              onClick={() => {
+              onClick={(e) => {
+                // the next step's numbers to pick from are in this place
+                if (step > 1) guardDoubleTap(e);
                 navigate('intro', String(step + 1));
               }}
             >

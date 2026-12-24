@@ -20,6 +20,7 @@ import { announce } from '../../ui/announce';
 import { Board } from '../../ui/board/Board';
 import { drop, shake } from '../../ui/board/boardMotion';
 import { Button } from '../../ui/Button';
+import { guardDoubleTap } from '../../ui/guard';
 import { IconBack } from '../../ui/icons';
 import { StepMarkers } from '../../ui/Progress';
 import { StageTop } from '../../ui/ScreenHeader';
@@ -147,6 +148,7 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
     else if (step.tap !== undefined) shake(board.current?.querySelector(`.board-cell[data-i="${String(i)}"]`));
   };
 
+  const wayOn = (k: number) => (k === steps.length - 1 ? lesson.end : steps[k]?.tap === undefined ? 'Next' : 'Show me');
   const count = `Step ${String(at + 1)} of ${String(steps.length)}`;
   return (
     <Stage className="teach">
@@ -215,12 +217,14 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
           ref={next}
           variant={step.tap === undefined ? 'main' : 'quiet'}
           {...keyAttr('main')}
-          onClick={() => {
+          onClick={(e) => {
+            // it's about to be another button: Show me, the way out, or Practice's own
+            if (last || wayOn(at + 1) !== wayOn(at)) guardDoubleTap(e);
             if (last) go('drill');
             else show(at + 1);
           }}
         >
-          {last ? lesson.end : step.tap === undefined ? 'Next' : 'Show me'}
+          {wayOn(at)}
         </Button>
       </div>
     </Stage>

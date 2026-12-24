@@ -7,7 +7,16 @@
 //   moves when an answer is checked.
 // - One button helps: Hint, Where?, Show me, then Do it. It becomes Check once there's an answer, then Next. Where a
 //   tap is the answer (one square, a sentence, a skill, No or Yes) there's no Check.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import {
   T,
   askWords,
@@ -44,6 +53,7 @@ import { drop, shake } from '../../ui/board/boardMotion';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { Button } from '../../ui/Button';
 import { feedback } from '../../ui/feedback';
+import { guardDoubleTap } from '../../ui/guard';
 import { HapticTick } from '../../ui/HapticTick';
 import { StepMarkers, type StepState } from '../../ui/Progress';
 import { StageTop } from '../../ui/ScreenHeader';
@@ -122,6 +132,12 @@ const kindOf = (q: Question): Kind =>
       : q.kind === 'find' || q.kind === 'spot'
         ? 'tap'
         : 'pad';
+
+/** A press that brings another question, or something else to press in its place: a double tap on it is one tap. */
+const onceOnly = (go: () => void) => (e: MouseEvent) => {
+  guardDoubleTap(e);
+  go();
+};
 
 /** What the green area says now. */
 function wordsNow(q: Question): Words {
@@ -272,7 +288,7 @@ export function AskStage(props: AskStageProps) {
       {help.label}
     </button>
   ) : skip ? (
-    <button type="button" className="ui-word-btn" aria-label={skip.say} onClick={skip.onClick}>
+    <button type="button" className="ui-word-btn" aria-label={skip.say} onClick={onceOnly(skip.onClick)}>
       {skip.label}
     </button>
   ) : null;
@@ -282,11 +298,11 @@ export function AskStage(props: AskStageProps) {
   const goOn = (
     <div className="ask-row">
       {other ? (
-        <Button variant="quiet" onClick={other.onClick}>
+        <Button variant="quiet" onClick={onceOnly(other.onClick)}>
           {other.label}
         </Button>
       ) : null}
-      <Button key="main" {...keyAttr('main')} onClick={next.onClick}>
+      <Button key="main" {...keyAttr('main')} onClick={onceOnly(next.onClick)}>
         {other ? next.short : next.label}
       </Button>
     </div>
@@ -295,10 +311,10 @@ export function AskStage(props: AskStageProps) {
   if (offer)
     under = (
       <div className="ask-row ask-row-offer">
-        <Button variant="quiet" onClick={offer.stay.onClick}>
+        <Button variant="quiet" onClick={onceOnly(offer.stay.onClick)}>
           {offer.stay.label}
         </Button>
-        <Button key="main" {...keyAttr('main')} onClick={offer.start.onClick}>
+        <Button key="main" {...keyAttr('main')} onClick={onceOnly(offer.start.onClick)}>
           {offer.start.label}
         </Button>
       </div>
@@ -335,7 +351,7 @@ export function AskStage(props: AskStageProps) {
             className={'ask-go' + (over || act.main ? ' is-main' : '')}
             disabled={!over && !open}
             {...keyAttr(over || act.main ? 'main' : 'hint')}
-            onClick={over ? next.onClick : act.onClick}
+            onClick={over ? onceOnly(next.onClick) : act.onClick}
           >
             {over ? next.short : act.label}
             <HapticTick disabled={!over && !open} />
@@ -347,7 +363,13 @@ export function AskStage(props: AskStageProps) {
     under = (
       <div className="ask-row">
         {spot && skip ? (
-          <Button variant="quiet" className="ask-skip" aria-label={skip.say} disabled={!open} onClick={skip.onClick}>
+          <Button
+            variant="quiet"
+            className="ask-skip"
+            aria-label={skip.say}
+            disabled={!open}
+            onClick={onceOnly(skip.onClick)}
+          >
             {skip.label}
           </Button>
         ) : null}

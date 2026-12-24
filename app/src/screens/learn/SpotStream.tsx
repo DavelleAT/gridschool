@@ -4,7 +4,7 @@
 // - Spot practice is one skill against the clock, at three speeds. Three right in a row, each on the first try, offer
 //   the next speed. Naked singles ends after two.
 // - Keep sharp mixes the skills you've mastered, each at its own speed: no clock, no best time, nothing to count.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   SPOT_ENOUGH,
   SPOT_UP,
@@ -39,9 +39,6 @@ import { logAttempt, nameOf } from './model';
 import { SpotClock, SpotPace } from './SpotClock';
 import { keepOf, keepOpenSkills, putSpotChanges, spotResumed, spotSettingsOf } from './spotSettings';
 import { hasClock, secsSay } from './spotTime';
-
-/** Taps on Skip closer together than this count once. */
-const SKIP_GUARD_MS = 350;
 
 interface Props {
   /** Spot practice's skill; none for Keep sharp. */
@@ -86,7 +83,6 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
     return { ...startKeep(spotSettingsOf(s), skills, due, now), from };
   });
   const [live, setLive] = useState<Live>(init);
-  const lastSkip = useRef(0);
   // opening deals (or resumes) a board, which moves the stream on: saved straight away
   useEffect(() => {
     if (!readOnly) update(putSpotChanges(init.from, init.state));
@@ -152,11 +148,7 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
     });
   };
   const skip = () => {
-    // a second tap of a fast double tap lands on the new board's Skip: ignored (hunt B3, as live)
-    const now = Date.now();
-    if (now - lastSkip.current < SKIP_GUARD_MS) return;
-    lastSkip.current = now;
-    const r = skipSpot(run, state, now);
+    const r = skipSpot(run, state, Date.now());
     const attempt = 'attempt' in r ? r.attempt : undefined;
     put(r, (s) => (attempt === undefined ? s : logAttempt(run.t, attempt)(s)));
   };

@@ -3,9 +3,10 @@
 // stays inside, and goes back where it was when it closes.
 // A modal one is mounted straight on <body>, over the whole shell (the tab bar too), and everything else on the page is
 // inert while it's open: no tap or key can reach what's under the dim (B1).
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, type ButtonVariant } from './Button';
+import { GUARD_MS, useQuiet } from './guard';
 import './Dialog.css';
 
 export interface DialogAction {
@@ -19,23 +20,11 @@ export interface DialogAction {
 
 /**
  * The sheet can open with its destructive answer right under the finger that opened it, so the second half of a double
- * tap would confirm it unread (Codex R7b #1). Longer than a double tap and the sheet's rise, shorter than reading it.
+ * tap would confirm it unread (Codex R7b #1). This ignores every press until GUARD_MS of quiet: a press that comes too
+ * soon starts the wait again. It keeps focus.
  */
-export const GUARD_MS = 600;
-
-/** Ignores every press until GUARD_MS of quiet: a press that comes too soon starts the wait again. It keeps focus. */
 function GuardedButton({ label, onClick, variant = 'line' }: Omit<DialogAction, 'destructive'>) {
-  const [ready, setReady] = useState(false);
-  const [early, setEarly] = useState(0);
-  useEffect(() => {
-    if (ready) return;
-    const t = window.setTimeout(() => {
-      setReady(true);
-    }, GUARD_MS);
-    return () => {
-      window.clearTimeout(t);
-    };
-  }, [ready, early]);
+  const { ready, early } = useQuiet(GUARD_MS);
   return (
     <Button
       variant={variant}
@@ -43,7 +32,7 @@ function GuardedButton({ label, onClick, variant = 'line' }: Omit<DialogAction, 
       aria-disabled={ready ? undefined : true}
       onClick={() => {
         if (ready) onClick();
-        else setEarly((n) => n + 1);
+        else early();
       }}
     >
       {label}

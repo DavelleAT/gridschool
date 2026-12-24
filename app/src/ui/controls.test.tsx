@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_GAP_MS } from './announce';
-import { Dialog, GUARD_MS } from './Dialog';
+import { Dialog } from './Dialog';
+import { GUARD_MS } from './guard';
 import { motionOn, setAppMotion } from './motion';
 import { Segmented, Switch } from './Switch';
 import { ToastProvider, TOAST_MS } from './Toast';

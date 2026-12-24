@@ -11,6 +11,7 @@ import {
 } from '../screens/states/AppStates';
 import { useOnline, useTabKeys } from '../screens/states/appHooks';
 import { clearAnnounce } from '../ui/announce';
+import { useHeldEnter } from '../ui/guard';
 import { TabBar } from '../ui/TabBar';
 import { ToastProvider } from '../ui/Toast';
 import { useRoute } from './router';
@@ -39,6 +40,7 @@ export function App() {
   const online = useOnline();
   const saving = useSaveStatus();
   useTabKeys(nav);
+  useHeldEnter();
 
   // A new page leaves the last page's news behind: a screen reader reading through the page doesn't find the old
   // line in the live region (B14). A line just sent (the new page's own, or the move that led here) still goes out.

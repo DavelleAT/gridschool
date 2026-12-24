@@ -110,5 +110,7 @@ export async function showEvery(page: Page, questions: number) {
     await expect(page.getByRole('img', { name: `Question ${String(i + 1)} of ${String(questions)}` })).toBeVisible();
     await showAnswer(page);
     await onward(page).click();
+    // a tap this soon after Next would be the second half of a double tap
+    await page.waitForTimeout(400);
   }
 }
