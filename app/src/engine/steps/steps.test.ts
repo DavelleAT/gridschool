@@ -1,0 +1,293 @@
+// @vitest-environment node
+// Every lesson written as steps, checked step by step against its board: the words, the marks and the sudoku have to
+// agree. A new lesson is covered as soon as it's listed in index.ts.
+import { describe, expect, it, test } from 'vitest';
+import {
+  ORDER,
+  S,
+  bit,
+  boardOf,
+  candidates,
+  findMoves,
+  hasSteps,
+  lessonFor,
+  notePairs,
+  peers,
+  placeInLesson,
+  pushed,
+  solutions,
+  stepLesson,
+  units,
+  type StepLesson,
+  type Technique,
+  type WatchStep,
+} from '../index';
+
+const STEPPED = ORDER.filter(hasSteps);
+const load = async (t: Technique): Promise<StepLesson> => {
+  const lesson = await stepLesson(t);
+  if (!lesson) throw new Error(`skill ${String(t)} has no steps`);
+  return lesson;
+};
+const nums = (r: object | undefined) => Object.entries(r ?? {}).map(([i, d]) => [Number(i), Number(d)] as const);
+const sees = (a: number, b: number) => !!peers[a]?.includes(b);
+const plain = (p: string) => p.replace(/\{\w+\|([^}]+)\}/g, '$1').replace(/<\/?b>/g, '');
+const COUNT: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+/** What's true only if something else were: a number we say or pretend is there. */
+const whatIf = (s: WatchStep) =>
+  !!(s.trial ?? s.push ?? (s.drop === undefined && s.part === 'why' ? s.put : undefined));
+
+/** The board with everything a step puts on it. */
+function shown(lesson: StepLesson, s: WatchStep) {
+  const { g, m, n } = boardOf(lesson, s);
+  const push = s.push ? pushed(s.push, s.push.way ?? 1, 0) : null;
+  const put = [...nums(s.put), ...nums(s.trial), ...nums(s.bad), ...(push?.now ?? []).map((i) => [i, n] as const)];
+  const v = [...g];
+  for (const [i, d] of put) v[i] = d;
+  const cut = [...notePairs(s.cut, n), ...(push ? [[push.blocked, n] as const] : [])];
+  return { g, m, n, v, put, cut, push, open: [...(s.open ?? []), ...(push ? [push.to[0]] : [])] };
+}
+
+describe.each(STEPPED)('Lesson %i, written as steps', (t) => {
+  test('every board has one answer, and every note could be written there', async () => {
+    const lesson = await load(t);
+    for (const s of [lesson, ...lesson.steps.filter((x) => x.g)]) {
+      const g = s.g ?? [];
+      expect(solutions(g, 2)).toHaveLength(1);
+      const answer = solutions(g, 1)[0] ?? [];
+      const real = candidates(g);
+      for (const [i, mask] of (s.m ?? []).entries()) {
+        if (g[i]) expect(mask, `notes on a number at ${String(i)}`).toBe(0);
+        else {
+          expect(mask & bit(answer[i] ?? 0), `notes at ${String(i)} miss its answer`).toBeTruthy();
+          expect(mask & ~(real[i] ?? 0), `a note at ${String(i)} that a number already rules out`).toBe(0);
+        }
+      }
+    }
+  });
+
+  test('every erased note is really wrong, and every number it finds is right', async () => {
+    const lesson = await load(t);
+    for (const s of lesson.steps) {
+      const { g, m, n, v, put, cut, open } = shown(lesson, s);
+      const answer = solutions(g, 1)[0] ?? [];
+      const has = (i: number, d: number) => !g[i] && !!((m?.[i] ?? 0) & bit(d));
+      for (const [i, d] of [...cut, ...notePairs(s.gone, n), ...notePairs(s.hi, s.hn ?? n)])
+        expect(has(i, d), `${s.id}: no ${String(d)} in the notes at ${String(i)}`).toBe(true);
+      for (const [i] of put) expect(g[i], `${s.id}: ${String(i)} already has a number`).toBe(0);
+      if (whatIf(s)) {
+        // a strike in a "say this were 1" step has a number on the board that causes it
+        for (const [i, d] of cut)
+          expect(
+            put.some(([j, x]) => x === d && sees(i, j)),
+            `${s.id}: ${String(i)}`,
+          ).toBe(true);
+      } else {
+        for (const [i, d] of [...cut, ...notePairs(s.gone, n)])
+          expect(answer[i], `${s.id}: erases the answer at ${String(i)}`).not.toBe(d);
+        for (const [i, d] of put) expect(d, `${s.id}: ${String(i)}`).toBe(answer[i]);
+      }
+      // a small x means a number on the board sees that square
+      for (const i of s.out ?? []) {
+        expect(g[i], s.id).toBe(0);
+        expect(
+          v.some((d, j) => d === n && sees(i, j)),
+          `${s.id}: nothing rules out ${String(i)}`,
+        ).toBe(true);
+      }
+      for (const i of s.alone || s.tap !== undefined ? open : []) expect(answer[i], s.id).toBe(n);
+      // numbers that break a rule really do: each sees the same number
+      const bad = nums(s.bad);
+      for (const [i, d] of bad)
+        expect(
+          bad.some(([j, x]) => x === d && sees(i, j)),
+          s.id,
+        ).toBe(true);
+    }
+  });
+
+  test('the words name only the colors, rows, columns and counts that are on the board', async () => {
+    const lesson = await load(t);
+    for (const s of lesson.steps) {
+      const { open, n } = shown(lesson, s);
+      const beams = s.beams ?? [];
+      const filled = beams.filter(([, line]) => !line.endsWith('rail'));
+      const on: Record<string, boolean> = {
+        open: open.length + nums(s.trial).length > 0,
+        beam: filled.length > 0,
+        line: beams.length > filled.length,
+        lit: !!s.lit?.length,
+        circle: !!s.markA?.length,
+        diamond: !!s.markB?.length,
+      };
+      const words = [...s.p.matchAll(/\{(\w+)\|([^}]+)\}/g)];
+      for (const [, kind = '', word = ''] of words) {
+        expect(on[kind], `${s.id}: "${word}" has no ${kind} on the board`).toBe(true);
+        if (kind !== 'beam') continue;
+        for (const [, u = '', ks = ''] of word.matchAll(/(row|column)s? ([\d and]+)/g))
+          for (const k of ks.match(/\d/g) ?? [])
+            expect(
+              filled.some(
+                ([i, l]) => (u === 'row' ? l === 'row' && Math.floor(i / 9) : l === 'col' && i % 9) === Number(k) - 1,
+              ),
+              `${s.id}: ${u} ${k} isn't green`,
+            ).toBe(true);
+      }
+      // "five {open|empty squares}", "these four squares the {open|corners}"
+      const said = /(?<!\bits )\b(two|three|four|five|six) (?:\{open\||squares the \{open\|)/.exec(s.p)?.[1];
+      if (said) expect(open, `${s.id}: ${said}`).toHaveLength(COUNT[said] ?? 0);
+      // any row or column said by its number is marked, in or out of a colored word
+      for (const [, u = '', k = ''] of plain(s.p).matchAll(/\b(row|column) (\d)\b/g))
+        expect(
+          beams.some(
+            ([i, l]) =>
+              (u === 'row' ? /^r(ow|rail)/.test(l) && Math.floor(i / 9) : /^c(ol|rail)/.test(l) && i % 9) ===
+              Number(k) - 1,
+          ),
+          `${s.id}: ${u} ${k} isn't marked`,
+        ).toBe(true);
+      // a number said out loud is the one the step is about
+      for (const d of plain(s.p).match(/\b\d\b(?!s? and \d)/g) ?? [])
+        if (!/\b(?:row|column|rows|columns) (?:\d and )?\d/.test(plain(s.p)) && s.dim === undefined)
+          expect(Number(d), s.id).toBe(n);
+    }
+  });
+
+  test('eyes: two pairs at most, on numbers, looking at a square they see', async () => {
+    const lesson = await load(t);
+    for (const s of lesson.steps) {
+      const { v } = shown(lesson, s);
+      const eyes = Object.entries(s.eyes ?? {});
+      expect(eyes.length + (s.push ? 1 : 0), s.id).toBeLessThanOrEqual(2);
+      for (const [i, at] of eyes) {
+        expect(v[Number(i)], `${s.id}: eyes on an empty square`).toBeTruthy();
+        if (at !== 'around') expect(sees(Number(i), Number(at)), `${s.id}: looks past its lines`).toBe(true);
+      }
+    }
+  });
+
+  test('ids, parts and lengths', async () => {
+    const { steps } = await load(t);
+    const ids = steps.flatMap((s) => [s.id, ...(s.was ?? [])]);
+    expect(new Set(ids).size, 'ids are used once').toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9-]{1,48}$/); // what a save can hold
+    const parts = steps.map((s) => s.part).filter((p, k, all) => p !== all[k - 1]);
+    expect(new Set(parts).size, 'each part is in one piece').toBe(parts.length);
+    expect(parts.at(-1)).toBe('short');
+    expect(steps.length).toBeLessThanOrEqual(19); // as many markers as a 320 phone holds
+    for (const s of steps) {
+      expect(s.h.length, s.h).toBeLessThanOrEqual(34);
+      expect(plain(s.p).length, s.id).toBeLessThanOrEqual(160);
+      const said = s.h + ' ' + plain(s.p);
+      expect(said, 'one name for each thing').not.toMatch(/\b(candidates?|marks?|digits?|cells?|eliminat\w*)\b/i);
+      expect(said, 'no leftover markup').not.toMatch(/[{}|<>✓✔]/);
+    }
+  });
+});
+
+describe('Scanning', () => {
+  it('the box really has five empty squares, and the 3s rule out all but the last', async () => {
+    const lesson = await load(S.SCAN);
+    for (const [find, left] of [
+      ['find-digit', 'only-square'],
+      ['turned-board', 'turned-blockers'],
+    ]) {
+      const all = lesson.steps.find((s) => s.id === find),
+        end = lesson.steps.find((s) => s.id === left);
+      if (!all || !end) throw new Error('missing step');
+      const { g } = boardOf(lesson, all);
+      const box = units.slice(18).find((u) => u.includes(all.open?.[0] ?? -1)) ?? [];
+      expect(box.filter((i) => !g[i]).sort()).toEqual([...(all.open ?? [])].sort());
+      expect([...(end.out ?? []), ...(end.open ?? [])].sort()).toEqual([...(all.open ?? [])].sort());
+    }
+  });
+});
+
+describe('X-Wing', () => {
+  it('both boards hold the pattern the engine finds, with the same corners and the same notes to erase', async () => {
+    const lesson = await load(S.XWING);
+    for (const id of ['erase', 'with-rows']) {
+      const s = lesson.steps.find((x) => x.id === id);
+      if (!s) throw new Error(id);
+      const { g, m, n } = boardOf(lesson, s);
+      const key = [...(s.open ?? [])].sort((a, b) => a - b);
+      const move = findMoves(g, m ?? [], S.XWING).find((x) => [...x.key].sort((a, b) => a - b).join() === key.join());
+      expect(move, id).toBeDefined();
+      expect(move?.cut.map(([i, d]) => `${String(i)}:${String(d)}`).sort()).toEqual(
+        notePairs(s.cut, n)
+          .map(([i, d]) => `${String(i)}:${String(d)}`)
+          .sort(),
+      );
+    }
+  });
+  it('push to see: each way leaves one 1 in each row, and the struck corner is the one the held 1 sees', async () => {
+    const lesson = await load(S.XWING);
+    const push = lesson.steps.find((s) => s.push)?.push;
+    if (!push) throw new Error('no push');
+    for (const way of [0, 1] as const) {
+      const { now } = pushed(push, way, 0);
+      expect(now.map((i) => Math.floor(i / 9)).sort()).toEqual([1, 7]);
+      for (const held of [0, 1] as const) {
+        const { now: at, to, blocked } = pushed(push, way, held);
+        expect(sees(at[held], blocked)).toBe(true);
+        expect(to[held] % 9).toBe(at[held] % 9); // straight along its column
+      }
+    }
+  });
+});
+
+describe('where someone left off', () => {
+  const at = async (t: Technique, saved: Parameters<typeof placeInLesson>[2]) => {
+    const lesson = await load(t);
+    return lesson.steps[placeInLesson(t, lesson, saved)]?.id;
+  };
+  it('a save from the old X-Wing opens on the step that teaches the same idea', async () => {
+    const was: [string, string][] = [
+      ['base-lines', 'base-lines'],
+      ['crossing-lines', 'crossing-lines'],
+      ['first-filling', 'each-base-needs-digit'],
+      ['second-filling', 'each-base-needs-digit'],
+      ['crossing-lines-fill', 'no-shared-row'],
+      ['contradiction', 'contradiction'],
+      ['erase', 'erase'],
+      ['strong-links-connection', 'strong-links-connection'],
+    ];
+    for (const [old, now] of was) expect(await at(S.XWING, { watchStep: old, watchFrame: 3 }), old).toBe(now);
+  });
+  it('every step of the shipped lessons, and of the ones before those, has a place', async () => {
+    const old = {
+      [S.SCAN]:
+        'area-rule find-digit blocker-0 blocker-1 only-square place turned-board turned-blockers turned-place tip in-short',
+      [S.XWING]:
+        'one-digit base-lines pattern-squares crossing-lines first-filling second-filling notes-back each-base-needs-digit crossing-lines-fill contradiction erase-zone erase look-alike strong-links-connection turned-board tip in-short',
+    };
+    for (const [t, ids] of Object.entries(old)) {
+      const { steps } = await load(Number(t) as Technique);
+      for (const id of ids.split(' '))
+        expect(
+          steps.some((s) => s.id === id || s.was?.includes(id)),
+          id,
+        ).toBe(true);
+    }
+  });
+  it('a save with only a number means the step that had it then', async () => {
+    expect(await at(S.XWING, { watchFrame: 4 })).toBe('each-base-needs-digit'); // first-filling
+    expect(await at(S.XWING, { watchFrame: 9 })).toBe('contradiction');
+    expect(await at(S.SCAN, { watchFrame: 6 })).toBe('turned-board');
+  });
+  it('a lesson watched to the end starts over; one never opened starts at the start', async () => {
+    expect(await at(S.XWING, { watchStep: 'in-short', watchFrame: 13, learned: true })).toBe('one-digit');
+    expect(await at(S.XWING, { watchStep: 'erase', watchFrame: 11, learned: true })).toBe('erase');
+    expect(await at(S.XWING, { watchFrame: 999, learned: true })).toBe('one-digit');
+    expect(await at(S.XWING, {})).toBe('one-digit');
+    expect(await at(S.XWING, { watchStep: 'no-such-step' })).toBe('one-digit');
+  });
+  it('a step about an optional lesson shows only once that one is watched', async () => {
+    const base = await load(S.SCAN);
+    const [a, b, ...rest] = base.steps;
+    if (!a || !b) throw new Error('steps');
+    const lesson: StepLesson = { ...base, steps: [a, { ...b, after: 'center' }, ...rest] };
+    expect(lessonFor(lesson, { corner: true, center: false }).steps).toHaveLength(base.steps.length - 1);
+    expect(lessonFor(lesson, { corner: false, center: true }).steps).toHaveLength(base.steps.length);
+  });
+});

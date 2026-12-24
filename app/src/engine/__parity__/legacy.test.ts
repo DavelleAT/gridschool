@@ -458,9 +458,12 @@ test.each(engine.ORDER)('Watch skill %i picks the same Careful look-alike', (t) 
   equal(alikeShape(x), evaluate(`(()=>{const x=watchPosition(${t});return alikeShape(x)})()`));
 });
 
-test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section and duration', async (t) => {
-  const frames = await engine.walkthrough(t);
-  const expected = evaluate<engine.WalkthroughFrame[]>(`
+// a lesson written as steps has its own words and boards (engine/steps/steps.test.ts checks those)
+test.each(engine.ORDER.filter((t) => !engine.hasSteps(t)))(
+  'Watch skill %i preserves every caption, view, section and duration',
+  async (t) => {
+    const frames = await engine.walkthrough(t);
+    const expected = evaluate<engine.WalkthroughFrame[]>(`
  (()=>{
   const t=${t},x=watchPosition(t),frames=tutFrames(t,x);
   return frames.map(({fx,...fr},index)=>{
@@ -475,9 +478,10 @@ test.each(engine.ORDER)('Watch skill %i preserves every caption, view, section a
    return {...fr,view:v};
   });
  })()`);
-  equal(frames, expected);
-  equal(engine.walkthroughSections(frames), evaluate(`tutSections(tutFrames(${t},watchPosition(${t})))`));
-});
+    equal(frames, expected);
+    equal(engine.walkthroughSections(frames), evaluate(`tutSections(tutFrames(${t},watchPosition(${t})))`));
+  },
+);
 
 test('Track 1 Play Auto-notes remembers the other coloring cuts, including through undo', async () => {
   const prefs = { auto: true, marks: false };
@@ -764,7 +768,7 @@ test('Mastered recap and Spot completion text match their legacy screens', async
       ${sourceFacts}
       return {recap,facts};
     })()`);
-    expect(actual.recap).toBe(recap);
+    if (!engine.hasSteps(t)) expect(actual.recap).toBe(recap);
     equal(
       actual.facts,
       facts.map(([value, label]) => ({ value: typeof value === 'string' ? speedWords(value) : value, label })),

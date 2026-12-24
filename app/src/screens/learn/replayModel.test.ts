@@ -88,7 +88,7 @@ describe('Mastered replay plans', () => {
     expect(p.stamp).toBeNull();
     expect(p.steps.flatMap((s) => (s.k === 'cut' ? s.ids : []))).toHaveLength(4);
     expect(p.said).toBe(
-      '4 notes are erased: 1 from row 3, column 3; row 3, column 6; row 4, column 2; and row 4, column 6.',
+      '4 notes are erased: 1 from row 2, column 3; row 2, column 7; row 8, column 1; and row 8, column 7.',
     );
     expect(p.steps.filter((s) => s.k === 'outline').length).toBeGreaterThanOrEqual(4);
   });

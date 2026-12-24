@@ -17,11 +17,9 @@ describe('Watch swipe', () => {
 // C39 (Review 4, fresh eyes #27): the "In short" chip, then "In short: …" in the caption under it.
 describe('the In short step says it once (C39)', () => {
   it('drops the caption’s prefix on the In short step only', async () => {
-    const frames = await walkthrough(S.SCAN);
+    const frames = await walkthrough(S.NAKED_SINGLE);
     const short = frames.find((f) => f.short);
-    expect(short && capText(short)).toBe(
-      'When every empty square but one in a row, column or box sees a 3, the 3 goes in that one.',
-    );
+    expect(short && capText(short)).toBe('When a {gold}square has just one note left, that number goes in.');
     for (const f of frames.filter((f) => !f.short)) expect(capText(f)).toBe(f.cap);
   });
 });

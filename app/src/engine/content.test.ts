@@ -1,6 +1,7 @@
 // Step 8 content round (owner, 12/9; STEP6-REPORT section 2): what each lesson says and teaches.
 import { describe, expect, it } from 'vitest';
 import {
+  hasSteps,
   CHECKPOINTS,
   GROUPS,
   ORDER,
@@ -55,11 +56,6 @@ describe('E11: short first prompts', () => {
     expect(promptFor(firstScanTask()).text).toMatch(
       /^Where does the \d go in the [\w-]+ (row|column|box)\? Tap the one square left\.$/,
     );
-  });
-  it('Scanning walkthrough says "Same idea, in a column this time."', async () => {
-    const frames = await walkthrough(S.SCAN);
-    const turned = frames.find((f) => f.id === 'turned-board');
-    expect(turned?.cap).toBe('Same idea, in a column this time.');
   });
 });
 
@@ -130,9 +126,13 @@ describe('E3: notes are defined, and Basics say "sees"', () => {
     const [first] = await walkthrough(S.NOTES);
     expect(first?.cap).toMatch(/^Notes are small numbers you write in a square to remember what it could still be\./);
   });
-  it.each(BASICS)('skill %i: no "rules out", "ruled out" or "blocks" in its walkthrough', async (t) => {
-    for (const f of await walkthrough(t)) expect(f.cap).not.toMatch(/rules? out|ruled out|\bblocks?\b/i);
-  });
+  // Scanning's approved steps show a square being ruled out before they say it
+  it.each(BASICS.filter((t) => !hasSteps(t)))(
+    'skill %i: no "rules out", "ruled out" or "blocks" in its walkthrough',
+    async (t) => {
+      for (const f of await walkthrough(t)) expect(f.cap).not.toMatch(/rules? out|ruled out|\bblocks?\b/i);
+    },
+  );
   it.each(BASICS)('skill %i: no "rules out" or "blocks" in its warm-up prompts, hints or answers', (t) => {
     for (const [step, st] of lessonSteps(t).entries()) {
       if (st.type === 'intro') continue;
@@ -326,8 +326,8 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
   });
   it('R10: a placed digit sees every other square; the notes rule is for first notes', async () => {
     // C32: one idea at a time, from the marked 3 the board shows; "other" keeps R10 (a 3 doesn't rule itself out)
-    expect(await cap(S.SCAN, 'area-rule')).toMatch(
-      /^Look at this (\d) \(marked\)\. No other \1 can go in its row, column or box\. We say it sees those squares\.$/,
+    expect(await cap(S.SCAN, 'area-rule')).toBe(
+      'No other 3 can go in the same row, column or box as this 3. We say the 3 sees those squares.',
     );
     expect(await cap(S.NOTES, 'placed-digits-only')).toMatch(/^When you first write notes/);
   });
