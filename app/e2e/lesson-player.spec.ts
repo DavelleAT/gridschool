@@ -53,7 +53,7 @@ for (const lesson of ['scan', 'xwing'])
       test.skip(info.project.name.endsWith('laptop'), 'sets its own sizes');
       test.setTimeout(60_000);
       await open(page, `learn/${lesson}/watch`, (s) => {
-        s.settings.textSize = bigger ? 'bigger' : 'normal';
+        s.settings.textSize = bigger ? 'bigger' : 'default';
       });
       await expect(name(page)).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
@@ -61,10 +61,19 @@ for (const lesson of ['scan', 'xwing'])
       expect(total).toBe(lesson === 'scan' ? 11 : 19);
       const bad: string[] = [];
       const tops = new Map<string, number>();
-      for (let k = 1; k <= total; k++) {
-        for (const [w, h] of SIZES) {
-          await page.setViewportSize({ width: w, height: h });
-          await expect(page.locator('.teach-probe')).toHaveCount(0);
+      // through every step at one size, then back again at the next
+      let k = 1;
+      for (const [w, h] of SIZES) {
+        await page.setViewportSize({ width: w, height: h });
+        const by = k === 1 ? 1 : -1;
+        for (let n = 0; n < total; n++, k += by) {
+          if (n) await page.keyboard.press(by > 0 ? 'ArrowRight' : 'ArrowLeft');
+          await expect(page.locator('.ui-steps')).toHaveAttribute(
+            'aria-label',
+            `Step ${String(k)} of ${String(total)}`,
+          );
+          // the window's new size has been measured
+          await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
           const m = await page.evaluate(() => {
             const r = (s: string) => {
               const b = document.querySelector(s)?.getBoundingClientRect();
@@ -111,7 +120,7 @@ for (const lesson of ['scan', 'xwing'])
             else if (Math.abs(was - y) > 0.6) bad.push(`${where}: the ${what} moved ${String(y - was)}px`);
           }
         }
-        if (k < total) await next(page).click();
+        k -= by;
       }
       expect(bad).toEqual([]);
     });
