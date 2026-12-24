@@ -138,7 +138,8 @@ h1:focus-visible {
   .ui-toast:not(.ui-toast-inline, .is-leaving),
   .board-beam:not(.is-off),
   .board-eyes,
-  .board-cell::after,
+  .board-cell:is(.is-lit, .is-awake, .is-same, .is-open, .m-alone)::after,
+  .board-solved .board-cell::after,
   .board-solved .is-last,
   .stage-flood,
   .stage-words {
@@ -162,7 +163,8 @@ h1:focus-visible {
 :root[data-motion='off'] .ui-toast:not(.ui-toast-inline, .is-leaving),
 :root[data-motion='off'] .board-beam:not(.is-off),
 :root[data-motion='off'] .board-eyes,
-:root[data-motion='off'] .board-cell::after,
+:root[data-motion='off'] .board-cell:is(.is-lit, .is-awake, .is-same, .is-open, .m-alone)::after,
+:root[data-motion='off'] .board-solved .board-cell::after,
 :root[data-motion='off'] .board-solved .is-last,
 :root[data-motion='off'] .stage-flood,
 :root[data-motion='off'] .stage-words {
