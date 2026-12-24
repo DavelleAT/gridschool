@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useSaveActions } from '../../save';
 import { Dialog } from '../../ui/Dialog';
-import { IconRefresh } from '../../ui/icons';
 import { LinkRow } from '../../ui/Rows';
 import { useToast } from '../../ui/useToast';
 import { settingsHref, welcomeHref } from '../links';
@@ -15,8 +14,6 @@ export function StartOverRow() {
   return (
     <>
       <LinkRow
-        icon={<IconRefresh />}
-        tint="pink"
         title="Start over from scratch"
         sub="Erase all progress on this phone"
         onClick={() => {
@@ -26,7 +23,6 @@ export function StartOverRow() {
       <Dialog
         open={erase}
         title="Erase all progress?"
-        pose="oops"
         onClose={() => {
           setErase(false);
         }}
@@ -41,7 +37,6 @@ export function StartOverRow() {
           {
             label: 'Yes, start over',
             destructive: true,
-            variant: 'white',
             onClick: () => {
               setErase(false);
               // written before it says so: false means storage didn't take it and nothing changed (A17)
@@ -52,13 +47,12 @@ export function StartOverRow() {
               window.location.hash = welcomeHref();
               // erased here, but storage refused the old app's copy (what a rollback reads): not a full success, so the
               // save-failure toast says so instead (Codex re-review #6)
-              if (!getStatus().saveFailed) toast('Everything was erased. Fresh start!', <IconRefresh />);
+              if (!getStatus().saveFailed) toast('Everything was erased.');
             },
           },
           // a plain way out, not only the corner close (fix T20)
           {
             label: 'Cancel',
-            variant: 'ghost',
             onClick: () => {
               setErase(false);
             },

@@ -157,7 +157,13 @@ export const IconShapes = () =>
       <path d="M7.5 13.5l4 7h-8z" />
     </>,
   );
-export const IconBook = () => <PrintSvg name="book" />;
+export const IconBook = () =>
+  icon(
+    <>
+      <path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500z" />
+      <path d="M12 6.5V20" />
+    </>,
+  );
 export const IconOffline = () =>
   icon(
     <>

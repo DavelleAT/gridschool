@@ -1,19 +1,16 @@
-// Motion: what moves, how long, and when it only fades.
-//   Press        120ms, down 3px, the lip shrinks (CSS :active on buttons and keys).
-//   Place digit  pops in .7 > 1.02 > 1, 200ms, on the pop spring (--spring).
-//   Wrong        the digit turns red and nudges 2px (no shake).
-//   Right        the square fills mint, the panel rises (--glide), Pip cheers and its cap pops.
-//   Solve        a mint wave across the board.
-// The curves are real springs (CSS linear(), from scripts/springs.mjs, in tokens.css). A motion that starts again
-// while it's still running picks up from where the element is, instead of jumping back to its start.
-// Never moves: the board grid, digits you didn't touch, text you're reading.
+// Motion, by name, for element.animate:
+//   pop    a number placed: .7 to 1, 200ms.   nudge  a wrong one: 2px each way.
+//   rise   from the bottom edge.              press  a key: shrinks and springs back.
+// The two curves are --spring and --glide (tokens.css). A motion that starts again while it's still running picks up
+// from where the element is, instead of jumping back to its start.
+// Never moves: the board's lines, numbers you didn't touch, text you're reading.
 // Gentle motion: when the phone asks for reduced motion or the app's Motion switch sets data-motion="off" on <html>,
-// nothing slides, springs or bounces; changes still fade in about 180ms so right and wrong stay easy to see.
+// nothing slides, springs or bounces; changes still fade in under 200ms so right and wrong stay easy to see.
 import { useSyncExternalStore } from 'react';
 
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
-/** Full motion (slides, springs, confetti). Off means gentle: fades only. */
+/** Full motion (slides and springs). Off means gentle: fades only. */
 export function motionOn(): boolean {
   if (typeof window === 'undefined') return false;
   if (document.documentElement.dataset.motion === 'off') return false;
@@ -47,7 +44,7 @@ export type MotionName = 'pop' | 'nudge' | 'rise' | 'press';
 interface Motion {
   keyframes: Keyframe[];
   duration: number;
-  /** A spring token from tokens.css, or a plain easing. */
+  /** A curve from tokens.css, or a plain easing. */
   easing: string;
 }
 
@@ -77,7 +74,7 @@ export const MOTIONS: Record<MotionName, Motion> = {
     easing: '--glide',
   },
   press: {
-    keyframes: [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(0)' }],
+    keyframes: [{ transform: 'scale(1)' }, { transform: 'scale(.9)' }, { transform: 'scale(1)' }],
     duration: 240,
     easing: '--spring',
   },
@@ -92,7 +89,7 @@ export const GENTLE: Record<MotionName, Motion | null> = {
 };
 
 const easings = new Map<string, string>();
-/** A curve for element.animate: a spring token from tokens.css by name, or any plain easing. */
+/** A curve for element.animate: one from tokens.css by name, or any plain easing. */
 export function easing(e: string): string {
   if (!e.startsWith('--')) return e;
   let v = easings.get(e);

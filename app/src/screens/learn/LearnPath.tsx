@@ -3,7 +3,7 @@
 // than the lessons' rounded squares, so it never reads as a sixth lesson), its name and "n of m"; under it the
 // lessons hang on a line in the level color (dashed while the level is shut). Levels open and close (the current one
 // opens by default; what you open or close is remembered for the session). A lesson row is its name only: the icon
-// carries the state (mint mastered, sun current and a little larger, outline not yet), and the row's accessible name
+// carries the state (green mastered, pink next, outline not yet), and the row's accessible name
 // says it. The current lesson has a compact Start, or the step that's left (C10), under its name. "Corner and center
 // marks" (optional) hangs under Full notes. Each level's check sits right under its level (D9).
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -12,8 +12,7 @@ import { hrefFor } from '../../shell/router';
 import { useSave } from '../../save';
 import { LinkButton } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
-import { IconBook, IconCheck, IconChevron, IconFlag, IconGear, IconLock } from '../../ui/icons';
-import { Pip } from '../../ui/pip/Pip';
+import { IconBook, IconChevron, IconGear } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { useToast } from '../../ui/useToast';
 import {
@@ -23,8 +22,6 @@ import {
   checkOpen,
   lessonOf,
   lessonStarted,
-  LEVEL_TONES,
-  levelDone,
   masteredCount,
   nodeState,
   pathLevel,
@@ -32,7 +29,7 @@ import {
   type NodeState,
   upNext,
 } from './model';
-import { SkillIcon } from './SkillIcon';
+import { SkillPic } from '../../ui/SkillPic';
 import { STEP_LEFT, skillSteps } from '../today/todayModel';
 import { lessonStepHref } from '../links';
 import './LearnPath.css';
@@ -68,11 +65,7 @@ function useLockedToast() {
   const toast = useToast();
   return (k: Technique) => {
     const before = openAfter(k);
-    if (before !== undefined)
-      toast(
-        `Opens after ${T[before]?.name ?? ''}.`,
-        <Pip pose="idle" size={30} standing={false} className="learn-lock-pip" />,
-      );
+    if (before !== undefined) toast(`Opens after ${T[before]?.name ?? ''}.`);
   };
 }
 
@@ -82,8 +75,7 @@ function LessonRow({ t, state, onLocked }: { t: Technique; state: NodeState; onL
   const name = T[t]?.name ?? '';
   const icon = (
     <span className={'learn-ic learn-ic-' + state} aria-hidden="true">
-      {/* a locked lesson shows a lock (C14), as the level checks do */}
-      {state === 'lock' ? <IconLock /> : <SkillIcon t={t} />}
+      <SkillPic t={t} />
     </span>
   );
   // the row's name says its state (the icon shows it); the text copy keeps it in the row's text too
@@ -155,7 +147,7 @@ function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void })
         >
           {/* in the lessons' icon column, its name where theirs start (C14) */}
           <span className="learn-ic learn-ic-side" aria-hidden="true">
-            <SkillIcon t={S.CORNER} />
+            <SkillPic t={S.CORNER} />
           </span>
           <span className="learn-row-text">
             <b>{SIDE_BRANCH.name}</b>
@@ -190,7 +182,7 @@ function SideBranch({ open, onToggle }: { open: boolean; onToggle: () => void })
                   }}
                 >
                   <span className="learn-ic learn-ic-lock" aria-hidden="true">
-                    <IconLock />
+                    <SkillPic t={k} />
                   </span>
                   <span className="learn-lesson-name">
                     {T[k]?.name}
@@ -229,13 +221,12 @@ function Level({
   const shut = states.every((s) => s === 'lock');
   const locked = useLockedToast();
   const id = `learn-lvl-${String(g)}`;
-  const tone = LEVEL_TONES[g] ?? 'mint';
   return (
-    <section className={`learn-lvl learn-tone-${tone}` + (shut ? ' is-shut' : '')} aria-labelledby={id + '-h'}>
+    <section className={`learn-lvl learn-lvl-${String(g + 1)}` + (shut ? ' is-shut' : '')} aria-labelledby={id + '-h'}>
       <h2 className="learn-lvl-h" id={id + '-h'}>
         <button type="button" className="learn-lvl-btn" aria-expanded={open} aria-controls={id} onClick={onToggle}>
           <span className="learn-badge" aria-hidden="true">
-            {levelDone(save, g) ? <IconCheck /> : g + 1}
+            {g + 1}
           </span>
           <span className="learn-lvl-text">
             <span className="learn-lvl-k" aria-hidden="true">
@@ -296,14 +287,14 @@ function CheckpointRow({ level }: { level: number }) {
   const inner = (
     <>
       <span className={'learn-ic learn-ic-cp' + (open ? '' : ' is-locked')} aria-hidden="true">
-        <IconFlag />
+        <SkillPic t="check" />
       </span>
       <span className="learn-row-text">
         <b>{name} check</b>
         <span>{sub}</span>
       </span>
       <span className="learn-row-end" aria-hidden="true">
-        {open ? <IconChevron /> : <IconLock />}
+        {open ? <IconChevron /> : null}
       </span>
       {open ? null : <span className="sr-only">, locked</span>}
     </>
@@ -324,7 +315,6 @@ function CheckpointRow({ level }: { level: number }) {
 function AllLearned() {
   return (
     <section className="learn-all">
-      <Pip pose="cheering" size={76} />
       <div>
         <h2 className="learn-all-title">All {MAIN.length} mastered</h2>
         <p className="learn-all-line">Mixed boards from mastered skills.</p>

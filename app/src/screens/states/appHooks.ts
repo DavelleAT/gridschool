@@ -1,7 +1,6 @@
 // The app-wide states' hooks and helpers (AppStates.tsx has the components).
 import { useEffect, useSyncExternalStore } from 'react';
-import { navigate, parseHash, type ScreenId } from '../../shell/router';
-import { slideTab } from '../../shell/slide';
+import { navigate, type ScreenId } from '../../shell/router';
 
 // ---------------------------------------------------------------- laptop keys
 
@@ -10,7 +9,7 @@ const TAB_KEYS: Partial<Record<string, ScreenId>> = { t: 'today', l: 'learn', p:
 const editable = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-/** T, L and P go to Today, Learn and Play (D-screens' laptop keys), where the tabs show. */
+/** T, L and P go to Today, Learn and Play, where the tabs show. */
 export function useTabKeys(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
@@ -20,9 +19,7 @@ export function useTabKeys(enabled: boolean) {
       const to = TAB_KEYS[e.key.toLowerCase()];
       if (to === undefined) return;
       e.preventDefault();
-      slideTab(parseHash(window.location.hash).screen, to, () => {
-        navigate(to);
-      });
+      navigate(to);
     };
     window.addEventListener('keydown', onKey);
     return () => {

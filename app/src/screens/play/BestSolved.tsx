@@ -1,23 +1,19 @@
 // A new best time (the Alive direction, section 3): the rare one, so it gets a shape of its own, no card, board or
-// stat tiles. The old best rolls down to the new one, "beat 05:03" writes in like a pen, Pip does the move saved
-// for this (the cap pops, a flip, a landing) and highlights the time in sun. Once per solve; with motion off it all
+// stat tiles. The old best rolls down to the new one, "beat 05:03" writes in like a pen, and the time
+// is lit. Once per solve; with motion off it all
 // just fades in.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { takeTitleFocus } from '../../shell/focus';
 import { Button, LinkButton } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
-import { motionOn } from '../../ui/motion';
-import { LivePip } from '../../ui/pip/LivePip';
-import { pip } from '../../ui/pip/pipBus';
+import { easing, motionOn } from '../../ui/motion';
 import { todayHref } from '../links';
 import { wholeSecs } from '../../engine';
 import { clock, clockWords } from './model';
 
 // the solves already celebrated in this visit: See results shows the end state
 const shown = new Set<string>();
-
-const SPRING = 'cubic-bezier(.3,1.25,.5,1)';
 
 /** "42 seconds", "1 minute 5 seconds". */
 function secondsWords(secs: number): string {
@@ -66,25 +62,11 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
     before = clock(was * 1000);
   const by = was - wholeSecs(elapsed / 1000);
   const [first] = useState(() => !shown.has(id));
-  // Pip watches the time roll, then cheers from its rare move on
-  const [cheers, setCheers] = useState(!first);
   useEffect(takeTitleFocus, []);
 
-  // Pip's rare move, as "beat ..." has been written
   useEffect(() => {
     shown.add(id);
-    if (!first) return;
-    const t = window.setTimeout(
-      () => {
-        setCheers(true);
-        pip.react('best');
-      },
-      motionOn() ? 1500 : 200,
-    );
-    return () => {
-      window.clearTimeout(t);
-    };
-  }, [first, id]);
+  }, [id]);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -102,10 +84,10 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
       const d = Number(olds[k]) || 0;
       strip.animate(
         [{ transform: `translateY(-${String(d)}em)` }, { transform: `translateY(-${strip.dataset.d ?? '0'}em)` }],
-        { duration: 700, delay: 450 + k * 90, easing: SPRING, fill: 'backwards' },
+        { duration: 700, delay: 450 + k * 90, easing: easing('--spring'), fill: 'backwards' },
       );
     });
-    // muted while it's the old time, the page's ink as it rolls, then ink on the sun
+    // muted while it's the old time, the page's ink as it rolls, then the ink of the lit time
     const root = getComputedStyle(document.documentElement);
     const v = (name: string) => root.getPropertyValue(name).trim();
     const muted = v('--ink-2'),
@@ -116,7 +98,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
         { color: muted, offset: 0.16 },
         { color: ink, offset: 0.26 },
         { color: ink, offset: 0.89 },
-        { color: v('--seen-ink') },
+        { color: v('--open-ink') },
       ],
       { duration: 2800, fill: 'backwards' },
     );
@@ -127,7 +109,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
       easing: 'cubic-bezier(.4,.1,.4,1)',
       fill: 'backwards',
     });
-    // 3 and 4. as Pip lands, the highlight runs under the time, and the line follows
+    // 3 and 4. the highlight runs under the time, and the line follows
     find('.play-best-hl')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
       duration: 380,
       delay: 2500,
@@ -163,8 +145,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
       <p className="play-best-beat">
         <span>beat {before}</span>
       </p>
-      <div className="play-best-pipline">
-        <LivePip pose={cheers ? 'cheering' : 'idle'} size={96} />
+      <div className="play-best-says">
         <p className="play-best-line">
           {by > 0 ? `${secondsWords(by)} faster than your best.` : `Your best ${name} time.`}
           {mistakes ? (
@@ -177,7 +158,7 @@ export function BestSolved({ id, name, elapsed, was, mistakes, onClose, onNew }:
       </div>
       <div className="play-solved-acts">
         <Button onClick={onNew}>New {name} puzzle</Button>
-        <LinkButton variant="white" block={false} href={todayHref()}>
+        <LinkButton variant="quiet" block={false} href={todayHref()}>
           Done
         </LinkButton>
       </div>

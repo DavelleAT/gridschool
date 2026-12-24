@@ -13,7 +13,6 @@ import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { IconButton } from '../../ui/IconButton';
 import { IconBack } from '../../ui/icons';
-import { LivePip } from '../../ui/pip/LivePip';
 import { Caption } from './Caption';
 import { LessonBoard } from './lessonBoard';
 import { LessonHeader } from './LessonHeader';
@@ -144,8 +143,6 @@ export default function Watch({ t, go, readOnly }: StageProps) {
   const secName = sec ? TUT_SECS[sec.sec] : null;
   const chip = fr.tip ? 'Tip' : (secName?.[0] ?? 'Watch');
   const spoken = [fr.tip ? 'Tip' : '', stepText, secName?.[0] ?? ''].filter(Boolean).join(', ');
-  // Pip narrates the step beside the caption (the owner's change to the mock: it keeps the personality)
-  const pose = fr.short || last ? 'cheering' : k === 0 ? 'idle' : 'pointing';
   const view = fr.view;
 
   return (
@@ -175,20 +172,14 @@ export default function Watch({ t, go, readOnly }: StageProps) {
           </div>
         </div>
         <div className="watch-side">
-          <section className="ui-card watch-card" aria-label="Pip shows you how">
+          <section className="ui-card watch-card" aria-label="How it works">
             <div className="watch-card-top">
-              <Chip tone={fr.tip ? 'sun' : 'grape'}>
+              <Chip tone={fr.tip ? 'open' : 'quiet'}>
                 <span aria-hidden="true">{chip}</span>
                 <span className="sr-only">{spoken}</span>
               </Chip>
             </div>
             <div className="watch-say" role="status" aria-live="polite">
-              <LivePip
-                pose={pose}
-                size={46}
-                target=".lesson-watch .board-cell:is(.m-answer, .m-key, .m-picked, .m-bad, .m-gap, .m-area)"
-                cue={fr.id}
-              />
               <p className="watch-text" key={fr.id}>
                 <Caption text={capText(fr)} />
               </p>

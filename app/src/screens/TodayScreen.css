@@ -42,12 +42,6 @@
   background: var(--seen);
   color: var(--seen-ink);
 }
-.today-week-day.is-on:nth-child(odd) {
-  rotate: -4deg;
-}
-.today-week-day.is-on:nth-child(even) {
-  rotate: 3deg;
-}
 .today-week-day.is-today {
   box-shadow: inset 0 0 0 2.5px var(--ink);
   color: var(--ink);
@@ -104,7 +98,6 @@
 .today-mini {
   flex: none;
   width: min(156px, 40vw);
-  rotate: -2.5deg;
 }
 .today-mini-board {
   position: relative;
@@ -312,11 +305,6 @@
 .today-three .ui-row {
   padding: 18px 0;
 }
-.today-three .ui-check {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-}
 /* a puzzle left open once today's is done: its own item under the list (fix T8) */
 .today-resume {
   margin-top: 12px;
@@ -337,27 +325,6 @@
 /* ---- tablets and laptops: Next up on the left, the list and the level card beside it (D24) ---- */
 .today-aside {
   display: none;
-}
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  .today-wide {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
-    gap: 48px;
-    align-items: start;
-  }
-  .today-aside {
-    display: block;
-    margin-top: 28px;
-  }
-  .today-side > .today-three {
-    margin-top: 0;
-  }
-}
-@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
-  .today-wide {
-    grid-template-columns: minmax(0, 1fr) 256px;
-    gap: 28px;
-  }
 }
 .today-side-card {
   padding: 20px;
@@ -479,21 +446,6 @@
 /* ---- Dark: each big card is a raised surface with one sticker strip on top (the owner's pick from the Q6 mock,
    review4/mocks#dark, values as mocked). Next up's strip is its level's color; the list's is mint. Light keeps its
    open page. The card reaches 12px into the gutter, so the text stays where it was. ---- */
-.today-tone-mint {
-  --today-strip: var(--seen);
-}
-.today-tone-blue {
-  --today-strip: var(--blue-sticker);
-}
-.today-tone-pink {
-  --today-strip: var(--pink);
-}
-.today-tone-coral {
-  --today-strip: var(--coral);
-}
-.today-tone-sun {
-  --today-strip: var(--open);
-}
 [data-theme='dark'] .today-next,
 [data-theme='dark'] .today-three {
   position: relative;
@@ -515,8 +467,6 @@
   margin-top: 0;
 }
 /* the mini board sits on the card now: its lip stays darker than the card */
-[data-theme='dark'] .today-mini-board {
-}
 /* short phones: tighter cards, so Keep going and the first task stay where they were */
 @media (max-height: 700px) {
   [data-theme='dark'] .today-next {
@@ -543,9 +493,3 @@
   }
 }
 /* two columns (D24): the cards keep to their own column, in line with the level card, or the two nearly touch */
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  [data-theme='dark'] .today-next,
-  [data-theme='dark'] .today-three {
-    margin-inline: 0;
-  }
-}

@@ -1,7 +1,7 @@
-// Solved (the Alive direction, screen change 2): the X and "Easy puzzle", the tilted sun "Solved!" banner with Pip
-// cheering, the solved board in a mint frame, the time big with one line beside it (a new best and the time it beat,
+// Solved (the Alive direction, screen change 2): the X and "Easy puzzle", "Solved!",
+// the solved board, the time big with one line beside it (a new best and the time it beat,
 // none after a hint, else how many and the best so far), what you needed a hint for (a Spot round on it), then New
-// puzzle and Done. No confetti: the banner and the frame carry it. The X shows the board, with See results to come back.
+// puzzle and Done. The X shows the board, with See results to come back.
 // A new best has a screen of its own (BestSolved).
 import { useEffect } from 'react';
 import { T, playStuckOn, wholeSecs, type PlayGame } from '../../engine';
@@ -11,9 +11,7 @@ import { Board } from '../../ui/board/Board';
 import { Button, LinkButton } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
-import { Pip } from '../../ui/pip/Pip';
-import { SolvedMark } from '../../ui/SolvedMark';
-import { SkillIcon } from '../learn/SkillIcon';
+import { SkillPic } from '../../ui/SkillPic';
 import { todayHref } from '../links';
 import { BestSolved } from './BestSolved';
 import { clock, clockWords, levelName, ordinal, stuckLink } from './model';
@@ -75,9 +73,8 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
       </header>
       <div className="play-solved-top">
         <h1 id="screen-title" className="play-solved-title" tabIndex={-1}>
-          <SolvedMark />
+          Solved!
         </h1>
-        <Pip pose="cheering" size={84} />
       </div>
       <Board
         readOnly
@@ -105,7 +102,7 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
           </h2>
           <a className="play-solved-practice" href={link.href}>
             <span className="play-solved-stuck-ic" aria-hidden="true">
-              <SkillIcon t={stuck ?? 0} />
+              <SkillPic t={stuck ?? 0} />
             </span>
             <span className="play-solved-stuck-t">
               <b>{skill.name}</b>
@@ -116,7 +113,7 @@ export function PlaySolved({ game, onClose, onNew }: { game: PlayGame; onClose: 
       ) : null}
       <div className="play-solved-acts">
         <Button onClick={onNew}>New {name} puzzle</Button>
-        <LinkButton variant="white" block={false} href={todayHref()}>
+        <LinkButton variant="quiet" block={false} href={todayHref()}>
           Done
         </LinkButton>
       </div>
@@ -132,7 +129,7 @@ export function PlaySolvedLine({ game, onShow, onNew }: { game: PlayGame; onShow
         <b>Solved!</b> {clock(game.elapsed)}
       </p>
       <div className="play-solved-strip-acts">
-        <Button variant="white" size="sm" block={false} onClick={onShow}>
+        <Button variant="quiet" size="sm" block={false} onClick={onShow}>
           See results
         </Button>
         <Button size="sm" block={false} onClick={onNew}>

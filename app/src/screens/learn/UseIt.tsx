@@ -302,7 +302,7 @@ function NextActions(props: PuzzleProps & { restart?: () => void }) {
     <>
       <div className="q-done-act">
         {actions.map((a, k) => (
-          <Button key={a.label} variant={k === 0 ? 'sun' : 'white'} onClick={a.onClick}>
+          <Button key={a.label} variant={k === 0 ? 'main' : 'line'} onClick={a.onClick}>
             {a.label}
           </Button>
         ))}
@@ -528,14 +528,6 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     : over
       ? `Won’t count: more than ${String(APPLY_MAX_MISTAKES)} mistakes. You can still finish it.`
       : tidy || introLine(t);
-  // watching the selected square; pointing at what a hint marks
-  const pose = s.msg
-    ? s.msg.tone === 'try'
-      ? 'thinking'
-      : /^Done/.test(s.msg.text)
-        ? 'cheering'
-        : 'pointing'
-    : 'idle';
   const v = boardViewOf(s);
   const rejected = !!v.clash?.length;
   return (
@@ -561,13 +553,6 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       <div className="use-side">
         <CoachCard
           {...(short ? { clamp: 3 } : {})}
-          pose={pose}
-          target={
-            pose === 'pointing' && pointing
-              ? '.use-wide .board-cell:is(.m-answer, .m-key, .m-area)'
-              : '.use-wide .board-cell.is-sel'
-          }
-          cue={`${String(s.sel)}:${String(s.hint)}`}
           kicker={s.hint > 0 ? 'Hint' : 'Coach'}
           line={line}
           {...(cost ? { actionNote: cost } : {})}
@@ -667,7 +652,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
           },
           {
             label: 'Yes, start over',
-            variant: 'white',
+            variant: 'quiet',
             onClick: () => {
               setAskRestart(false);
               restart();
@@ -731,7 +716,7 @@ function NotesPuzzle(props: PuzzleProps & { session: UseItNotes; setSession: (s:
         onReveal={() => {
           put(revealUseItNotes(s), undefined, markPractice('lesson', false));
         }}
-        done={next.actions.map((a, k) => ({ ...a, variant: k === 0 ? ('ink' as const) : ('white' as const) }))}
+        done={next.actions.map((a, k) => ({ ...a, variant: k === 0 ? ('main' as const) : ('quiet' as const) }))}
         back={{ label: 'Previous question', disabled: true, onClick: () => undefined }}
       />
       {task.state === 'right' && next.spot ? <SpotLink t={t} /> : null}

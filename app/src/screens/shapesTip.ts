@@ -1,8 +1,7 @@
 // The first time a mistake is shown on a board, one line says the color-blind shapes setting exists (E7): it's off to
 // start with, and until then a mistake is mostly a color. Once ever, and never with the shapes already on.
-import { createElement, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { getSaveStore, markShapesTip } from '../save';
-import { IconGear } from '../ui/icons';
 import { useToast } from '../ui/useToast';
 
 /** After the mistake's own words: the board, the coach and a screen reader have said what's wrong first. */
@@ -27,8 +26,7 @@ export function useShapesTip(): () => void {
     timer.current = window.setTimeout(() => {
       if (!due()) return;
       store.update(markShapesTip);
-      // a gear, not the tick: this comes right after a mistake
-      toast(SHAPES_TIP, createElement(IconGear));
+      toast(SHAPES_TIP);
     }, SHAPES_TIP_MS);
   };
 }

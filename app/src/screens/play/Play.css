@@ -1,5 +1,4 @@
-/* Play (D-screens playsetup, playfull, paused, Solved; more.css .ps-*, .pz-*, d.css .ply-*, .sv-*). Every class
-   is prefixed play-. Sizes from the tokens' spacing scale. */
+/* Play, until its rounds (the puzzle, then its screens). Every class is prefixed play-. */
 
 /* ---------------------------------------------------------------- setup */
 .play-continue {
@@ -7,18 +6,14 @@
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-4);
-  border-radius: var(--r-btn);
   margin-bottom: var(--sp-2);
 }
 .play-continue-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-key);
-  background: var(--white-fixed);
-  color: var(--seen-ink);
+  width: 28px;
+  height: 28px;
 }
 .play-continue-icon svg,
 .play-continue-end svg {
@@ -89,7 +84,6 @@
 .play-setup-card.ui-card {
   padding: 0;
   background: none;
-  box-shadow: none;
   border: 0;
 }
 .play-levels.ui-tiles {
@@ -126,7 +120,7 @@
   box-shadow: inset 0 0 0 9px var(--ink);
 }
 .play-levels .ui-tile b {
-  font-size: var(--fs-18, 18px);
+  font-size: 18px;
 }
 .play-levels .ui-tile span {
   font-size: var(--fs-15);
@@ -164,7 +158,7 @@
   font: 700 var(--fs-17)/1.2 var(--text);
 }
 .play-bests b {
-  font: 800 var(--fs-18, 18px)/1 var(--num);
+  font: 800 18px/1 var(--num);
   font-variant-numeric: tabular-nums;
 }
 .play-bests .is-none b {
@@ -176,35 +170,6 @@
   text-align: center;
   font: var(--type-small);
   color: var(--ink-2);
-}
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  .play-setup {
-    max-width: 560px;
-  }
-  /* the best times, once there are any, sit beside the new puzzle (D24) */
-  .play-setup:has(.play-bests) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    column-gap: 48px;
-    align-items: start;
-    max-width: 960px;
-  }
-  .play-setup > * {
-    grid-column: 1;
-  }
-  .play-setup > .screen-header {
-    grid-column: 1 / -1;
-  }
-  .play-setup > .play-bests {
-    grid-column: 2;
-    grid-row: 2 / span 9;
-    margin-top: 0;
-  }
-}
-@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
-  .play-setup:has(.play-bests) {
-    column-gap: 28px;
-  }
 }
 
 /* ---------------------------------------------------------------- the puzzle: shared head */
@@ -218,9 +183,8 @@
 .play-level-chip {
   display: inline-flex;
   align-items: center;
-  height: 36px;
+  height: 32px;
   padding: 0 var(--sp-3);
-  border-radius: 999px;
   background: var(--seen);
   color: var(--seen-ink);
   font: 700 var(--fs-15)/1 var(--text);
@@ -233,7 +197,7 @@
   gap: 3px;
 }
 .play-timer {
-  font: 800 22px/1 var(--num);
+  font: 700 20px/1 var(--text);
   font-variant-numeric: tabular-nums;
 }
 .play-mistakes {
@@ -337,10 +301,6 @@ fieldset.play-pad {
 /* under 260px (200% zoom on a phone, B9): no Pip, and the coach's line takes the width with its button under it,
    not one word a line */
 @container play-side (max-width: 259px) {
-  .play-coach .pip,
-  .play-buddy .pip {
-    display: none;
-  }
   .play-coach {
     flex-wrap: wrap;
   }
@@ -370,9 +330,6 @@ fieldset.play-pad {
 .play-hint-btn svg {
   width: 22px;
   height: 22px;
-}
-.play-coach .pip {
-  flex: none;
 }
 .play-coach-text {
   flex: 1;
@@ -418,9 +375,7 @@ fieldset.play-pad {
   justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-btn);
   background: var(--wash);
-  box-shadow: inset 0 0 0 2px var(--line);
 }
 .play-solved-strip p {
   font: 600 var(--fs-17)/1.3 var(--text);
@@ -454,10 +409,6 @@ fieldset.play-pad {
   }
   .play-timer {
     font-size: 19px;
-  }
-  .play-coach .pip-svg {
-    width: 40px;
-    height: 40px;
   }
   .play-coach-line {
     font-size: var(--fs-14);
@@ -505,10 +456,6 @@ fieldset.play-pad {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  .play-coach .pip-svg {
-    width: 32px;
-    height: 32px;
   }
   .play-coach {
     gap: var(--sp-2);
@@ -625,70 +572,15 @@ fieldset.play-pad {
   margin-left: -130px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 8px;
-  border-radius: var(--r-btn);
-  background: var(--cell);
-  box-shadow: inset 0 0 0 3px var(--ink);
+  gap: var(--gap);
+  padding: var(--gap);
+  background: var(--rule);
 }
 .play-cover i {
-  --c: var(--pink);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--c) 30%, var(--cell));
-  animation: play-popin 420ms var(--glide) both;
-}
-.play-cover i.play-cover-sun {
-  --c: var(--open);
-}
-.play-cover i.play-cover-blue {
-  --c: var(--mine);
-}
-.play-cover i.play-cover-mint {
-  --c: var(--seen);
-}
-.play-cover i.play-cover-coral {
-  --c: var(--coral);
-}
-.play-cover i.play-cover-tang {
-  --c: var(--open);
+  background: var(--seen);
+  animation: enter-box var(--t-sheet) var(--spring) both;
 }
 /* ink night: D's soft sticker tints, every color kept (design review P6) */
-[data-theme='dark'] .play-cover i {
-  background: color-mix(in srgb, var(--c) 34%, var(--cell));
-}
-.play-nap {
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-  margin-left: -80px;
-}
-.play-nap .pip-svg {
-  animation: play-breathe 3.6s ease-in-out infinite;
-  transform-origin: 50% 90%;
-}
-.play-z {
-  position: absolute;
-  font: 700 17px/1.06 var(--num);
-  color: var(--ink-2);
-  animation: play-zfloat 3s ease-in-out infinite;
-  opacity: 0;
-}
-.play-z1 {
-  right: 26%;
-  top: 34%;
-}
-.play-z2 {
-  right: 21%;
-  top: 24%;
-  font-size: 28px;
-  animation-delay: 1s;
-}
-.play-z3 {
-  right: 15%;
-  top: 12%;
-  font-size: 36px;
-  animation-delay: 2s;
-}
 .play-paused-card {
   padding: var(--sp-5);
   margin-top: var(--sp-2);
@@ -718,10 +610,8 @@ fieldset.play-pad {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 10px var(--sp-3);
-  border-radius: var(--r-key);
-  background: var(--wash);
-  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 0;
+  background: none;
   margin-bottom: var(--sp-4);
   font: 600 var(--fs-15)/1.35 var(--text);
 }
@@ -747,13 +637,6 @@ fieldset.play-pad {
     margin-left: -95px;
     top: 4px;
     border-radius: var(--r-btn);
-  }
-  .play-nap {
-    margin-left: -60px;
-  }
-  .play-nap .pip-svg {
-    width: 112px;
-    height: 112px;
   }
   .play-paused-card {
     padding: var(--sp-4);
@@ -793,13 +676,6 @@ fieldset.play-pad {
     height: 200px;
     margin-left: -100px;
   }
-  .play-nap {
-    margin-left: -60px;
-  }
-  .play-nap .pip-svg {
-    width: 120px;
-    height: 120px;
-  }
   .play-paused-card {
     grid-area: card;
     margin-top: 0;
@@ -825,21 +701,17 @@ fieldset.play-pad {
   margin: var(--sp-2) 0 var(--sp-3);
 }
 .play-solved-title {
-  font: 700 44px/1.06 var(--num);
+  font: 700 36px/1.06 var(--num);
   letter-spacing: -0.045em;
 }
 .play-solved-title:focus {
   outline: none;
 }
-.play-solved-top .pip {
-  margin-right: 12px;
-}
 /* the solved board in a mint frame */
 .play-solved-board {
   width: 78%;
   margin: 0 auto;
-  border-radius: var(--r-key);
-  box-shadow: 0 0 0 6px var(--seen);
+  box-shadow: 0 0 0 var(--gap) var(--seen);
 }
 /* the time is the headline, one small line beside it */
 .play-solved-time {
@@ -850,7 +722,7 @@ fieldset.play-pad {
 }
 .play-solved-time b {
   flex: none;
-  font: 700 52px/1.06 var(--num);
+  font: 800 44px/1 var(--num);
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
 }
@@ -883,13 +755,9 @@ fieldset.play-pad {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: var(--r-key);
   background: var(--open);
   color: var(--open-ink);
-  rotate: -4deg;
-}
-.play-solved-stuck-ic .ic-fill {
-  opacity: 0;
+  --tile: var(--open);
 }
 .play-solved-stuck-ic svg {
   width: 26px;
@@ -932,10 +800,6 @@ fieldset.play-pad {
   }
   .play-solved-time b {
     font-size: 48px;
-  }
-  .play-solved-top .pip-svg {
-    width: 64px;
-    height: 64px;
   }
   .play-solved-practice {
     min-height: 60px;
@@ -1001,7 +865,7 @@ fieldset.play-pad {
 .play-newbest .play-best-done {
   margin-left: auto;
   font: 700 var(--fs-17)/1.2 var(--text);
-  color: var(--mine);
+  color: var(--ink);
 }
 .play-best-done:focus {
   outline: none;
@@ -1021,18 +885,16 @@ fieldset.play-pad {
 .play-best-hl {
   position: absolute;
   inset: 4px 0 2px;
-  border-radius: 14px;
   background: var(--open);
-  rotate: -1.5deg;
   transform-origin: left center;
 }
 .play-best-clock {
   position: relative;
   display: flex;
-  font: 700 calc(clamp(72px, 32vw, 132px) * 0.82)/1.06 var(--num);
+  font: 800 clamp(52px, 19vw, 92px) / 1 var(--num);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
-  color: var(--seen-ink);
+  color: var(--open-ink);
 }
 .play-best-col {
   display: block;
@@ -1057,22 +919,12 @@ fieldset.play-pad {
 .play-best-beat span {
   display: inline-block;
 }
-.play-best-pipline {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  margin-top: var(--sp-6);
-  padding-left: 10px;
-}
 .play-best-line {
   flex: 1;
   font: 400 var(--fs-17)/1.45 var(--text);
 }
 @media (max-height: 700px) {
   .play-best-time {
-    margin-top: var(--sp-4);
-  }
-  .play-best-pipline {
     margin-top: var(--sp-4);
   }
 }
@@ -1086,13 +938,8 @@ fieldset.play-pad {
   .play-best-clock {
     font-size: 72px;
   }
-  .play-best-beat,
-  .play-best-pipline {
+  .play-best-beat {
     margin-top: var(--sp-2);
-  }
-  .play-newbest .pip-svg {
-    width: 64px;
-    height: 64px;
   }
   .play-newbest .play-solved-acts {
     align-self: stretch;
@@ -1108,38 +955,7 @@ fieldset.play-pad {
     opacity: 0;
   }
 }
-@keyframes play-breathe {
-  50% {
-    transform: scale(1.03, 0.97);
-  }
-}
-@keyframes play-zfloat {
-  0% {
-    opacity: 0;
-    transform: translate(0, 8px);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(10px, -18px);
-  }
-}
-@keyframes play-fall {
-  to {
-    transform: translateY(110vh) rotate(540deg);
-  }
-}
 /* motion off: the z's show still (base.css stops every animation; these would stay invisible) */
-@media (prefers-reduced-motion: reduce) {
-  .play-z {
-    opacity: 1;
-  }
-}
-:root[data-motion='off'] .play-z {
-  opacity: 1;
-}
 
 /* tall phones: the keys grow to 72px (the Alive direction, screen change 1), taking room the board can't use */
 @media (min-height: 800px) and (max-width: 759px) {
@@ -1170,39 +986,10 @@ fieldset.play-pad {
 }
 
 /* a tall phone or a wide screen: a bigger coach Pip, so its wince and cheer show (D30) */
-@media (max-width: 759px) and (min-height: 781px), (min-width: 900px) {
-  .play-coach .pip-svg {
-    width: 68px;
-    height: 68px;
-  }
-}
 
-/* Dark: the coach is a raised card with one blue sticker strip on top (the owner's pick from the Q6 mock,
-   review4/mocks#dark, values as mocked). It takes exactly the old row's height, so the keys don't move. */
-[data-theme='dark'] .play-coach {
-  padding: 8px 10px 8px 8px;
-  margin-bottom: 4px;
-  border-bottom: 0;
-  border-top: 5px solid var(--mine);
-  border-radius: 16px;
-  background: var(--wash);
-}
 /* short phones: the card keeps the coach's old height exactly (its row and 4px gap) */
 @media (max-height: 700px) {
-  [data-theme='dark'] .play-coach {
-    padding: 0 8px 0 6px;
-    border-top-width: 4px;
-    margin-bottom: 0;
-  }
-  [data-theme='dark'] .play-coach .pip-svg {
-    width: 36px;
-    height: 36px;
-  }
 }
 /* a phone held sideways: the tools sit right under the coach, so the card keeps its old height and gap there too */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
-  [data-theme='dark'] .play-coach {
-    padding-block: 0 1px;
-    margin-bottom: 4px;
-  }
 }

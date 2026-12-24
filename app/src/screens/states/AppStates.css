@@ -119,7 +119,6 @@
 
 /* ---- read-only cover (its dialog is mounted on <body>, B1) ---- */
 body:has(.state-cover) > .ui-dialog-scrim {
-  background: rgba(14, 12, 29, 0.62);
   align-items: center;
 }
 

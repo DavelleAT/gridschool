@@ -63,14 +63,7 @@ export interface DialogProps {
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])';
 
-export function Dialog({
-  open,
-  title,
-  children,
-  actions,
-  onClose,
-  placement = 'modal',
-}: DialogProps) {
+export function Dialog({ open, title, children, actions, onClose, placement = 'modal' }: DialogProps) {
   const id = useId();
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);

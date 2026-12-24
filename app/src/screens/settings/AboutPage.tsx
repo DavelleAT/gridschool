@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { installEnv, needsIosInstallHelp } from '../../shell/install';
 import { Dialog } from '../../ui/Dialog';
 import { IconChevron, IconExternal } from '../../ui/icons';
-import { Pip } from '../../ui/pip/Pip';
-import { Wordmark } from '../WelcomeScreen';
+import { Brand } from '../../ui/ScreenHeader';
 import { SubHeader } from './SubHeader';
 
 /** About (D-screens about): the maker's note (the live app's words), version and fonts. Start over is in Settings,
@@ -15,11 +14,7 @@ export function AboutPage() {
     <div className="settings settings-page">
       <SubHeader title="About" />
       <div className="settings-brand">
-        <Wordmark />
-        {/* the note has its own Pip (D25) */}
-        <span className={why ? 'settings-pip-away' : undefined}>
-          <Pip pose="pointing" size={76} flip />
-        </span>
+        <Brand mark />
       </div>
       <div className="ui-olist settings-about" role="list">
         <div role="listitem" className="ui-row-item">
@@ -60,7 +55,7 @@ export function AboutPage() {
           <div className="ui-row">
             <span className="ui-row-text">
               <b>Fonts</b>
-              <span>Bricolage Grotesque, Gabarito and Atkinson Hyperlegible Next, under the SIL Open Font License</span>
+              <span>Unbounded and Figtree, under the SIL Open Font License</span>
             </span>
           </div>
         </div>
@@ -75,7 +70,7 @@ export function AboutPage() {
         actions={[
           {
             label: 'Close',
-            variant: 'white',
+            variant: 'quiet',
             onClick: () => {
               setWhy(false);
             },

@@ -16,12 +16,11 @@ import { useSave } from '../../save';
 import { LinkButton } from '../../ui/Button';
 import { IconClose } from '../../ui/icons';
 import { IconButton } from '../../ui/IconButton';
-import { pip } from '../../ui/pip/pipBus';
 import { useMotionOn } from '../../ui/motion';
 import { MasteredReplay } from './MasteredReplay';
 import type { StageProps } from './Lesson';
 import { idOf, lessonHref, lessonOf, nameOf, passRecord, spotOf } from './model';
-import { SkillIcon } from './SkillIcon';
+import { SkillPic } from '../../ui/SkillPic';
 import './mastered.css';
 
 export default function Mastered({ t }: StageProps) {
@@ -48,10 +47,6 @@ export default function Mastered({ t }: StageProps) {
       live = false;
     };
   }, [t]);
-  // the replay's own stamp sounds the Mastered chord (MasteredReplay); the cheer is Pip's and the haptic's
-  useEffect(() => {
-    if (cheer) pip.react('solved');
-  }, [cheer]);
 
   // the sticker flies from the board onto its place on the shelf (transform only), once the replay ends
   const onDone = useCallback(() => {
@@ -63,7 +58,7 @@ export default function Mastered({ t }: StageProps) {
     tile.animate(
       [
         {
-          transform: `translate(${String(from.left + from.width / 2 - to.left - to.width / 2)}px, ${String(from.top + from.height / 2 - to.top - to.height / 2)}px) scale(2.4) rotate(-12deg)`,
+          transform: `translate(${String(from.left + from.width / 2 - to.left - to.width / 2)}px, ${String(from.top + from.height / 2 - to.top - to.height / 2)}px) scale(2.4)`,
         },
         { transform: 'none' },
       ],
@@ -112,7 +107,7 @@ export default function Mastered({ t }: StageProps) {
           ) : (
             <LinkButton href={lessonHref(next)}>Next skill: {nameOf(next)}</LinkButton>
           )}
-          <LinkButton variant="ghost" href={hrefFor('today')}>
+          <LinkButton variant="quiet" href={hrefFor('today')}>
             Back to Today
           </LinkButton>
         </div>
@@ -121,7 +116,7 @@ export default function Mastered({ t }: StageProps) {
   );
 }
 
-/** The level this skill is in, its skills as named stickers on a shelf: mastered ones white, the next one sun,
+/** The level this skill is in, its skills as named stickers on a shelf: mastered ones green, the next one pink,
  *  the rest outlined. Corner and Center (a side branch, in no level) show none. */
 function LevelShelf({ t, next, fresh }: { t: Technique; next: Technique | null; fresh: boolean }) {
   // a string, so the selector's answer is stable between renders (a new array each time loops)
@@ -146,7 +141,7 @@ function LevelShelf({ t, next, fresh }: { t: Technique; next: Technique | null; 
         {skills.map((k) => (
           <li key={k} className={state(k) + (k === t ? (fresh ? ' is-this is-new' : ' is-this') : '')}>
             <span className="mst-tile">
-              <SkillIcon t={k} />
+              <SkillPic t={k} />
             </span>
             <span className="mst-name" aria-hidden="true">
               {nameOf(k)

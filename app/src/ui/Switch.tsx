@@ -107,7 +107,10 @@ export function Segmented<T extends string>(props: GroupProps<T>) {
       aria-label={props.label}
       className={'ui-seg' + (props.className ? ' ' + props.className : '')}
       style={
-        { '--n': props.choices.length, '--on': props.choices.findIndex((c) => c.value === props.value) } as CSSProperties
+        {
+          '--n': props.choices.length,
+          '--on': props.choices.findIndex((c) => c.value === props.value),
+        } as CSSProperties
       }
       onKeyDown={onKeyDown}
     >

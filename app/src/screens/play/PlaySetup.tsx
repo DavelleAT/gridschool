@@ -1,4 +1,4 @@
-// Play setup (D-screens playsetup): Continue on top as a sun sticker card per difficulty with a puzzle open, then a new puzzle's Level (four tiles)
+// Play setup (D-screens playsetup): Continue on top as a pink block with a puzzle open, then a new puzzle's Level (four tiles)
 // and How (with a coach or on my own), Start, and where the habits live (Settings). Starting a level that already
 // has a puzzle open asks first: one puzzle per difficulty is kept (the live app's rule).
 import { useEffect, useState } from 'react';
@@ -79,7 +79,7 @@ function ContinueCard({ L, compact, onOpen }: { L: LevelIndex; compact: boolean;
       </li>
     );
   return (
-    <StickerCard tone="sun" className="play-continue" onClick={onOpen}>
+    <StickerCard tone="open" className="play-continue" onClick={onOpen}>
       <span className="play-continue-icon" aria-hidden="true">
         <IconPlayTri />
       </span>

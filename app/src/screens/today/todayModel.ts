@@ -318,7 +318,7 @@ export function levelCardOf(s: SaveV1): {
 /** Today already counts toward the streak: something was done today (a lesson step too, not only the three). */
 export const dayCounts = (s: SaveV1, now = new Date()): boolean => s.today.streak.days.includes(localDay(now));
 
-/** Pip's line under Today's three (fix T9): says when the day already counts; "any one" only over a list of more. */
+/** The line under Today's list (fix T9): says when the day already counts; "any one" only over a list of more. */
 export function threeLine(x: { open: number; done: number; streak: number; counts: boolean }): string {
   const { open, done, streak, counts } = x;
   if (open > 0 && done === open)

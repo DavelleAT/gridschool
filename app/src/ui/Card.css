@@ -1,153 +1,91 @@
-/* ---- sticker cards (d.css .hero, .pd-card.ok) ---- */
+/* ---- a block of color ---- */
 .ui-sticker {
-  --stk-c: var(--seen);
-  --stk-cd: var(--mine);
   display: block;
   width: 100%;
-  text-align: left;
-  border-radius: var(--r-sheet);
   padding: 20px;
-  background: var(--stk-c);
+  text-align: left;
+  background: var(--seen);
   color: var(--seen-ink);
 }
-.ui-sticker-mint {
-  color: var(--seen-ink);
-}
-.ui-sticker-sun {
-  --stk-c: var(--open);
-  --stk-cd: var(--open);
-}
-.ui-sticker-tang {
-  --stk-c: var(--open);
-  --stk-cd: var(--open);
-}
-.ui-sticker-grape {
-  /* violet left the brand: the old grape sticker is the ink "you are here" one */
-  --stk-c: var(--ink);
-  --stk-cd: var(--acc-lip);
-  color: var(--paper);
+.ui-sticker-open {
+  background: var(--open);
+  color: var(--open-ink);
 }
 .ui-sticker-press {
-  transition:
-    transform var(--t-color) var(--glide),
-    box-shadow var(--t-color) var(--glide);
+  transition: transform var(--t-back) var(--spring);
 }
 .ui-sticker-press:active {
-  transform: translateY(3px);
-}
-.ui-sticker-press:focus-visible {
-  border-radius: var(--r-sheet);
+  transform: scale(0.965);
+  transition-duration: var(--t-press);
 }
 
-/* hero (Up next) */
+/* up next */
 .ui-hero-top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 .ui-hero-glyph {
-  width: 64px;
-  height: 64px;
+  --tile: var(--seen);
   flex: none;
-  border-radius: var(--r-key);
-  background: var(--open);
-  display: grid;
-  place-items: center;
-  rotate: -5deg;
 }
 .ui-hero-glyph svg {
-  width: 36px;
-  height: 36px;
-  color: var(--seen-ink);
-}
-.ui-hero-name {
-  display: block;
-  font: 700 23px/1.06 var(--num);
-  letter-spacing: -0.02em;
+  width: 64px;
+  height: 64px;
 }
 .ui-hero-text {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 2px;
   min-width: 0;
 }
 .ui-hero-kicker {
-  font: 700 var(--fs-14)/1.2 var(--text);
-  color: var(--seen-ink);
+  font: 700 var(--fs-16) / 1.2 var(--text);
+}
+.ui-hero-name {
+  font: 700 21px/1.1 var(--num);
+  letter-spacing: var(--ls-title);
 }
 .ui-hero-segs {
   display: flex;
-  gap: 6px;
-  margin: 18px 0 16px;
-}
-/* no segments (Keep sharp, Play): the button keeps the same distance from the name */
-.ui-hero-top + .ui-hero-btn {
-  margin-top: 18px;
+  gap: var(--gap);
+  margin-top: 16px;
 }
 .ui-hero-segs i {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(11, 46, 27, 0.18);
+  width: 12px;
+  height: 12px;
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 .ui-hero-segs i.is-on {
-  background: var(--seen-ink);
+  background: currentColor;
 }
-.ui-hero .ui-hero-btn {
-  --btn-c: var(--white-fixed);
-  --btn-cd: var(--mint-lip-fixed);
-  --btn-tc: var(--seen-ink);
-}
-/* ink night: a dark card with a mint edge, not a bright mint slab on navy (D17) */
-[data-theme='dark'] .ui-hero {
-  --pip-ink: var(--ink);
-  background: var(--wash);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--mine);
-}
-[data-theme='dark'] .ui-hero .ui-hero-kicker {
-  color: var(--mine);
-}
-[data-theme='dark'] .ui-hero .ui-hero-segs i {
-  background: var(--line);
-}
-[data-theme='dark'] .ui-hero .ui-hero-segs i.is-on {
-  background: var(--seen);
-}
-[data-theme='dark'] .ui-hero .ui-hero-btn {
-  --btn-c: var(--open);
-  --btn-cd: var(--open);
-  --btn-tc: var(--seen-ink);
+.ui-hero-btn {
+  margin-top: 16px;
 }
 
-/* ---- plain card (d.css .card) ---- */
+/* ---- a quiet block ---- */
 .ui-card {
   background: var(--wash);
-  border-radius: var(--r-btn);
-  box-shadow: var(--card-shadow);
 }
 
-/* ---- coach card (more.css .coach-card) ---- */
+/* ---- the coach: a line and its button ---- */
 .ui-coach {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 10px 10px 10px 8px;
-  border-radius: var(--r-btn);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
   background: var(--wash);
-  box-shadow: inset 0 0 0 2px var(--line);
 }
 .ui-coach-text {
   flex: 1;
   min-width: 0;
-  padding-bottom: 2px;
 }
 .ui-coach-kicker {
   font: var(--type-label);
   color: var(--ink-2);
 }
 .ui-coach-line {
-  font: 600 var(--fs-15)/1.35 var(--text);
+  font: 600 var(--fs-16) / 1.3 var(--text);
 }
 .ui-coach .ui-btn {
   flex: none;
@@ -165,7 +103,7 @@
   }
 }
 .ui-coach-note {
-  font: 700 var(--fs-12) / 1.15 var(--text);
+  font: 600 var(--fs-13) / 1.15 var(--text);
   white-space: nowrap;
 }
 .ui-coach-line.is-clamped {
@@ -175,15 +113,15 @@
   line-clamp: var(--clamp);
   overflow: hidden;
 }
-/* More: a 44px tap area round a small underlined word */
-/* over the end of the last line, so the card is the same height with or without it */
+/* More: a 44px tap area round a small underlined word, over the end of the last line, so the card is the same height
+   with or without it */
 .ui-coach-text:has(.ui-coach-more) {
   position: relative;
 }
 .ui-coach-more {
   position: absolute;
   right: 0;
-  bottom: 2px;
+  bottom: 0;
   display: inline-flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -192,102 +130,10 @@
   /* a whole word's fade before More, so a cut word never runs into it (re-check N11) */
   padding: 0 0 0 1.8em;
   background: linear-gradient(to right, transparent, var(--wash) 1.4em) no-repeat bottom / 100% 1.4em;
-  font: 700 var(--fs-13) / 1.4 var(--text);
+  font: 700 var(--fs-14) / 1.4 var(--text);
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-.ui-coach-more:focus-visible {
-  outline: 3px solid var(--open);
-  outline-offset: 2px;
-}
-
-/* ---- finished card (d.css .pd-card) ---- */
-.ui-finished {
-  position: relative;
-  padding: 18px 18px 20px;
-  border-radius: var(--r-sheet);
-}
-.ui-finished-ok {
-  background: var(--seen);
-  color: var(--seen-ink);
-}
-.ui-finished-st {
-  position: absolute;
-  top: -18px;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--r-key);
-  color: var(--seen-ink);
-  font: 700 17px/1.06 var(--num);
-  animation: ui-popin 460ms var(--spring) 200ms both;
-}
-.ui-finished-st-7 {
-  left: -8px;
-  rotate: -10deg;
-  background: var(--open);
-}
-.ui-finished-st-2 {
-  right: -6px;
-  top: -14px;
-  width: 32px;
-  height: 32px;
-  font-size: 18px;
-  rotate: 9deg;
-  background: var(--pink);
-  animation-delay: 320ms;
-}
-.ui-finished-again {
-  background: var(--wash);
-  box-shadow: inset 0 0 0 2px var(--line);
-}
-.ui-finished-top {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-}
-.ui-finished-title {
-  font: 700 23px/1.14 var(--num);
-  letter-spacing: -0.02em;
-}
-.ui-finished-line {
-  font: var(--type-small);
-  margin-top: 2px;
-}
-.ui-finished-again .ui-finished-line {
-  color: var(--ink-2);
-}
-
-/* ---- banner (more.css .banner) ---- */
-.ui-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--r-btn);
-  background: color-mix(in srgb, var(--open) 30%, var(--wash));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--open) 45%, transparent);
-  font: var(--type-small);
-  animation: ui-popin 420ms var(--glide) both;
-}
-.ui-banner svg {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  margin-top: 1px;
-}
-@keyframes ui-popin {
-  from {
-    transform: scale(0.2) rotate(-20deg);
-    opacity: 0;
-  }
-}
-/* on bright stickers Pip's arms and feet stay ink, like the text, in both themes */
-.ui-sticker:not(.ui-sticker-grape),
-.ui-finished-ok {
-  --pip-ink: var(--seen-ink);
 }
 .ui-coach-line:not(.is-clamped) + .ui-coach-more {
   position: static;
@@ -295,4 +141,37 @@
   margin-block: -10px -12px;
   padding: 0;
   background: none;
+}
+
+/* ---- a finished puzzle or practice ---- */
+.ui-finished {
+  padding: 20px;
+  background: var(--wash);
+}
+.ui-finished-ok {
+  background: var(--seen);
+  color: var(--seen-ink);
+}
+.ui-finished-title {
+  font: 700 21px/1.14 var(--num);
+  letter-spacing: var(--ls-title);
+}
+.ui-finished-line {
+  margin-top: 6px;
+  font: var(--type-body);
+}
+
+/* ---- a note on top of a screen ---- */
+.ui-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--open-soft);
+  font: 500 var(--fs-16) / 1.35 var(--text);
+}
+.ui-banner svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
 }

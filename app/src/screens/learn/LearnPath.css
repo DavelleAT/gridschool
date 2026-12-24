@@ -111,26 +111,6 @@
 .learn-lvl-wrap {
   margin-top: 8px;
 }
-.learn-tone-mint {
-  --lv: var(--seen);
-  --lv-d: var(--mine);
-}
-.learn-tone-blue {
-  --lv: var(--blue-sticker);
-  --lv-d: var(--mine);
-}
-.learn-tone-pink {
-  --lv: var(--pink);
-  --lv-d: var(--pink-d);
-}
-.learn-tone-coral {
-  --lv: var(--coral);
-  --lv-d: var(--coral-d);
-}
-.learn-tone-sun {
-  --lv: var(--open);
-  --lv-d: var(--open);
-}
 .learn-lvl-h {
   margin: 0;
   font: inherit;
@@ -326,16 +306,7 @@
 }
 
 /* a locked lesson's toast: Pip, small */
-.ui-toast-icon svg.learn-lock-pip {
-  width: 30px;
-  height: 30px;
-}
 /* on a filled tile only the icon's line shows */
-.learn-ic-done .ic-fill,
-.learn-ic-now .ic-fill,
-.learn-ic-book .ic-fill {
-  opacity: 0;
-}
 
 /* 200% zoom on a phone (about 200px wide, B9): a smaller badge and level name, and a long name breaks rather than
    running off the edge */
@@ -390,16 +361,3 @@
 }
 
 /* tablets and laptops: the levels in two columns (D24) */
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  .learn-levels {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 56px;
-    align-items: start;
-  }
-}
-@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
-  .learn-levels {
-    column-gap: 28px;
-  }
-}

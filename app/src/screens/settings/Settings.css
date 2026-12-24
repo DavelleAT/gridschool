@@ -1,50 +1,32 @@
 /* Settings and its pages (D-screens more.css .set-* .bk-* .rs-* .ab-*) */
 .settings {
   max-width: 560px;
-}
-.settings .screen-header-title {
-  font: 700 33px/1.06 var(--num);
-  letter-spacing: -0.035em;
+  margin: 0 auto;
 }
 .settings-hello {
   margin: -6px 0 0;
   font: 400 var(--fs-16)/1.4 var(--text);
   color: var(--ink-2);
 }
-/* the Alive direction: plain rows, no icon tiles; Theme opens the Look card, its switches under it in the same card */
-.settings .ui-row-icon {
-  display: none;
-}
-.settings-theme.settings-theme-top {
-  border-radius: var(--r-btn) var(--r-btn) 0 0;
-  box-shadow:
-    inset 2px 0 0 var(--line),
-    inset -2px 0 0 var(--line),
-    inset 0 2px 0 var(--line);
-}
-.settings-join .ui-olist {
-  border-radius: 0 0 var(--r-btn) var(--r-btn);
-}
 .settings-h {
-  font: 700 var(--fs-15)/1 var(--text);
+  font: var(--type-group);
   color: var(--ink-2);
-  margin: var(--sp-6) var(--sp-1) 10px;
+  margin: 26px 0 4px;
 }
 .settings-theme {
-  border-radius: var(--r-btn);
-  background: var(--wash);
-  box-shadow: inset 0 0 0 2px var(--line);
-  padding: 14px var(--sp-4);
+  background: none;
+  padding: 6px 0 14px;
+  border-bottom: 1px solid var(--line);
 }
 .settings-theme-label {
-  font: var(--type-h3);
+  font: var(--type-row);
   margin-bottom: 10px;
 }
 .settings-foot {
-  text-align: center;
-  margin-top: 18px;
-  font: 600 var(--fs-13)/1.35 var(--text);
+  text-align: left;
+  font: 500 var(--fs-16) / 1.4 var(--text);
   color: var(--ink-2);
+  margin: 20px 0 0;
 }
 
 /* ---- pages ---- */
@@ -59,9 +41,7 @@
   color: var(--ink-2);
 }
 .settings-box {
-  border-radius: var(--r-btn);
   background: var(--wash);
-  box-shadow: inset 0 0 0 2px var(--line);
   padding: var(--sp-4);
 }
 /* a short monospace box: nobody has to read it, Copy does the work (design review M13) */
@@ -71,7 +51,6 @@
   max-height: calc(var(--fs-13) * 1.5 * 3);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 8px;
   word-break: break-all;
   margin-top: 6px;
   user-select: all;
@@ -90,32 +69,13 @@
 .settings-actions.is-one {
   grid-template-columns: 1fr;
 }
-.settings-pip {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-.settings-pip p {
-  flex: 1;
-  font: 600 var(--fs-15)/1.4 var(--text);
-  color: var(--ink-2);
-  padding-bottom: 6px;
-}
-.settings-pip-restore {
-  margin-top: 8px;
-}
-
-/* a dialog brings its own Pip: the page's steps out while it's up, keeping its room (D25) */
-.settings-pip-away {
-  visibility: hidden;
-}
 
 .settings-input {
   display: block;
   width: 100%;
   margin-top: 6px;
   padding: 14px var(--sp-4);
-  border-radius: var(--r-btn);
+  border-radius: var(--r-box);
   border: 0;
   background: var(--wash);
   color: var(--ink);
@@ -147,8 +107,8 @@
   align-items: flex-start;
   min-height: 24px;
   margin-top: 10px;
-  font: 600 var(--fs-15)/1.4 var(--text);
-  color: var(--open);
+  font: 700 var(--fs-16) / 1.35 var(--text);
+  color: var(--ink);
 }
 .settings-msg svg {
   width: 22px;
@@ -195,10 +155,6 @@
   margin: 10px 0 8px;
 }
 /* 24px less stage, so Go to Today is on screen at 402x874 (design review P9) */
-.settings-done-art .pip-svg {
-  width: 126px;
-  height: 126px;
-}
 .settings-done-title {
   font: 700 38px/1.06 var(--num);
   letter-spacing: -0.03em;
@@ -219,7 +175,6 @@
   display: grid;
   gap: 4px;
   padding: 14px 6px 12px;
-  border-radius: var(--r-btn);
   color: var(--seen-ink);
   animation: settings-pop 420ms var(--glide) var(--d) both;
 }
@@ -229,14 +184,16 @@
 .settings-fig span {
   font: 700 var(--fs-15)/1.2 var(--text);
 }
-.settings-fig-mint {
+.settings-fig-seen {
   background: var(--seen);
 }
-.settings-fig-sun {
+.settings-fig-open {
   background: var(--open);
+  color: var(--open-ink);
 }
-.settings-fig-pink {
-  background: var(--pink);
+.settings-fig-beam {
+  background: var(--beam);
+  color: var(--ink);
 }
 @keyframes settings-pop {
   from {
@@ -275,15 +232,6 @@
   width: 18px;
   height: 18px;
 }
-
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  .settings-done {
-    min-height: 0;
-  }
-  .settings-done-go {
-    margin-top: var(--sp-2);
-  }
-}
 /* Restore's question can hold five counts (Codex R1 #11): if the sheet is ever taller than the screen, the page behind
    it scrolls, so Cancel can always be reached (the sheet still sits at the bottom when it fits) */
 .ui-dialog-scrim:has(.settings-swap) {
@@ -296,11 +244,6 @@
 .ui-dialog-scrim:has(.settings-swap) > .ui-dialog {
   flex: none;
   margin-top: auto;
-}
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  .ui-dialog-scrim:has(.settings-swap) > .ui-dialog {
-    margin-bottom: auto;
-  }
 }
 /* short and wide (a phone sideways): the counts share lines, wrapping where they must, and the three answers sit
    side by side, so the sheet fits with Cancel on screen */
@@ -326,25 +269,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   /* no room above the sheet for Pip here: rather none than a cut-off one */
-  .ui-dialog:has(.settings-swap) .ui-dialog-pip {
-    display: none;
-  }
 }
 
 /* tablets and laptops: two columns (D24): how it looks and plays on the left, your progress and help on the right */
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  .settings:has(.settings-cols) {
-    max-width: none;
-  }
-  .settings-cols {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 40px;
-    align-items: start;
-  }
-}
-@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
-  .settings-cols {
-    column-gap: 24px;
-  }
+
+.settings-note {
+  font: 500 var(--fs-16) / 1.4 var(--text);
+  color: var(--ink-2);
 }

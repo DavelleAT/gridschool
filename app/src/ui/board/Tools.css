@@ -1,7 +1,7 @@
-/* Tools (d.css .ui-tools / .tool, more.css .ui-tools.t5) */
+/* Tools, in the mock's style: outlined keys, an icon over its name; ink while it's on */
 .ui-tools {
   display: grid;
-  gap: 4px;
+  gap: 7px;
 }
 .ui-tools-btn {
   position: relative;
@@ -9,37 +9,35 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   min-height: var(--tap-min);
   padding: 8px 0 6px;
   border-radius: var(--r-key);
-  font: 700 var(--fs-13)/1 var(--text);
-  color: var(--ink-2);
+  font: var(--type-tool);
+  color: var(--ink);
   transition:
-    background-color var(--t-fade),
-    color var(--t-fade);
+    transform var(--t-back) var(--spring),
+    background-color var(--t-color);
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .ui-tools-btn svg {
-  width: 24px;
-  height: 24px;
-  color: var(--ink);
+  width: 23px;
+  height: 23px;
+}
+.ui-tools-btn:active {
+  transform: scale(0.9);
+  background: var(--beam);
+  transition-duration: var(--t-press);
 }
 .ui-tools-btn[aria-pressed='true'] {
   background: var(--ink);
   color: var(--paper);
+  box-shadow: none;
 }
-.ui-tools-btn[aria-pressed='true'] svg {
-  color: var(--paper);
-}
-/* nothing to undo yet: the outline alone, in muted ink, so it reads as off and not as missing (D28) */
 .ui-tools-btn:disabled {
   pointer-events: none;
-}
-.ui-tools-btn:disabled svg {
   color: var(--ink-2);
-}
-.ui-tools-btn:disabled .ic-fill {
-  opacity: 0;
+  opacity: 0.5;
 }
 .ui-tools-tag {
   position: absolute;

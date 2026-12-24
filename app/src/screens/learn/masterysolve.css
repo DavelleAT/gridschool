@@ -10,24 +10,11 @@
   gap: 12px;
 }
 .mastery-title {
-  font: 700 38px/1.06 var(--num);
+  font: 700 32px/1.06 var(--num);
   letter-spacing: -0.045em;
 }
-.mastery-title .solved-mark {
-  padding: 8px 18px 12px;
-}
-.mastery-top .pip {
-  margin-right: 6px;
-}
 /* a reload shows the end state, still */
-.mastery-solve:not(.is-new) :is(.solved-mark, .pip-svg, .pip-svg *) {
-  animation: none;
-}
 /* Pip's hops start as Pip arrives */
-.mastery-solve.is-new .pip-pose-cheering,
-.mastery-solve.is-new .pip-pose-cheering [data-part='cap'] {
-  animation-delay: 950ms;
-}
 /* the sticker: the Mastered screen's mint, with the skill's own tile on it */
 .mastery-sticker {
   display: flex;
@@ -37,10 +24,9 @@
   max-width: 100%;
   margin: 16px 0 0;
   padding: 10px 16px 10px 10px;
-  border-radius: 16px;
   background: var(--seen);
   color: var(--seen-ink);
-  rotate: 1.5deg;
+  --tile: var(--seen);
 }
 .mastery-tile {
   flex: none;
@@ -48,9 +34,6 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 12px;
-  background: var(--white-fixed);
-  color: var(--seen-ink);
 }
 .mastery-tile svg {
   width: 32px;
@@ -87,8 +70,7 @@
 }
 /* the board: the finished mint frame; the wave goes out from the last square, 35ms a step */
 .use-finish:has(.mastery-solve) .board {
-  border-radius: 14px;
-  box-shadow: 0 0 0 5px var(--seen);
+  box-shadow: 0 0 0 var(--gap) var(--seen);
   transform-origin: 0 0;
 }
 .use-finish:has(.mastery-solve) .board-wave .board-cell {
@@ -109,13 +91,6 @@
   }
   .mastery-title {
     font-size: 34px;
-  }
-  .mastery-title .solved-mark {
-    padding: 6px 14px 9px;
-  }
-  .mastery-top .pip-svg {
-    width: 60px;
-    height: 60px;
   }
   .mastery-sticker {
     gap: 10px;

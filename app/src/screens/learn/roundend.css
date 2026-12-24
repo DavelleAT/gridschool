@@ -36,16 +36,12 @@
   flex: 1;
   min-width: 0;
 }
-.re-pip {
-  flex: none;
-  animation: re-drop 560ms var(--spring) 80ms both;
-}
 
 /* the headline, as on Solved and Mastered */
 .re-hx {
   margin: 0;
   /* 40px so 'Round passed!' stays one line beside Pip on a phone */
-  font: 700 33px/1.06 var(--num);
+  font: 700 30px/1.06 var(--num);
   letter-spacing: -0.045em;
   animation: re-up 380ms var(--glide) 120ms both;
 }
@@ -56,7 +52,7 @@
   position: relative;
   z-index: 0;
   white-space: nowrap;
-  color: var(--seen-ink);
+  color: var(--open-ink);
 }
 .re-mk::before {
   content: '';
@@ -67,8 +63,6 @@
   top: 0.16em;
   bottom: 0.02em;
   background: var(--open);
-  border-radius: 0.12em 0.3em 0.16em 0.34em;
-  transform: rotate(-1.4deg);
   animation: re-mark 460ms var(--spring) both;
 }
 .re-tally {
@@ -88,7 +82,7 @@
   display: grid;
   grid-template-columns: repeat(var(--n, 6), minmax(0, 76px));
   justify-content: start;
-  gap: 10px;
+  gap: var(--gap);
   margin-top: 20px;
 }
 .re-tile {
@@ -96,25 +90,14 @@
   aspect-ratio: 1;
   min-height: 44px;
   border: 0;
-  border-radius: 12px;
   display: grid;
   place-items: center;
-  background: var(--c);
-  box-shadow: 0 4px 0 var(--cd);
-  color: var(--seen-ink);
-  font: 900 max(22px, calc(var(--tw) * 0.5))/1 var(--num);
+  background: var(--tile);
+  color: var(--tile-ink);
+  font: 700 max(20px, calc(var(--tw) * 0.42)) / 1 var(--num);
   cursor: pointer;
-  rotate: -3deg;
-  animation: re-popin 420ms var(--spring) var(--d) both;
-  transition:
-    transform var(--t-color) var(--glide),
-    box-shadow var(--t-color) var(--glide);
-}
-.re-tile:nth-child(even) {
-  rotate: 2deg;
-}
-.re-tile:nth-child(3n) {
-  rotate: -1deg;
+  animation: enter-row var(--t-enter) var(--d) var(--spring) backwards;
+  transition: transform var(--t-back) var(--spring);
 }
 /* the key: only the colors the round shows */
 .re-key {
@@ -135,11 +118,10 @@
   flex: none;
   width: 18px;
   height: 18px;
-  border-radius: 5px;
   display: grid;
   place-items: center;
-  background: var(--c);
-  color: var(--seen-ink);
+  background: var(--tile);
+  color: var(--tile-ink);
 }
 .re-key-shape svg {
   width: 13px;
@@ -160,8 +142,7 @@
   height: 100%;
 }
 .re-tile:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--cd);
+  transform: scale(0.94);
 }
 .re-tile:focus-visible {
   outline: 3px solid var(--open);
@@ -182,7 +163,6 @@
 .re-card {
   margin-top: 18px;
   padding: 14px 16px;
-  border-radius: var(--r-btn);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -196,9 +176,9 @@
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: var(--r-key);
   display: grid;
   place-items: center;
+  --tile: var(--seen);
 }
 .re-ic svg {
   width: 22px;
@@ -209,9 +189,6 @@
   flex-wrap: wrap;
   justify-content: center;
   background: var(--wash);
-  box-shadow:
-    var(--shadow),
-    inset 0 0 0 1px var(--line);
 }
 .re-card-mastered p {
   flex: 1;
@@ -229,9 +206,6 @@
 .re-card-steps {
   display: block;
   background: var(--wash);
-  box-shadow:
-    var(--shadow),
-    inset 0 0 0 1px var(--line);
 }
 .re-card .re-card-h {
   margin-bottom: 8px;
@@ -248,7 +222,6 @@
   flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
   box-shadow: inset 0 0 0 2px var(--line);
@@ -269,7 +242,6 @@
 .re-done {
   margin-left: auto;
   padding: 4px 10px;
-  border-radius: 999px;
   background: var(--beam);
   color: var(--mine);
   font: 700 var(--fs-13) / 1 var(--text);
@@ -277,7 +249,6 @@
 .re-card-tip {
   background: var(--open-soft);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--open) 40%, transparent);
 }
 .re-card-tip .re-ic {
   background: var(--open);
@@ -308,10 +279,6 @@
 
 /* short phones (375x667): a smaller Pip and headline, so the buttons stay on screen */
 @media (max-height: 720px) {
-  .re-pip .pip-svg {
-    width: 56px;
-    height: 56px;
-  }
   .re-hx {
     margin-top: 2px;
     font-size: 36px;
@@ -368,22 +335,10 @@
     grid-template-columns: repeat(var(--n, 6), minmax(0, 64px));
   }
 }
-
-@keyframes re-drop {
-  from {
-    transform: translateY(-30px) scale(0.9);
-    opacity: 0;
-  }
-}
 @keyframes re-popin {
   from {
     transform: scale(0.2) rotate(-20deg);
     opacity: 0;
-  }
-}
-@keyframes re-float {
-  50% {
-    translate: 0 -6px;
   }
 }
 @keyframes re-up {
@@ -394,7 +349,6 @@
 }
 @keyframes re-mark {
   from {
-    transform: rotate(-6deg) scale(0.4);
     opacity: 0;
   }
 }

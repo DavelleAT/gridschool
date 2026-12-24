@@ -125,10 +125,10 @@ function WarmStep({ t, readOnly, step, total }: StageProps & { step: number; tot
       }}
       done={[
         last
-          ? { label: 'Start the round', variant: 'ink', onClick: () => update(finishWarm(t)) }
+          ? { label: 'Start the round', variant: 'main', onClick: () => update(finishWarm(t)) }
           : {
               label: 'Next',
-              variant: 'ink',
+              variant: 'main',
               onClick: () => {
                 goStep(step + 1);
               },
@@ -211,7 +211,7 @@ function Round({ t, go, readOnly }: StageProps) {
     // the round end shows Today's Up next card for Use it (a clean round with Use it puzzles left)
     const end = roundEnd(round, L);
     const upNext = end.state === 'clean' && end.applyLeft > 0;
-    const another = (variant: 'sun' | 'white') => (
+    const another = (variant: 'main' | 'quiet') => (
       <Button variant={variant} onClick={again}>
         Another round
       </Button>
@@ -229,11 +229,11 @@ function Round({ t, go, readOnly }: StageProps) {
         actions={
           // a round that didn't count (on a skill not yet passed) has one way on: another round (round-end design)
           !round.clean && !L.passed && !L.mastered ? (
-            another('sun')
+            another('main')
           ) : hasApply(t) && !applyMet(t, L) ? (
             // a clean round shows the Up next card instead, its button the way to Use it (RoundEnd's onUseIt)
             upNext ? (
-              another('white')
+              another('quiet')
             ) : (
               <>
                 <Button
@@ -243,7 +243,7 @@ function Round({ t, go, readOnly }: StageProps) {
                 >
                   Next: Use it
                 </Button>
-                {another('white')}
+                {another('quiet')}
               </>
             )
           ) : L.mastered ? (
@@ -259,10 +259,10 @@ function Round({ t, go, readOnly }: StageProps) {
               ) : (
                 <LinkButton href={lessonHref(nextT)}>Next skill</LinkButton>
               )}
-              {another('white')}
+              {another('quiet')}
             </>
           ) : (
-            another('sun')
+            another('main')
           )
         }
       />
@@ -322,7 +322,7 @@ function Round({ t, go, readOnly }: StageProps) {
               {
                 label:
                   round.view !== null && round.view < round.hist.length - 1 ? 'Next' : round.task ? 'Next' : 'Results',
-                variant: 'ink',
+                variant: 'main',
                 onClick: () => {
                   put({ ...ps, round: viewPracticeHistory(round, 'forward') });
                 },
@@ -334,7 +334,7 @@ function Round({ t, go, readOnly }: StageProps) {
                     {
                       // C34: says what it does (a new question of the same kind)
                       label: 'One more like this',
-                      variant: 'white' as const,
+                      variant: 'quiet' as const,
                       onClick: () => {
                         next(true);
                       },
@@ -343,7 +343,7 @@ function Round({ t, go, readOnly }: StageProps) {
                 : []),
               {
                 label: lastQ ? 'See results' : 'Next',
-                variant: 'ink',
+                variant: 'main',
                 onClick: () => {
                   next(false);
                 },

@@ -35,7 +35,7 @@ import { AnswerPanel, HintRow, type PanelAction } from '../../ui/AnswerPanel';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { HapticTick } from '../../ui/HapticTick';
-import { IconBack, IconCheck, IconChevron, IconClose } from '../../ui/icons';
+import { IconBack, IconChevron, IconClose } from '../../ui/icons';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { LessonBoard } from './lessonBoard';
 
@@ -115,18 +115,18 @@ export function QuestionView(props: QuestionViewProps) {
     const actions: PanelAction[] = missed
       ? [
           ...(props.onSkip
-            ? [{ label: 'Skip', variant: 'white' as const, onClick: props.onSkip }]
+            ? [{ label: 'Skip', variant: 'quiet' as const, onClick: props.onSkip }]
             : [
                 {
                   label: hintNext,
-                  variant: 'white' as const,
+                  variant: 'quiet' as const,
                   onClick: task.hint < rungs.length ? props.onHint : props.onReveal,
                   shortcut: 'hint' as const,
                 },
               ]),
           {
             label: 'Try again',
-            variant: 'ink',
+            variant: 'main',
             shortcut: 'dismiss',
             onClick: () => {
               onChange({ ...task, fb: null });
@@ -141,7 +141,6 @@ export function QuestionView(props: QuestionViewProps) {
         key={`${task.x.id}${task.state}${String(task.tries)}`}
         tone={task.state === 'shown' ? 'shown' : fb.ok ? 'right' : 'wrong'}
         title={panelTitle(task)}
-        {...(task.state === 'shown' ? { pose: 'pointing' as const } : {})}
         actions={actions}
       >
         {text ? <p>{text}</p> : null}
@@ -250,7 +249,7 @@ export function QuestionView(props: QuestionViewProps) {
             <IconBack />
           </IconButton>
           {open && props.onSkip ? (
-            <Button variant="white" block={false} className="q-bar-skip" onClick={props.onSkip}>
+            <Button variant="quiet" block={false} className="q-bar-skip" onClick={props.onSkip}>
               Skip
             </Button>
           ) : null}
@@ -258,7 +257,7 @@ export function QuestionView(props: QuestionViewProps) {
             yesNo ? (
               <>
                 <Button
-                  variant="white"
+                  variant="quiet"
                   haptic
                   onClick={() => {
                     props.onCheck(chooseYesNo(task, false));
@@ -268,7 +267,7 @@ export function QuestionView(props: QuestionViewProps) {
                 </Button>
                 {/* two equal buttons, so neither one's look hints the answer (D6) */}
                 <Button
-                  variant="white"
+                  variant="quiet"
                   haptic
                   onClick={() => {
                     props.onCheck(chooseYesNo(task, true));
@@ -420,7 +419,7 @@ function QuestionInput({
   return null;
 }
 
-/** The choices stay on screen once answered, with the right one ticked and a wrong pick crossed. */
+/** The choices stay on screen once answered, with the right one filled in and a wrong pick crossed. */
 function ChoicesAfter({ task }: { task: Question }) {
   return task.kind === 'explain' || task.kind === 'order' ? <Choices task={task} onChange={null} /> : null;
 }
@@ -430,9 +429,9 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
   const missed = task.fb?.ok === false;
   // the "Not quite" sheet is up, saying why the pick is wrong
   const sheet = missed && task.state === 'open';
-  const mark = (right: boolean, wrong: boolean) => (
+  const mark = (wrong: boolean) => (
     <span className="q-choice-mark" aria-hidden="true">
-      {right ? <IconCheck /> : wrong ? <IconClose /> : null}
+      {wrong ? <IconClose /> : null}
     </span>
   );
   const said = (right: boolean, wrong: boolean) =>
@@ -454,7 +453,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
               className={'q-choice' + (on ? ' is-on' : '') + (right ? ' is-right' : wrong ? ' is-wrong' : '')}
               onClick={() => onChange?.(chooseOption(task, k))}
             >
-              {mark(right, wrong)}
+              {mark(wrong)}
               <span>
                 {o.text}
                 {said(right, wrong)}
@@ -495,7 +494,7 @@ function Choices({ task, onChange }: { task: Question; onChange: ((t: Question) 
                 className={'q-choice' + (on ? ' is-on' : '') + (right ? ' is-right' : wrong ? ' is-wrong' : '')}
                 onClick={() => onChange?.(chooseTechnique(task, k))}
               >
-                {mark(right, wrong)}
+                {mark(wrong)}
                 <span>
                   {skillName(k, 'family')}
                   {said(right, wrong)}

@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { RESTORE_MESSAGES, useSaveActions, type ProgressSummary, type RestoreCheck } from '../../save';
+import { useSaveActions, type ProgressSummary, type RestoreCheck } from '../../save';
 import { Button, LinkButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import { IconBack } from '../../ui/icons';
-import { Pip } from '../../ui/pip/Pip';
-import type { PipPose } from '../../ui/pip/pipRig';
 import { feedback } from '../../ui/feedback';
-import { Confetti } from '../Confetti';
 import { settingsHref, todayHref } from '../links';
 import { IconAlert, IconPaste } from '../screenIcons';
 import { restoreOpens } from './restoreCheck';
@@ -17,13 +14,6 @@ import { SubHeader } from './SubHeader';
 type Preview = Extract<RestoreCheck, { ok: true }>;
 interface Done {
   got: ProgressSummary;
-}
-
-/** Pip's pose follows the error, but the error itself is said once, under the field (D12). */
-function pipPose(message: string): PipPose {
-  if (message === RESTORE_MESSAGES.bad) return 'oops';
-  if (message === RESTORE_MESSAGES.newer) return 'thinking';
-  return 'pointing';
 }
 
 /** Restore (D-screens restore): paste a code, ask first when this phone has progress, then "Welcome back!". */
@@ -97,9 +87,9 @@ export function RestorePage() {
     // the numbers that came over; none at all is said in words instead (C20)
     const figs = (
       [
-        [done.got.learned, done.got.learned === 1 ? 'skill mastered' : 'skills mastered', 'mint', '300ms'],
-        [done.got.streak, 'day streak', 'sun', '380ms'],
-        [done.got.solved, done.got.solved === 1 ? 'puzzle solved' : 'puzzles solved', 'pink', '460ms'],
+        [done.got.learned, done.got.learned === 1 ? 'skill mastered' : 'skills mastered', 'seen', '300ms'],
+        [done.got.streak, 'day streak', 'open', '380ms'],
+        [done.got.solved, done.got.solved === 1 ? 'puzzle solved' : 'puzzles solved', 'beam', '460ms'],
       ] as [number, string, string, string][]
     ).filter(([n]) => n > 0);
     return (
@@ -108,9 +98,6 @@ export function RestorePage() {
           <IconButton label="Back to Settings" href={settingsHref()}>
             <IconBack />
           </IconButton>
-        </div>
-        <div className="settings-done-art">
-          <Pip pose="cheering" size={150} />
         </div>
         <h1 id="screen-title" tabIndex={-1} className="settings-done-title">
           Welcome back!
@@ -129,12 +116,10 @@ export function RestorePage() {
         <LinkButton href={todayHref()} className="settings-done-go">
           Go to Today
         </LinkButton>
-        <Confetti seed={3} />
       </div>
     );
   }
 
-  const pose = pipPose(error);
   return (
     <div className="settings settings-page">
       <SubHeader title="Restore" />
@@ -182,7 +167,7 @@ export function RestorePage() {
         </Button>
         {canPaste ? (
           <Button
-            variant="white"
+            variant="quiet"
             icon={<IconPaste />}
             disabled={busy}
             onClick={() => {
@@ -193,10 +178,7 @@ export function RestorePage() {
           </Button>
         ) : null}
       </div>
-      <div className={'settings-pip settings-pip-restore' + (ask ? ' settings-pip-away' : '')}>
-        <Pip pose={pose} size={64} />
-        <p>Paste the whole code, from GS to the end.</p>
-      </div>
+      <p className="settings-note">Paste the whole code, from GS to the end.</p>
       <Dialog
         open={ask !== null}
         title="Replace your progress?"
@@ -214,7 +196,6 @@ export function RestorePage() {
           {
             label: 'Yes, replace',
             destructive: true,
-            variant: 'white',
             onClick: () => {
               const p = ask;
               setAsk(null);
@@ -224,7 +205,6 @@ export function RestorePage() {
           // a plain way out, back to the code field with this phone's progress kept (review2 #5)
           {
             label: 'Cancel',
-            variant: 'white',
             onClick: () => {
               setAsk(null);
             },

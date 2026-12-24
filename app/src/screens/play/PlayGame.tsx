@@ -29,8 +29,6 @@ import { Board } from '../../ui/board/Board';
 import { remainingCounts } from '../../ui/board/boardLogic';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { ToolRow, type ToolItem } from '../../ui/board/Tools';
-import { LivePip } from '../../ui/pip/LivePip';
-import { Pip } from '../../ui/pip/Pip';
 import { Roll } from '../../ui/Roll';
 import { useShapesTip } from '../shapesTip';
 import { useToast } from '../../ui/useToast';
@@ -306,19 +304,6 @@ export function PlayGame() {
   const why = api.why;
   const said = api.note ? noteLine(api.note) : '';
   const message = why || said || g.message;
-  // pointing on every hint step, at what it marks; else watching the selected square
-  const pose = why || g.hint >= 1 ? 'pointing' : 'idle';
-  const marked = !why && g.hint >= 2;
-  const watch = (
-    <LivePip
-      pose={pose}
-      size={coached ? 52 : 44}
-      target={
-        pose === 'pointing' && marked ? '.play-board .board-cell:is(.m-answer, .m-key, .m-area)' : '.play-board .is-sel'
-      }
-      cue={`${String(g.selected)}:${String(g.hint)}`}
-    />
-  );
   // With Show mistakes off, offering "Why" only under right numbers would give the answer away (Codex C2)
   const whyAvailable =
     coached &&
@@ -398,7 +383,6 @@ export function PlayGame() {
           <>
             {coached ? (
               <section className="play-coach" aria-label="Coach">
-                {watch}
                 <div className="play-coach-text">
                   <p className={'play-coach-line' + (message ? '' : ' is-idle')}>{message || COACH_IDLE}</p>
                   {asking ? (
@@ -414,7 +398,7 @@ export function PlayGame() {
                 </div>
                 <Button
                   size="sm"
-                  variant="white"
+                  variant="quiet"
                   block={false}
                   className="play-hint-btn"
                   onClick={api.hint}
@@ -432,9 +416,8 @@ export function PlayGame() {
                 </Button>
               </section>
             ) : (
-              // on your own: Pip and one quiet line under the board (empty until there's something to say)
+              // on your own: one quiet line under the board (empty until there's something to say)
               <div className="play-buddy">
-                {watch}
                 <p className="play-buddy-line">{said}</p>
               </div>
             )}
@@ -508,15 +491,13 @@ function PlayLoading() {
       <h1 id="screen-title" className="sr-only" tabIndex={-1}>
         Play
       </h1>
-      <Pip pose="thinking" size={76} />
       <p>Getting your puzzle…</p>
     </div>
   );
 }
 
 /**
- * Where the coach says to look (Where? and Show me), outlined in blue so it stands apart from the box lines (C7):
- * violet belongs to lessons (the Alive direction, section 13). The first hint only lights the area.
+ * Where the coach says to look (Where? and Show me), outlined so it stands apart from the box lines (C7). The first hint only lights the area.
  */
 function LookOutline({ game }: { game: Game }) {
   const area = new Set(game.data.finished ? [] : (game.marks.outline ?? []).flatMap((u) => units[u] ?? []));

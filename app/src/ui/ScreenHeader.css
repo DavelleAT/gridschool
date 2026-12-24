@@ -1,10 +1,9 @@
+/* Headers (the mock's .title, .page-top, .top and .stage-top) */
 .screen-header {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  /* D's header: the button sits right at --safe-t, with no extra band above (design review P11) */
-  min-height: 44px;
-  margin-bottom: var(--sp-3);
+  gap: 4px;
+  min-height: 48px;
 }
 .screen-header-text {
   flex: 1;
@@ -19,21 +18,36 @@
   letter-spacing: var(--ls-title);
   overflow-wrap: anywhere;
 }
-.screen-header-title:focus {
-  outline: none;
+/* one of the three places: a big title, nothing before it */
+.screen-header-page {
+  margin-top: calc(var(--safe-t) + 22px - var(--top));
+  padding-bottom: 16px;
 }
+.screen-header-page .screen-header-title {
+  font: var(--type-page);
+}
+/* a page you go back from: the button's circle hangs into the margin, so its icon lines up near the edge */
+.screen-header-back {
+  margin: calc(var(--safe-t) + 8px - var(--top)) -12px 0;
+}
+.screen-header-page > .icon-btn:last-child {
+  margin-right: -12px;
+}
+/* a lesson, where the board is the page */
 .screen-header-small .screen-header-title {
-  font: var(--type-h3);
-  font-size: 19px;
-  letter-spacing: 0;
+  font: 700 17px/1.15 var(--num);
 }
-/* a header with a second row (a lesson's stage chips): the button keeps to the top line */
+@media (max-height: 640px) {
+  .screen-header-page {
+    margin-top: calc(var(--safe-t) + 12px - var(--top));
+    padding-bottom: 10px;
+  }
+}
+
+/* a lesson's header with its steps (until its round): it stays put when the page scrolls, on a solid band that clears
+   the status bar, so the steps never slide under it half cut (D5) */
 .screen-header:has(.lesson-stages) {
   align-items: flex-start;
-}
-/* a lesson's header stays put when the page scrolls, on a solid band that clears the status bar, so the step chips
-   never slide under it half cut (D5) */
-.screen-header:has(.lesson-stages) {
   position: sticky;
   top: 0;
   z-index: var(--z-nav);
@@ -43,9 +57,64 @@
   margin-bottom: 2px;
   background: var(--paper);
 }
-@media (max-width: 759px), (max-width: 899px) and (max-height: 500px) {
-  .screen-header:has(.lesson-stages) {
-    margin-inline: calc(-1 * var(--side));
-    padding-inline: var(--side);
+
+/* the ui-brand and one action, over the green field or Welcome */
+.ui-brand-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 8px 0 20px;
+}
+.ui-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: var(--type-brand);
+  letter-spacing: -0.05em;
+}
+.ui-brand svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+/* a button that is a word */
+.ui-word-btn {
+  min-height: 48px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font: var(--type-word);
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ui-word-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* a lesson, a puzzle: Close, the steps, one action */
+.ui-stage-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 54px;
+  padding: 0 6px;
+  flex: none;
+}
+.ui-stage-top-mid {
+  flex: 1;
+  min-width: 0;
+}
+/* no action on the right: the steps still sit in the middle */
+.ui-stage-top-mid:last-child {
+  margin-right: 52px;
+}
+@media (max-height: 640px) {
+  .ui-stage-top {
+    height: 44px;
   }
 }

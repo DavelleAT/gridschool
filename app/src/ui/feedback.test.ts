@@ -6,7 +6,6 @@ vi.mock('./sound', () => ({
   playSound: (n: string, step = 0) => played.push([n, step]),
 }));
 vi.mock('./haptics', () => ({ buzz: vi.fn() }));
-vi.mock('./pip/pipBus', () => ({ pip: { react: vi.fn() } }));
 
 import { feedback, resetRun } from './feedback';
 import { buzz } from './haptics';

@@ -1,12 +1,11 @@
-/* The board (D-screens d.css .bd / .c, more.css lesson marks, the live app's corner and center marks and
-   color-blind shapes). Sizes scale with the board's own width (container units), so one board works at 335px
-   on a 375 phone and 640px on a laptop: digits 7cqi (25px at 402, 30px max), notes 3.5cqi (12.5px at 402, D2). */
+/* The board. Its own round is still to come: this is the same board in the new colors, with square corners.
+   Sizes scale with the board's own width (container units), so one board works at 335px on a 375 phone and 640px on a
+   laptop: numbers 5.9cqi, notes 3.5cqi (12.5px at 402, D2). */
 .board {
   container-type: inline-size;
   display: grid;
   width: 100%;
   padding: 3px;
-  border-radius: var(--r-board-outer, 14px);
   background: var(--cell);
   box-shadow: inset 0 0 0 3px var(--ink);
   user-select: none;
@@ -48,28 +47,16 @@
   --cell-line: var(--ink);
   --cell-box: var(--ink);
 }
-.board-row:first-of-type .board-cell:first-child {
-  border-top-left-radius: 11px;
-}
-.board-row:first-of-type .board-cell:last-child {
-  border-top-right-radius: 11px;
-}
-.board-row:last-of-type .board-cell:first-child {
-  border-bottom-left-radius: 11px;
-}
-.board-row:last-of-type .board-cell:last-child {
-  border-bottom-right-radius: 11px;
-}
 .board-digit {
   position: relative;
   z-index: 1;
   display: block;
-  font: 700 clamp(14px, 7cqi, 30px)/1 var(--num);
+  font: 400 clamp(13px, 6.2cqi, 40px) / 1 var(--num);
   color: var(--ink);
 }
 .board-cell.is-user .board-digit {
   color: var(--mine);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* full notes: a 3x3 grid of small digits */
@@ -202,10 +189,10 @@
   background: var(--beam);
 }
 .board-cell.is-wrong {
-  background: var(--open-soft);
+  background: var(--bad);
 }
 .board-cell.is-wrong .board-digit {
-  color: var(--wrong-ink);
+  color: var(--bad-ink);
 }
 /* lesson marks */
 .board-cell.m-area {
@@ -231,12 +218,9 @@
 .board-cell.m-gap {
   background: var(--open-soft);
   box-shadow: inset 0 0 0 2.5px var(--open);
-  border-radius: 4px;
-  --cell-line: var(--ink);
-  --cell-box: var(--ink);
 }
 .board-cell.m-gap :is(.board-digit, .board-notes i, .board-marks) {
-  color: var(--seen-ink);
+  color: var(--ink);
 }
 /* ink night: a fill bright enough to spot would fail the notes' 4.5:1, so a hint target or Do it (sun-soft) gets a
    bright inner ring instead, and still reads as sun (re-check N8, N10) */
@@ -245,10 +229,10 @@
 }
 /* a wrong number in the marked square (the intro's "sees" step): Play's wrong square, red on pink (D1) */
 .board-cell.m-gap.is-wrong {
-  background: var(--open-soft);
+  background: var(--bad);
 }
 .board-cell.m-gap.is-wrong .board-digit {
-  color: var(--wrong-ink);
+  color: var(--bad-ink);
 }
 /* dark: a key square is that sun ring on the board, no fill: sun-soft on the night board read as a muddy mustard
    (D4, which the owner turned down on 3 Dec). .board lifts it over any area or shade fill. */
@@ -270,7 +254,7 @@
   box-shadow: inset 0 0 0 3px var(--open);
 }
 .board-cell.m-answer :is(.board-digit, .board-notes i, .board-marks) {
-  color: var(--seen-ink);
+  color: var(--ink);
 }
 /* a walkthrough's found answer, once its digit shows, is mint: green means right or done (design review M5) */
 .lesson-watch .board-cell.m-answer:has(> .board-digit) {
@@ -299,54 +283,53 @@
   background: var(--beam);
   box-shadow: inset 0 0 0 2px var(--mine);
 }
-/* selected wins every fill */
+/* selected wins every fill but wrong */
 .board-cell.is-sel {
   background: var(--open-soft);
   box-shadow: inset 0 0 0 2.5px var(--open);
-  border-radius: 4px;
 }
 .board-cell.is-sel .board-digit,
 .board-cell.is-sel .board-notes i,
 .board-cell.is-sel .board-marks {
-  color: var(--seen-ink);
+  color: var(--ink);
 }
-/* a wrong digit on the yellow selected square: 4.8:1 in both themes */
+/* a wrong number stays flipped to ink while it's the selected one; the pink ring says it's selected */
+.board-cell.is-sel.is-wrong {
+  background: var(--bad);
+}
 .board-cell.is-sel.is-wrong .board-digit {
-  color: var(--wrong-on-sun);
+  color: var(--bad-ink);
 }
 
 .board-cell:focus-visible {
   outline: 3px solid var(--open);
   outline-offset: 0;
-  border-radius: 6px;
   z-index: 2;
 }
 
-/* ---- color-blind shapes: a check on right squares, a warning triangle on wrong ones, top right, 40% of the
-   square, 14 to 18px (D29: at 34% the triangle read as a 6px speck), on a white ring; notes in a marked square
-   step down ---- */
+/* ---- color-blind shapes: a small filled square on right squares, a small x on wrong ones, top right, a quarter of
+   the square, 8px at least ---- */
 .board-shapes .board-cell:is(.m-right, .is-wrong)::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: var(--shape-ok) no-repeat top 1px right 1px / min(18px, max(14px, 40%)) auto;
+  background: var(--shape-ok) no-repeat top 3px right 3px / max(8px, 22%) max(8px, 22%);
 }
 .board-shapes .board-cell.is-wrong::after {
-  background-image: var(--shape-bad);
+  background: var(--shape-bad) no-repeat top 3px right 3px / max(8px, 26%) max(8px, 26%);
 }
 /* Use it can shrink to 21px squares. Keep the warning on the perimeter throughout the lesson. */
 .use-board-fit .board-shapes .board-cell.is-wrong::after {
   background: none;
-  border: 2px dashed var(--wrong-ink);
-}
-.use-board-fit .board-shapes .board-cell.is-sel.is-wrong::after {
-  border-color: var(--wrong-on-sun);
+  border: 2px dashed var(--bad-ink);
 }
 .board {
-  --shape-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Ccircle cx='7.5' cy='7.5' r='7.5' fill='%23fff'/%3E%3Ccircle cx='7.5' cy='7.5' r='6' fill='%23139250'/%3E%3Cpath d='M4.5 7.7l2 2 4-4.3' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  --shape-bad: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M7.5 1.2L14 13.4H1z' fill='%23c8261a' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M7.5 5.6v3.5' stroke='%23fff' stroke-width='1.7' stroke-linecap='round'/%3E%3Ccircle cx='7.5' cy='11.3' r='.95' fill='%23fff'/%3E%3C/svg%3E");
+  --shape-ok: linear-gradient(var(--seen-ink) 0 0);
+  --shape-bad:
+    linear-gradient(45deg, transparent 41%, var(--bad-ink) 41% 59%, transparent 59%),
+    linear-gradient(-45deg, transparent 41%, var(--bad-ink) 41% 59%, transparent 59%);
 }
 
 /* ---- the feedback ladder: the mint under a right number (and along a finished unit), and the clash line ---- */
@@ -395,45 +378,39 @@
 .board-cell.m-shade.m-key:not(.is-sel) {
   background: var(--open-soft);
 }
-/* the squares you picked (Find, Spot): the selection's sun, never the violet of "look here" */
+/* the squares you picked (Find, Spot): pink, as the selected one */
 .board-cell.m-picked {
   background: var(--open-soft);
   box-shadow: inset 0 0 0 3px var(--open);
-  border-radius: 6px;
-  --cell-line: var(--ink);
-  --cell-box: var(--ink);
 }
 .board-cell.m-picked :is(.board-digit, .board-notes i:not([class]), .board-marks) {
-  color: var(--seen-ink);
+  color: var(--ink);
 }
 /* the answer marks on a picked square read on its sun too */
 .board-cell.m-picked :is(.board-notes i, .board-marks b).n-bad {
-  color: var(--wrong-on-sun);
-  outline-color: var(--wrong-on-sun);
+  color: var(--ink);
+  outline-color: var(--open);
 }
 .board-cell.m-picked :is(.board-notes i, .board-marks b).n-missing {
-  color: var(--seen-ink);
-  outline-color: var(--seen-ink);
+  color: var(--ink);
+  outline-color: var(--ink);
 }
 .board-cell.m-bad {
   background: var(--open-soft);
   box-shadow: inset 0 0 0 3px var(--open);
-  border-radius: 6px;
   --cell-line: var(--ink-2);
   --cell-box: var(--ink);
 }
-/* a wrong square keeps its number and notes readable, even while it's still the selected or a picked one (their
-   ink is for sun, and vanished on the dark red) */
+/* a wrong square keeps its number and notes readable, even while it's still the selected or a picked one  */
 .board-cell.m-bad .board-digit {
-  color: var(--wrong-ink);
+  color: var(--ink);
 }
 .board-cell.m-bad :is(.board-notes i:not([class]), .board-marks, .board-marks b:not([class])) {
   color: var(--ink);
 }
-/* a square you missed: a dashed grape ring at its edge, with its notes pulled in, so the dashes never run over a note
-   (D9: an inner dashed ring at 6px in crossed them) */
+/* a square you missed: a dashed green ring at its edge, with its notes pulled in, so the dashes never run over a note
+   (D9) */
 .board-cell.m-miss {
-  border-radius: 6px;
   outline: 2.5px dashed var(--mine);
   outline-offset: -2.5px;
 }
@@ -446,22 +423,22 @@
 /* a wrong number keeps Play's wrong square, pink, on any lesson fill under it (D1: the words call it "the red
    square"); the selected one stays sun, with the number red on it */
 .board-cell.is-wrong:not(.is-sel) {
-  background: var(--open-soft);
+  background: var(--bad);
   background-image: none;
 }
 .board-notes i.n-bad,
 .board-marks b.n-bad {
-  color: var(--wrong-ink);
-  outline: 1.5px solid var(--wrong-ink);
+  color: var(--ink);
+  outline: 2px solid var(--open);
   outline-offset: -1px;
-  border-radius: 3px;
+  text-decoration: line-through;
+  text-decoration-color: var(--open);
 }
 .board-notes i.n-missing,
 .board-marks b.n-missing {
   color: var(--mine);
   outline: 1.5px dashed var(--mine);
   outline-offset: -1px;
-  border-radius: 3px;
 }
 .board-notes i.n-gone {
   color: var(--ink-2);
@@ -483,8 +460,8 @@
   height: calc(100% - 6px);
   pointer-events: none;
   overflow: visible;
-  /* lines round the board's corners and never run over its frame (re-check N9) */
-  clip-path: inset(0 round 11px);
+  /* lines never run over its frame (re-check N9) */
+  clip-path: inset(0);
 }
 
 /* ---- a marked note is a solid badge with the digit on it (D1): it fills its own slot and never leaves it, so no

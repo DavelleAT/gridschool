@@ -34,7 +34,7 @@ import { feedback } from '../../ui/feedback';
 import { logAttempt } from './model';
 import { QuestionView } from './QuestionView';
 import { keepOf, keepOpenSkills, putSpotChanges, spotResumed, spotSettingsOf } from './spotSettings';
-import { SkillIcon } from './SkillIcon';
+import { SkillPic } from '../../ui/SkillPic';
 import { SpotBest, SpotTimer } from './SpotTimer';
 
 /** Taps on Skip closer together than this count once. */
@@ -190,7 +190,7 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
         side={
           mixed ? (
             <span className="spot-qtile" aria-hidden="true">
-              <SkillIcon t={run.t} />
+              <SkillPic t={run.t} />
             </span>
           ) : (
             <SpotTimer run={run} />
@@ -235,7 +235,7 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
             ? [
                 {
                   label: `Stay on speed ${String(run.up - 1)}`,
-                  variant: 'white' as const,
+                  variant: 'quiet' as const,
                   onClick: () => {
                     put(stayAtSpotLevel(run, state));
                   },
@@ -243,8 +243,8 @@ export function SpotStream({ t, readOnly, head, empty }: Props) {
               ]
             : []),
           done
-            ? { label: 'Back to Learn', variant: 'ink', onClick: () => (window.location.hash = hrefFor('learn')) }
-            : { label: 'Next', variant: 'ink', onClick: next },
+            ? { label: 'Back to Learn', variant: 'main', onClick: () => (window.location.hash = hrefFor('learn')) }
+            : { label: 'Next', variant: 'main', onClick: next },
         ]}
         back={{ label: 'Previous board', disabled: true, onClick: () => undefined }}
       />

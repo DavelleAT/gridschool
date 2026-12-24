@@ -10,28 +10,6 @@
   min-height: 44px;
   margin-bottom: 12px;
 }
-.intro-dots {
-  display: flex;
-  gap: 6px;
-  flex: 1;
-  justify-content: center;
-}
-.intro-dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--line);
-  transition:
-    width var(--t-fade) var(--glide),
-    background var(--t-fade);
-}
-.intro-dots i.is-on {
-  width: 22px;
-  background: var(--ink);
-}
-.intro-dots i.is-done {
-  background: var(--seen);
-}
 .intro-skip {
   white-space: nowrap;
   font: 700 var(--fs-15)/1.2 var(--text);
@@ -43,35 +21,15 @@
   border-radius: var(--r-key);
 }
 
-/* ---- Pip says ---- */
+/* ---- what this step is about ---- */
 .intro-say {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  margin: 2px 0 14px;
+  margin: 6px 0 14px;
+  font: 700 19px/1.25 var(--text);
+  animation: fade-in var(--t-say);
 }
-.intro-say > .pip,
 .intro-say > svg {
   flex: none;
   margin-bottom: 4px;
-}
-.intro-bubble {
-  position: relative;
-  flex: 1;
-  background: var(--wash);
-  border-radius: 20px 20px 20px 6px;
-  padding: 14px 16px;
-  font: 600 var(--fs-17)/1.4 var(--text);
-  box-shadow:
-    var(--shadow),
-    inset 0 0 0 1px var(--line);
-  animation: intro-swap 260ms var(--glide);
-}
-@keyframes intro-swap {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
 }
 
 .intro-text {
@@ -150,7 +108,6 @@
 .intro-strip,
 .intro-mini {
   display: grid;
-  border-radius: var(--r-key);
   box-shadow: inset 0 0 0 3px var(--mine);
   background: var(--cell);
   padding: 3px;
@@ -168,7 +125,7 @@
   display: grid;
   place-items: center;
   border-right: 1px solid var(--ink-2);
-  font: 700 calc(clamp(20px, 6.2vw, 26px) * 0.82)/1.06 var(--num);
+  font: 400 clamp(17px, 5.2vw, 22px) / 1 var(--num);
   color: var(--ink);
 }
 .intro-strip .intro-cell:last-child,
@@ -205,18 +162,16 @@
 .intro-cell.is-gap {
   background: var(--open-soft);
   box-shadow: inset 0 0 0 2.5px var(--open);
-  border-radius: 8px;
 }
 .intro-cell.is-right {
   background: var(--seen);
   color: var(--seen-ink);
-  border-radius: 8px;
 }
 /* a wrong number (D1, as Play): red on the wrong square's pink, and it nudges; the number already there gets the
    clash's red ring and dashed line (.intro-clash) */
 .intro-cell.is-wrong {
-  background: var(--open-soft);
-  color: var(--wrong-ink);
+  background: var(--bad);
+  color: var(--bad-ink);
   box-shadow: none;
 }
 .intro-cell.is-wrong b {
@@ -277,8 +232,7 @@
    in the keys' place. The wave is the board's own (.board-wave). Gentle motion: base.css stops the wave and the pop, so it's simply there. ---- */
 .intro-solved-board {
   --wave-delay: 0ms;
-  border-radius: var(--r-key);
-  box-shadow: 0 0 0 5px var(--seen);
+  box-shadow: 0 0 0 var(--gap) var(--seen);
 }
 .intro-solved {
   margin-top: 18px;
@@ -286,15 +240,6 @@
 .intro-solved-title {
   font: 700 28px/1.06 var(--num);
   letter-spacing: -0.04em;
-}
-.intro-solved-mark {
-  display: inline-block;
-  padding: 7px 14px 10px;
-  border-radius: var(--r-key);
-  background: var(--open);
-  color: var(--open-ink);
-  rotate: -2.5deg;
-  animation: intro-popin 500ms var(--spring) 300ms both;
 }
 .intro-solved-line {
   margin: 14px 2px 0;
@@ -314,9 +259,6 @@
   }
   .intro-solved-title {
     font-size: 28px;
-  }
-  .intro-solved-mark {
-    padding: 5px 12px 8px;
   }
   .intro-solved-line {
     margin-top: 10px;
@@ -339,11 +281,6 @@
   .intro-6 .board {
     width: 92%;
   }
-  .intro-5 .intro-say .pip svg,
-  .intro-6 .intro-say .pip svg {
-    width: 64px;
-    height: 64px;
-  }
   .intro-5 .intro-say,
   .intro-6 .intro-say {
     margin-bottom: 8px;
@@ -353,10 +290,6 @@
     font-size: var(--fs-15);
   }
   /* Pip's longest notes line (step 2) left the keys no room to spare at 375 (B17) */
-  .intro-5 .intro-bubble {
-    padding: 8px 12px;
-    font-size: var(--fs-15);
-  }
   .intro-5 .intro-top,
   .intro-6 .intro-top {
     min-height: 44px;
@@ -366,10 +299,6 @@
 /* short phones held upright (375x667): screens 1, 2 and 4 fit with no scroll too, so Next and the keys are never cut
    (re-check N5; the owner's bar is "no cut-offs", even where D-screens cut): a smaller Pip, the board a step smaller */
 @media (max-width: 759px) and (min-height: 521px) and (max-height: 700px) {
-  :is(.intro-1, .intro-2, .intro-4) .intro-say .pip svg {
-    width: 64px;
-    height: 64px;
-  }
   :is(.intro-1, .intro-2, .intro-4) .intro-say {
     margin-bottom: 8px;
   }
@@ -468,14 +397,6 @@
   .intro .intro-say {
     margin-bottom: 8px;
   }
-  .intro .intro-say .pip svg {
-    width: 56px;
-    height: 56px;
-  }
-  .intro .intro-bubble {
-    padding: 10px 14px;
-    font-size: var(--fs-15);
-  }
   .intro .number-pad-key {
     height: 48px;
   }
@@ -496,10 +417,6 @@
 /* the smallest phones (320x568): the column stands beside its question, under a smaller Pip, so both rows of keys
    are on screen (Codex C16) */
 @media (max-width: 759px) and (min-height: 521px) and (max-height: 600px) {
-  .intro-3 .intro-say .pip svg {
-    width: 64px;
-    height: 64px;
-  }
   .intro-3 .intro-say {
     margin-bottom: 8px;
   }
@@ -535,11 +452,6 @@
     width: 68%;
     margin-inline: auto;
   }
-  .intro-5 .intro-say .pip svg,
-  .intro-1 .intro-say .pip svg {
-    width: 48px;
-    height: 48px;
-  }
   .intro-5 .ui-tools {
     margin: 4px 0;
   }
@@ -549,14 +461,6 @@
   }
   .intro-6 .board {
     width: 72%;
-  }
-  .intro-6 .intro-say .pip svg {
-    width: 48px;
-    height: 48px;
-  }
-  :is(.intro-2, .intro-4, .intro-5, .intro-6) .intro-bubble {
-    padding: 8px 12px;
-    font-size: var(--fs-15);
   }
   /* the first solve: the solved board a step smaller and "Solved!" compact, so both ways on are on screen (D10) */
   .intro-6 > .board.intro-solved-board {
@@ -573,4 +477,9 @@
   .intro-6 .intro-play .ui-tools {
     margin: 4px 0;
   }
+}
+
+.intro-steps {
+  flex: 1;
+  padding: 6px 10px;
 }

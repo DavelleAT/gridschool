@@ -1,18 +1,15 @@
-// Cards (D-screens sheet, "Cards").
-// - StickerCard: color, radius 28, lip 6. Big moments, and pressable (a button when given onClick).
-// - HeroCard: Today's Up next sticker card (glyph, chip, name, progress segments, a white button).
-// - Card: plain, flat, radius 20: a 1px line and one soft tinted shadow in light, a surface step in dark.
-// - CoachCard: Pip + a short line + one small button (Play's coach, lesson hints).
-// - FinishedCard: a finished puzzle or practice: mint sticker when it counts, outlined when it doesn't.
-// - Banner: a sun note on top of a screen (offline).
+// Blocks on screens whose own round is still to come. All flat: a color or the page's own quiet green, no shadow.
+// - StickerCard: a block of color, green or pink; pressable when given onClick.
+// - HeroCard: what's up next: its picture, name, progress squares and one button.
+// - Card: a quiet block.
+// - CoachCard: a short line and one small button (hints in a puzzle).
+// - FinishedCard: a finished puzzle or practice: green when it counts, quiet when it doesn't.
+// - Banner: a note on top of a screen (offline).
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { LivePip } from './pip/LivePip';
-import { Pip } from './pip/Pip';
-import type { PipPose } from './pip/pipRig';
 import { Button } from './Button';
 import './Card.css';
 
-export type StickerTone = 'mint' | 'sun' | 'grape' | 'tang';
+export type StickerTone = 'seen' | 'open';
 
 interface StickerProps {
   tone?: StickerTone;
@@ -23,7 +20,7 @@ interface StickerProps {
   className?: string;
 }
 
-export function StickerCard({ tone = 'mint', children, onClick, label, className }: StickerProps) {
+export function StickerCard({ tone = 'seen', children, onClick, label, className }: StickerProps) {
   const cls = `ui-sticker ui-sticker-${tone}` + (className ? ' ' + className : '');
   if (onClick)
     return (
@@ -45,10 +42,9 @@ export interface HeroCardProps {
   onClick?: () => void;
 }
 
-// Owner, 12/9: an Up next card is the name alone, a small label right above it, both centered on the icon tile.
 export function HeroCard({ glyph, kicker, name, done, total, action, onClick }: HeroCardProps) {
   return (
-    <StickerCard tone="mint" className="ui-hero" {...(onClick ? { onClick } : {})}>
+    <StickerCard tone="seen" className="ui-hero" {...(onClick ? { onClick } : {})}>
       <span className="ui-hero-top">
         <span className="ui-hero-glyph">{glyph}</span>
         <span className="ui-hero-text">
@@ -82,31 +78,16 @@ export function Card({
 }
 
 export interface CoachCardProps {
-  pose?: PipPose;
   kicker?: string;
   line: ReactNode;
   action?: { label: string; onClick: () => void; icon?: ReactNode };
   /** A short line under the action that's never clamped (C5: Show me's cost stays beside it, not behind More). */
   actionNote?: string;
-  pipSize?: number;
   /** Show at most this many lines, with More to see the rest (Use it on phones, design review M2). */
   clamp?: number;
-  /** What Pip watches or points at, and when to look again (LivePip). */
-  target?: string;
-  cue?: unknown;
 }
 
-export function CoachCard({
-  pose = 'thinking',
-  kicker = 'Coach',
-  line,
-  action,
-  actionNote,
-  pipSize = 52,
-  clamp,
-  target,
-  cue,
-}: CoachCardProps) {
+export function CoachCard({ kicker = 'Coach', line, action, actionNote, clamp }: CoachCardProps) {
   const ref = useRef<HTMLParagraphElement>(null);
   const text = typeof line === 'string' ? line : '';
   // opened for one line only: a new line starts clamped again
@@ -132,7 +113,6 @@ export function CoachCard({
   const clamped = !!clamp && !open;
   return (
     <section className="ui-coach" aria-label={kicker}>
-      <LivePip pose={pose} size={pipSize} {...(target ? { target } : {})} cue={cue} />
       <div className="ui-coach-text">
         <p className="ui-coach-kicker">{kicker}</p>
         <p
@@ -158,12 +138,12 @@ export function CoachCard({
       </div>
       {action && actionNote ? (
         // the note inside the button, as its second line, so the card keeps its height (the keys and board stay put)
-        <Button size="sm" variant="white" className="ui-coach-act" onClick={action.onClick}>
+        <Button size="sm" variant="line" className="ui-coach-act" onClick={action.onClick}>
           <span>{action.label}</span>
           <small className="ui-coach-note">{actionNote}</small>
         </Button>
       ) : action ? (
-        <Button size="sm" variant="white" {...(action.icon ? { icon: action.icon } : {})} onClick={action.onClick}>
+        <Button size="sm" variant="line" {...(action.icon ? { icon: action.icon } : {})} onClick={action.onClick}>
           {action.label}
         </Button>
       ) : null}
@@ -181,24 +161,8 @@ export interface FinishedCardProps {
 export function FinishedCard({ counts, title, line, children }: FinishedCardProps) {
   return (
     <section className={'ui-finished' + (counts ? ' ui-finished-ok' : ' ui-finished-again')}>
-      {counts ? (
-        <>
-          {/* the sun 7 and pink 2 on the card's corners, as D's finished card (design review M8) */}
-          <span className="ui-finished-st ui-finished-st-7" aria-hidden="true">
-            7
-          </span>
-          <span className="ui-finished-st ui-finished-st-2" aria-hidden="true">
-            2
-          </span>
-        </>
-      ) : null}
-      <div className="ui-finished-top">
-        <Pip pose={counts ? 'cheering' : 'thinking'} size={56} />
-        <div>
-          <h2 className="ui-finished-title">{title}</h2>
-          <p className="ui-finished-line">{line}</p>
-        </div>
-      </div>
+      <h2 className="ui-finished-title">{title}</h2>
+      <p className="ui-finished-line">{line}</p>
       {children}
     </section>
   );

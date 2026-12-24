@@ -1,18 +1,15 @@
-// Paused (D-screens): Pip naps on the covered board (nine soft color tiles, floating z's, a breathing nap). The
+// Paused: the board is covered with nine green boxes. The
 // board itself isn't drawn at all, so the clock stays fair. The card shows how far you've come, one tip, and every
 // way out: Keep playing, New puzzle (behind the dialog), Today. One clock (the header's) and one way back in (D10).
 import type { PlayGame } from '../../engine';
 import { Button, LinkButton } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { IconPlayTri } from '../../ui/icons';
-import { Pip } from '../../ui/pip/Pip';
 import { ProgressBar } from '../../ui/Progress';
 import { todayHref } from '../links';
 import { useSave } from '../../save';
 import { PlayOtherTab } from './OtherTab';
 import { clock, clockWords, filledOf, levelName, pauseTip } from './model';
-
-const TILES = ['pink', 'sun', 'blue', 'mint', 'coral', 'tang', 'sun', 'pink', 'mint'] as const;
 
 export function PlayPaused({
   game,
@@ -43,27 +40,19 @@ export function PlayPaused({
       </header>
       <div className="play-bed" aria-hidden="true">
         <div className="play-cover">
-          {TILES.map((c, k) => (
-            <i key={k} className={'play-cover-' + c} style={{ animationDelay: `${String(k * 60)}ms` }} />
+          {Array.from({ length: 9 }, (_, k) => (
+            <i key={k} />
           ))}
         </div>
-        <span className="play-nap">
-          <Pip pose="sleeping" size={150} />
-        </span>
-        <span className="play-z play-z1">z</span>
-        <span className="play-z play-z2">z</span>
-        <span className="play-z play-z3">Z</span>
       </div>
       <section className="ui-card play-paused-card">
         <h1 id="screen-title" className="play-paused-title" tabIndex={-1}>
           Paused
         </h1>
-        <p className="play-paused-line">Pip’s taking five too.</p>
         <div className="play-paused-prog">
           <ProgressBar
             value={filled}
             max={total}
-            size="lg"
             label="Squares filled"
             valueText={`${String(filled)} of ${String(total)} squares filled`}
           />
@@ -74,7 +63,7 @@ export function PlayPaused({
         <PlayOtherTab />
         {tip ? (
           <p className="play-tip">
-            <Chip tone="sun">Tip</Chip>
+            <Chip tone="open">Tip</Chip>
             <span>{tip}</span>
           </p>
         ) : null}
@@ -83,10 +72,10 @@ export function PlayPaused({
             Keep playing
           </Button>
           <div className="play-paused-two">
-            <Button variant="white" onClick={onNew}>
+            <Button variant="quiet" onClick={onNew}>
               New puzzle
             </Button>
-            <LinkButton variant="white" href={todayHref()}>
+            <LinkButton variant="quiet" href={todayHref()}>
               Today
             </LinkButton>
           </div>

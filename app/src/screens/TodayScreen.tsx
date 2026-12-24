@@ -1,7 +1,7 @@
 // Today (the Alive direction, sections 6 and 12 and mock fix 3; laptop: D-screens "today-1280"). The date, this
 // week's strip as slightly askew stickers with the streak, Next up as the skill's name on the page with its own small
 // board and steps and the sun button, and Today's list as ruled rows, from the engine's todayRows. A first run shows
-// "How sudoku works" as Up next and an empty Today's list. Pip is off this screen (the direction).
+// "How sudoku works" as Up next and an empty Today's list.
 import type { CSSProperties } from 'react';
 import { IDS, MAIN } from '../engine';
 import { useSave, useSaveActions, useSaveStatus } from '../save';
@@ -11,12 +11,12 @@ import { chooseLevel, startNewPuzzle } from './play/model';
 import type { SaveV1 } from '../save';
 import { LinkButton } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
-import { IconCheck, IconGear } from '../ui/icons';
-import { ProgressBar } from '../ui/Progress';
+import { IconGear } from '../ui/icons';
+import { PartSquare, ProgressBar } from '../ui/Progress';
 import { CheckRow, OutlineList } from '../ui/Rows';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { introHref, keepHref, learnHref, lessonHref, lessonStepHref, playHref, settingsHref, spotHref } from './links';
-import { SkillGlyph } from './skillGlyph';
+import { SkillPic } from '../ui/SkillPic';
 import { TodayMini } from './today/TodayMini';
 import { useTodayClock } from './today/useTodayClock';
 import {
@@ -32,7 +32,6 @@ import {
   type HeroView,
   type TodayRowView,
 } from './today/todayModel';
-import { toneOf } from './learn/model';
 import './TodayScreen.css';
 
 // by the day of the week, Sunday first (Date.getDay)
@@ -139,11 +138,7 @@ function Next({ hero }: { hero: HeroView }) {
   // a skill not begun says its name on the button ("Start Naked singles"); a started one just goes on
   const label = v.action === 'Start' && v.t !== null ? `Start ${v.name}` : v.action;
   return (
-    // the level's color: the card's strip in dark (Q6)
-    <section
-      className={'today-next today-tone-' + (v.t !== null ? toneOf(v.t) : 'sun')}
-      aria-labelledby="today-next-title"
-    >
+    <section className="today-next" aria-labelledby="today-next-title">
       <p className="today-next-k">{v.kicker}</p>
       {/* the longest word sets the size, so a name wraps between words and never inside one */}
       <h2
@@ -163,7 +158,7 @@ function Next({ hero }: { hero: HeroView }) {
               const now = k === v.states.indexOf(false);
               return (
                 <li key={name} className={done ? 'is-done' : now ? 'is-now' : undefined}>
-                  <i aria-hidden="true">{done ? <IconCheck /> : k + 1}</i>
+                  <PartSquare state={done ? 'done' : now ? 'now' : 'later'} />
                   {name}
                   {done ? <span className="sr-only">, done</span> : null}
                 </li>
@@ -172,7 +167,7 @@ function Next({ hero }: { hero: HeroView }) {
           </ol>
         ) : null}
       </div>
-      <LinkButton variant="sun" block className="today-next-go" href={v.href}>
+      <LinkButton variant="main" block className="today-next-go" href={v.href}>
         {label}
       </LinkButton>
     </section>
@@ -291,7 +286,7 @@ function LevelCard({ s }: { s: SaveV1 }) {
         {card.skills.map((x) => (
           <li key={x.t} className={'today-side-skill is-' + x.state}>
             <span className="today-side-tile" aria-hidden="true">
-              <SkillGlyph t={x.t} />
+              <SkillPic t={x.t} />
             </span>
             <span className="today-side-text">
               <b>{skillName(x.t)}</b>

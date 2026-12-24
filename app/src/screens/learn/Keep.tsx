@@ -1,14 +1,13 @@
 // Keep sharp, #/keep: mixed boards from every finished skill with Spot practice (the live app's keep page). Close
 // goes back to Today. Under two finished skills there's nothing to mix yet. With nothing due and today's round
-// done, it rests: All caught up, Pip asleep on a blue cushion (the live app's, js/welcome.js), decided on opening.
+// done, it rests: All caught up, decided on opening.
 import { useState, type ReactNode } from 'react';
 import { getSaveStore, RESTORE_MESSAGES, useSaveStatus } from '../../save';
 import { hrefFor } from '../../shell/router';
 import { Button, LinkButton } from '../../ui/Button';
 import { Banner } from '../../ui/Card';
 import { IconButton } from '../../ui/IconButton';
-import { IconClose, IconStar } from '../../ui/icons';
-import { Pip } from '../../ui/pip/Pip';
+import { IconClose } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { useLessonKeys } from './lessonKeys';
 import { allMastered } from './model';
@@ -34,22 +33,10 @@ function Head() {
   );
 }
 
-/** Keep sharp at rest: Pip asleep on the blue cushion, a title, a line and the buttons. */
+/** Keep sharp at rest: a title, a line and the buttons. */
 function KeepRest({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <section className="keep-rest" aria-labelledby="keep-rest-title">
-      <div className="keep-rest-art" aria-hidden="true">
-        <span className="keep-rest-cushion" />
-        <span className="keep-rest-pip">
-          <Pip pose="sleeping" size={140} standing={false} />
-        </span>
-        <span className="keep-rest-star keep-rest-star-a">
-          <IconStar />
-        </span>
-        <span className="keep-rest-star keep-rest-star-b">
-          <IconStar />
-        </span>
-      </div>
       <h2 className="keep-rest-title" id="keep-rest-title">
         {title}
       </h2>
@@ -73,13 +60,13 @@ export default function Keep() {
             Play a puzzle instead
           </LinkButton>
           {learn ? (
-            <LinkButton block variant="white" href={hrefFor('learn')}>
+            <LinkButton block variant="quiet" href={hrefFor('learn')}>
               Learn something new
             </LinkButton>
           ) : (
             <Button
               block
-              variant="white"
+              variant="quiet"
               onClick={() => {
                 setRest(false);
               }}
@@ -96,7 +83,7 @@ export default function Keep() {
       {status.writer === 'elsewhere' ? (
         <div className="lesson-cover">
           <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
-          <Button size="sm" variant="white" onClick={status.takeOver}>
+          <Button size="sm" variant="quiet" onClick={status.takeOver}>
             Use this tab
           </Button>
         </div>

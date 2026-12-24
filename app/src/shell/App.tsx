@@ -13,10 +13,8 @@ import { useOnline, useTabKeys } from '../screens/states/appHooks';
 import { clearAnnounce } from '../ui/announce';
 import { TabBar } from '../ui/TabBar';
 import { ToastProvider } from '../ui/Toast';
-import { Pip } from '../ui/pip/Pip';
 import { useRoute } from './router';
 import { requestTitleFocus } from './focus';
-import { screenShown } from './slide';
 import { warmScreens } from './lazyScreen';
 import { SCREEN_DEFS } from './screens';
 import { useTheme } from './theme';
@@ -30,7 +28,6 @@ export function App() {
   useTheme(); // starts the theme store: applies the saved choice and follows the phone
   const def = SCREEN_DEFS[route.screen];
   const nav = typeof def.nav === 'function' ? def.nav(route.rest) : def.nav;
-  const peek = def.peek?.(route.rest) ?? false;
   const where = [route.screen, ...route.rest].join('/');
   // Learn, Keep sharp and Play show their own save-failed toast; a lesson, Keep sharp and Play their own
   // "open in another tab" line with Use this tab
@@ -71,8 +68,6 @@ export function App() {
     if (!placesItself) window.scrollTo(0, 0);
     requestTitleFocus();
   }, [where, placesItself]);
-  // a tab slide waits for the new screen (scrolled to the top) before it starts
-  useEffect(screenShown, [where]);
 
   const Screen = def.Component;
   return (
@@ -94,12 +89,7 @@ export function App() {
           </ErrorBoundary>
         </main>
       </div>
-      {nav ? (
-        <TabBar
-          current={route.screen}
-          {...(peek ? { peek: <Pip pose="pointing" size={54} standing={false} /> } : {})}
-        />
-      ) : null}
+      {nav ? <TabBar current={route.screen} /> : null}
       <SaveCover inline={ownOtherTab} backingUp={route.screen === 'settings' && route.rest[0] === 'backup'} />
     </ToastProvider>
   );

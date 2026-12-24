@@ -24,37 +24,12 @@
   flex: 1;
 }
 
-/* the skill's name: a tilted sticker in its level's color (the Alive direction) */
-.lesson-tone-mint {
-  --lv: var(--seen);
-  --lv-d: var(--mine);
-}
-.lesson-tone-blue {
-  --lv: var(--blue-sticker);
-  --lv-d: var(--mine);
-}
-.lesson-tone-pink {
-  --lv: var(--pink);
-  --lv-d: var(--pink-d);
-}
-.lesson-tone-coral {
-  --lv: var(--coral);
-  --lv-d: var(--coral-d);
-}
-.lesson-tone-sun {
-  --lv: var(--open);
-  --lv-d: var(--open);
-}
 .lesson-head .screen-header-title {
   display: inline-block;
   max-width: 100%;
-  padding: 2px 11px 3px;
-  border-radius: 10px;
-  background: var(--lv);
-  color: var(--seen-ink);
-  font: 700 20px/1.1 var(--text);
-  letter-spacing: -0.02em;
-  rotate: -1.5deg;
+  padding: 0;
+  font: 700 17px/1.15 var(--num);
+  letter-spacing: var(--ls-title);
 }
 
 /* Close and the name on the top line, the steps across the whole width under them, from the left edge */
@@ -94,7 +69,7 @@
   z-index: 1;
   display: flex;
   gap: clamp(9px, 4vw, 18px);
-  margin-top: var(--lip-ibtn);
+  margin-top: var(--sp-1);
   border-bottom: 1.5px solid var(--line);
 }
 .lesson-stage {
@@ -111,7 +86,7 @@
   margin-bottom: -1.5px;
   border-bottom: 3px solid transparent;
   /* four steps with their ticks fit a 320px phone */
-  font: 700 calc(clamp(13px, 4vw, var(--fs-15)) * 0.82)/1.06 var(--num);
+  font: 700 clamp(13px, 4vw, var(--fs-15)) / 1.06 var(--text);
   color: var(--ink-2);
   text-decoration: none;
   white-space: nowrap;
@@ -130,17 +105,12 @@
 .lesson-head > .icon-btn::after {
   content: '';
   position: absolute;
-  inset: 0 0 calc(-1 * var(--lip-ibtn));
+  inset: 0 0 calc(-1 * var(--sp-1));
 }
-/* a done step: its tick on a small mint tile, as in the mock */
-.lesson-stage svg {
-  width: 18px;
-  height: 18px;
-  padding: 3px;
-  margin-right: 3px;
-  border-radius: 5px;
-  background: var(--seen);
-  color: var(--seen-ink);
+/* a done step: a small green square before its name */
+.lesson-stage .ui-part {
+  width: 12px;
+  height: 12px;
 }
 .lesson-stage.is-now {
   color: var(--ink);
@@ -256,9 +226,6 @@
   gap: 14px;
   min-height: 92px;
 }
-.watch-say .pip {
-  flex: none;
-}
 .watch-text {
   flex: 1;
   margin: 0;
@@ -301,14 +268,12 @@
   width: min(100%, 120px);
   height: 6px;
   margin-inline: auto;
-  border-radius: 3px;
   background: var(--line);
   overflow: hidden;
 }
 .watch-progress i {
   display: block;
   height: 100%;
-  border-radius: inherit;
   background: var(--seen);
   transition: width 240ms var(--glide);
 }
@@ -399,9 +364,7 @@
 .q-erase-empty {
   margin-top: 14px;
   padding: 14px;
-  border-radius: var(--r-btn);
   background: var(--wash);
-  box-shadow: inset 0 0 0 2px var(--line);
   justify-content: center;
 }
 /* Check's "do this first" note takes the instruction's place (B8): drawn over it, the instruction keeping its room
@@ -467,12 +430,12 @@
   gap: 10px;
   min-height: 52px;
   padding: 10px 14px;
-  border-radius: var(--r-btn);
+  border-radius: var(--r-key);
   text-align: left;
   font: 600 var(--fs-16)/1.35 var(--text);
   color: var(--ink);
   background: var(--wash);
-  box-shadow: inset 0 0 0 2px var(--line);
+  font-weight: 650;
 }
 /* 320px: more room for the words, so a reason keeps to two lines where the text runs wider */
 @media (max-width: 340px) {
@@ -490,9 +453,9 @@
   box-shadow: none;
 }
 .q-choice.is-wrong {
-  background: var(--open);
-  color: var(--open-ink);
-  box-shadow: none;
+  background: none;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 /* the reason on a filled row takes the row's own ink: muted grey on tang or mint could not be read */
 .q-choice:is(.is-right, .is-wrong) .q-choice-why {
@@ -505,18 +468,18 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  width: 20px;
+  height: 20px;
   box-shadow: inset 0 0 0 2px var(--ink-2);
 }
 .q-choice.is-on .q-choice-mark {
   box-shadow: inset 0 0 0 7px var(--ink);
 }
-.q-choice.is-right .q-choice-mark,
-.q-choice.is-wrong .q-choice-mark {
+.q-choice:is(.is-right, .is-wrong) .q-choice-mark {
   box-shadow: none;
-  background: rgba(255, 255, 255, 0.7);
+}
+.q-choice.is-right .q-choice-mark {
+  background: currentColor;
 }
 .q-choice-mark svg {
   width: 14px;
@@ -572,7 +535,6 @@
   flex: none;
   white-space: nowrap;
   padding: 6px 12px;
-  border-radius: 999px;
   background: var(--open);
   color: var(--open-ink);
   font-weight: 800;
@@ -618,24 +580,8 @@
 }
 .use-fig {
   padding: 10px;
-  border-radius: var(--r-btn);
-  color: var(--open-ink);
-  background: var(--open);
-}
-/* mistakes are tang wherever they're counted (Play, Use it, a Practice round's later tries: D8) */
-.use-fig-0 {
-  background: var(--open);
-}
-.use-fig-1 {
-  background: var(--pink);
-}
-.use-fig-2 {
-  background: var(--white-fixed);
-}
-.use-fig.is-again.use-fig-2 {
-  background: var(--wash, var(--wash));
   color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--line);
+  background: var(--wash);
 }
 .use-fig b {
   display: block;
@@ -689,18 +635,13 @@
    with Pip beside it, the one line, the counts as a plain line of words (no stat stickers), the message and the
    buttons; no confetti */
 .use-finish:has(.ui-finished-ok) .use-done-board .board {
-  box-shadow: 0 0 0 5px var(--seen);
-  border-radius: 14px;
+  box-shadow: 0 0 0 var(--gap) var(--seen);
 }
 .use-done .ui-finished-ok {
-  --pip-ink: var(--ink);
   padding: 0;
   background: none;
   color: var(--ink);
   box-shadow: none;
-}
-.use-done .ui-finished-ok .ui-finished-st {
-  display: none;
 }
 .use-done .ui-finished-ok .ui-finished-title {
   font: 700 33px/1.06 var(--num);
@@ -801,11 +742,9 @@
 }
 .spot-level {
   padding: 4px 10px;
-  border-radius: 999px;
   font: var(--type-chip);
   background: var(--wash);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .spot-dots {
   display: inline-flex;
@@ -814,11 +753,12 @@
 .spot-dots i {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: var(--line);
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--ink-2);
 }
 .spot-dots i.is-on {
   background: var(--mine);
+  box-shadow: none;
 }
 .spot-dots i.is-new {
   animation: lesson-pop 420ms var(--glide) both;
@@ -835,7 +775,7 @@
 .spot-note,
 .spot-up {
   margin: 8px 0 0;
-  padding-right: 70px;
+  padding-right: 0;
   font: 600 var(--fs-15)/1.4 var(--text);
 }
 @keyframes lesson-pop {
@@ -901,11 +841,11 @@
   width: 52px;
   height: 52px;
   flex: none;
-  border-radius: var(--r-key);
   background: var(--open);
   color: var(--open-ink);
   display: grid;
   place-items: center;
+  --tile: var(--open);
 }
 .spot-qtile svg {
   width: 26px;
@@ -922,53 +862,6 @@
   max-width: 560px;
   margin: 0 auto;
   padding: 28px 12px 24px;
-}
-.keep-rest-art {
-  position: relative;
-  width: 240px;
-  height: 200px;
-  animation: keep-rest-pop 520ms var(--glide) both;
-}
-.keep-rest-cushion {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 6px;
-  height: 60px;
-  border-radius: 30px;
-  background: var(--mine);
-}
-.keep-rest-pip {
-  position: absolute;
-  left: 50%;
-  bottom: 30px;
-  margin-left: -70px;
-}
-.keep-rest-pip svg {
-  display: block;
-}
-.keep-rest-star {
-  position: absolute;
-  display: block;
-  animation: keep-rest-float 3.2s ease-in-out infinite;
-}
-.keep-rest-star svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.keep-rest-star-a {
-  right: 6px;
-  top: 10px;
-  width: 30px;
-  color: var(--open);
-}
-.keep-rest-star-b {
-  left: 14px;
-  top: 40px;
-  width: 20px;
-  color: var(--pink);
-  animation-delay: 800ms;
 }
 .keep-rest-title {
   margin: 22px 0 0;
@@ -993,17 +886,6 @@
   }
   .keep-rest-actions > * {
     flex: 1;
-  }
-}
-@keyframes keep-rest-pop {
-  from {
-    transform: scale(0.85);
-    opacity: 0;
-  }
-}
-@keyframes keep-rest-float {
-  50% {
-    transform: translateY(-6px) rotate(12deg);
   }
 }
 /* on a wide window, the header sits over the resting column, not at the page's edge */
@@ -1247,20 +1129,6 @@
     width: var(--q-board, 100%);
     margin-inline: auto;
   }
-  /* the band carries the page's paper grain (base.css), so it reads as the page, not as a lighter strip */
-  .q-screen > .lesson-board-wrap[data-over]::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: url('/grain.png') 0 0 / 160px 160px;
-    opacity: var(--grain-a);
-    mix-blend-mode: multiply;
-  }
-  [data-theme='dark'] .q-screen > .lesson-board-wrap[data-over]::before {
-    mix-blend-mode: screen;
-  }
   .q-bar {
     position: sticky;
     bottom: 0;
@@ -1293,10 +1161,6 @@
   .lesson-watch .watch-text {
     font-size: calc(var(--fs-17) * 1.24);
     line-height: 1.42;
-  }
-  .lesson-watch .watch-say .pip-svg {
-    width: 58px;
-    height: 58px;
   }
 }
 /* a short phone held upright (375x667): Use it's board takes the height the coach, the tools and the pad leave, so
@@ -1356,10 +1220,6 @@
     min-height: 0;
     padding-block: 6px;
     align-items: center;
-  }
-  .use-side .ui-coach .pip-svg {
-    width: 34px;
-    height: 34px;
   }
   .use-side .ui-coach-line.is-clamped {
     -webkit-line-clamp: 1;
@@ -1452,7 +1312,6 @@
 .q-more svg {
   width: 14px;
   height: 14px;
-  rotate: 90deg;
 }
 /* more is still below the pinned Check: a rule along its top edge says the page goes on under it (B6) */
 .q-screen[data-more] > .q-bar {
@@ -1478,10 +1337,6 @@
   }
   .lesson-watch .watch-say {
     min-height: 0;
-  }
-  .lesson-watch .watch-say .pip-svg {
-    width: 36px;
-    height: 36px;
   }
   .lesson-watch .watch-text {
     font-size: var(--fs-15);

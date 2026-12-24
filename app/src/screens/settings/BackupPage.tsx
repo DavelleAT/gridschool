@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSave, useSaveActions, type SaveV1 } from '../../save';
 import { announce } from '../../ui/announce';
 import { Button } from '../../ui/Button';
-import { IconCheck, IconCopy } from '../../ui/icons';
-import { Pip } from '../../ui/pip/Pip';
+import { IconCopy } from '../../ui/icons';
 import { useToast } from '../../ui/useToast';
 import { IconShare } from '../screenIcons';
 import { SubHeader } from './SubHeader';
@@ -80,8 +79,7 @@ export function BackupPage() {
       </div>
       <div className={'settings-actions' + (canShare ? '' : ' is-one')}>
         <Button
-          variant={copied ? 'mint' : 'sun'}
-          icon={copied ? <IconCheck /> : <IconCopy />}
+          icon={<IconCopy />}
           disabled={!code}
           onClick={() => {
             void copy();
@@ -91,7 +89,7 @@ export function BackupPage() {
         </Button>
         {canShare ? (
           <Button
-            variant="white"
+            variant="quiet"
             icon={<IconShare />}
             disabled={!code}
             onClick={() => {
@@ -102,10 +100,7 @@ export function BackupPage() {
           </Button>
         ) : null}
       </div>
-      <div className="settings-pip">
-        <Pip pose="idle" size={48} />
-        <p>Made a new code? Old ones still work. They just hold older progress.</p>
-      </div>
+      <p className="settings-note">Made a new code? Old ones still work. They just hold older progress.</p>
     </div>
   );
 }

@@ -29,7 +29,7 @@ export function DownloadError({ what, retry }: { what: string; retry?: () => voi
       </Button>
       {message === saveFailed && (
         <Button
-          variant="white"
+          variant="quiet"
           onClick={() => {
             again(true);
           }}

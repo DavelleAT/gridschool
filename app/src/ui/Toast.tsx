@@ -50,9 +50,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={show}>
       {children}
-      {current ? (
-        <Toast key={current.id} message={current.message} leaving={current.leaving} />
-      ) : null}
+      {current ? <Toast key={current.id} message={current.message} leaving={current.leaving} /> : null}
     </ToastContext>
   );
 }

@@ -128,7 +128,7 @@ describe('Today’s puzzle item (T8)', () => {
   });
 });
 
-describe('Pip’s line under Today’s three (T9)', () => {
+describe('The line under Today’s list (T9)', () => {
   it('says the day counts once it does, and "any one" only over more than one item', () => {
     expect(threeLine({ open: 3, done: 0, streak: 1, counts: false })).toBe(
       'Do any one and the day counts toward your streak.',

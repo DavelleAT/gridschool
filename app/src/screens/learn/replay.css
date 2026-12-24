@@ -94,7 +94,7 @@
 }
 .rp .board-notes i.rp-struck,
 .rp .board-notes i.rp-cut {
-  color: var(--wrong-ink);
+  color: var(--open);
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
@@ -119,7 +119,7 @@
   animation: rp-fade 240ms var(--glide) both;
 }
 .rp .board-marks b.rp-cut {
-  color: var(--wrong-ink);
+  color: var(--open);
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }

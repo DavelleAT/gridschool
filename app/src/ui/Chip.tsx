@@ -1,13 +1,12 @@
-// Chips and text links (D-screens sheet, "Icon buttons, chips, links").
-// Chip: 28 high, radius full, 13px bold. Grape-soft by default; sun for a Tip; mint for done.
-// TextLink: grape-ink, underlined, a 44px tall tap area.
+// Small labels and text links.
+// Chip: quiet, pink or green, always with words. TextLink: underlined, a 44px tall tap area.
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import './Chip.css';
 
-export type ChipTone = 'grape' | 'sun' | 'mint' | 'white';
+export type ChipTone = 'quiet' | 'open' | 'seen';
 
 export function Chip({
-  tone = 'grape',
+  tone = 'quiet',
   children,
   className,
 }: {

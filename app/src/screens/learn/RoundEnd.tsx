@@ -1,17 +1,14 @@
-// The round end (the Alive direction, section 12): the results screen after a Practice round. The answers lead, as
-// tilted number tiles (each opens its answer), the square itself colored for how it went (mint right first time, tang
-// a later try, pink a hint) with a small key for the colors shown; then the engine's title and tally with Pip beside
-// them as the narrator (the owner kept Pip; no stage, no stickers, no confetti); a card for what the round did for the
-// skill, and the buttons pinned to the bottom (one sun button). A clean round with Use it still to do shows Today's Up
-// next card, and its button is the way on.
+// The round end: the results screen after a Practice round. The answers lead, one square per question (each opens
+// its answer), colored for how it went and with a shape in its corner, and a key for the ones shown; then the engine's
+// title and tally, what the round did for the skill, and the buttons at the bottom. A clean round with Use it still to
+// do shows what's next, and its button is the way on.
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { roundSummary, type LessonProgress, type PracticeRound } from '../../engine';
 import { announce, sayLines } from '../../ui/announce';
-import { Pip } from '../../ui/pip/Pip';
 import { HeroCard } from '../../ui/Card';
 import { nameOf } from './model';
 import { MasteredReplay } from './MasteredReplay';
-import { SkillIcon } from './SkillIcon';
+import { SkillPic } from '../../ui/SkillPic';
 import { roundEnd, type TileKind } from './roundEndModel';
 import './roundend.css';
 
@@ -28,18 +25,18 @@ const svg = (d: ReactNode, w = 2.6) => (
     {d}
   </svg>
 );
-const TICK = svg(<path d="M5 12.5l4.5 4.5L19 7.5" />, 3);
+const DONE = svg(<path d="M4 4h16v16H4z" fill="currentColor" />, 0);
 // each tile's color and what it says to a screen reader
 const KIND: Record<TileKind, [string, string]> = {
-  first: ['mint', 'right first time'],
-  later: ['tang', 'right on a later try'],
-  hint: ['pink', 'used a hint'],
-  missed: ['tang', 'not right yet'],
+  first: ['seen', 'right first time'],
+  later: ['open', 'right on a later try'],
+  hint: ['beam', 'used a hint'],
+  missed: ['open', 'not right yet'],
 };
-// each tile's shape too, in its corner and in the key, so how it went never rests on color alone (D17): a tick right
-// first time, a turn-back arrow a later try, a bulb a hint, a cross not right yet (tang, like a later try)
+// each tile's shape too, in its corner and in the key, so how it went never rests on color alone (D17): a filled square
+// right first time, a turn-back arrow a later try, a bulb a hint, a cross not right yet (tang, like a later try)
 const SHAPE: Record<TileKind, ReactNode> = {
-  first: TICK,
+  first: DONE,
   later: svg(
     <>
       <path d="M5.5 9.5A7 7 0 1 1 5 14" />
@@ -56,7 +53,6 @@ const SHAPE: Record<TileKind, ReactNode> = {
   ),
   missed: svg(<path d="M7 7l10 10M17 7L7 17" />, 3),
 };
-const STAR = svg(<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z" />, 2.2);
 const TARGET = svg(
   <>
     <circle cx="12" cy="12" r="8" />
@@ -97,8 +93,6 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
     ? {
         ...r0,
         state: allFirst || verdict?.passed ? 'clean' : 'sharp',
-        pose: allFirst || verdict?.passed ? 'cheering' : 'idle',
-        say: allFirst ? 'Nailed it!' : verdict?.passed ? 'You passed!' : 'Good practice!',
         left: 0,
       }
     : r0;
@@ -139,7 +133,9 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
     said = `Skill mastered. ${name} will come back in Keep sharp now and then.`;
     card = (
       <div className="re-card re-card-mastered">
-        <span className="re-ic">{STAR}</span>
+        <span className="re-ic">
+          <SkillPic t={round.t} />
+        </span>
         <p>
           <b>Skill mastered.</b> {name} will come back in Keep sharp now and then.
         </p>
@@ -154,7 +150,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
     card = (
       <div className="re-next">
         <HeroCard
-          glyph={<SkillIcon t={round.t} />}
+          glyph={<SkillPic t={round.t} />}
           kicker={left === 1 ? 'Last step to master it' : 'Next step to master it'}
           name={left === 1 ? 'One Use it puzzle' : `${String(left)} Use it puzzles`}
           done={1}
@@ -171,7 +167,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
       <div className="re-card re-card-steps">
         <p className="re-card-h">{sum.message}</p>
         <p className="re-step is-ok">
-          <span className="re-tk">{TICK}</span>
+          <span className="re-tk">{DONE}</span>
           <span>Pass a Practice round</span>
           <span className="re-done">Done</span>
         </p>
@@ -227,7 +223,7 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
 
   return (
     <div className={'re ' + stage(r.state)}>
-      {/* the headline first (focus lands on it), Pip beside it as the narrator */}
+      {/* the headline first: focus lands on it */}
       <div className="re-head">
         <div className="re-head-text">
           <h1 className="re-hx" id="screen-title" tabIndex={-1}>
@@ -244,9 +240,6 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
             )}
           </p>
         </div>
-        <span className="re-pip">
-          <Pip pose={r.pose} size={72} />
-        </span>
       </div>
       <div
         className="re-tiles"
@@ -262,7 +255,11 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
               type="button"
               className="re-tile"
               style={
-                { '--c': `var(--${c})`, '--cd': `var(--${c}-d)`, '--d': `${String(200 + i * 50)}ms` } as CSSProperties
+                {
+                  '--tile': `var(--${c})`,
+                  '--tile-ink': `var(--${c}-ink, var(--ink))`,
+                  '--d': `${String(200 + i * 50)}ms`,
+                } as CSSProperties
               }
               aria-label={`Question ${String(i + 1)}, ${what}. See your answer.`}
               onClick={() => {
@@ -281,7 +278,15 @@ export function RoundEnd({ round, lesson, actions, onView, checkpoint, verdict, 
       </div>
       <p className="re-key" aria-hidden="true">
         {kinds.map((k) => (
-          <span key={k} style={{ '--c': `var(--${KIND[k][0]})` } as CSSProperties}>
+          <span
+            key={k}
+            style={
+              {
+                '--tile': `var(--${KIND[k][0]})`,
+                '--tile-ink': `var(--${KIND[k][0]}-ink, var(--ink))`,
+              } as CSSProperties
+            }
+          >
             <i className="re-key-shape" data-kind={k}>
               {SHAPE[k]}
             </i>

@@ -24,9 +24,7 @@
 }
 .mst-hx {
   margin: 4px 0 0;
-  font: var(--type-welcome);
-  font-size: 40px;
-  line-height: 1.1;
+  font: 700 32px/1.1 var(--num);
   letter-spacing: -0.045em;
   color: var(--ink);
   animation: mst-up 420ms var(--glide) both;
@@ -50,8 +48,6 @@
   top: 0.02em;
   bottom: -0.02em;
   background: var(--seen);
-  border-radius: 0.12em 0.3em 0.16em 0.34em;
-  transform: rotate(-1.4deg);
 }
 /* the board: as big as the screen's height allows (a 9x9 never gets smaller than 176px) */
 .mst-replay {
@@ -136,7 +132,6 @@
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border-radius: 18px;
   box-shadow: inset 0 0 0 2px var(--line);
   color: var(--ink-2);
 }
@@ -159,22 +154,16 @@
   color: var(--ink);
 }
 .mst-shelf-row li.is-done .mst-tile {
-  background: var(--white-fixed);
-  color: var(--seen-ink);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-[data-theme='dark'] .mst-shelf-row li.is-done .mst-tile {
-}
-/* the skill you just mastered, this once: mint, like the word up top (D13) */
-.mst-shelf-row li.is-new .mst-tile,
-[data-theme='dark'] .mst-shelf-row li.is-new .mst-tile {
   background: var(--seen);
   color: var(--seen-ink);
+  --tile: var(--seen);
 }
+/* the skill you just mastered, this once: mint, like the word up top (D13) */
 .mst-shelf-row li.is-next .mst-tile {
   background: var(--open);
   color: var(--open-ink);
-  rotate: -4deg;
+  --tile: var(--open);
+  box-shadow: none;
 }
 .mst-shelf-cap {
   margin: 12px 10px 0;

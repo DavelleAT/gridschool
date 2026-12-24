@@ -140,12 +140,12 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
               <>
                 <LinkButton href={lessonHref(idOf(to))}>Start {nameOf(to)}</LinkButton>
                 {passed ? (
-                  <LinkButton variant="white" href={hrefFor('learn')}>
+                  <LinkButton variant="quiet" href={hrefFor('learn')}>
                     See your path
                   </LinkButton>
                 ) : (
                   <Button
-                    variant="white"
+                    variant="quiet"
                     onClick={() => {
                       setPs(startCheckpoint(c, Date.now()));
                     }}
@@ -158,7 +158,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
               <>
                 <LinkButton href={hrefFor('learn')}>Back to your path</LinkButton>
                 <Button
-                  variant="white"
+                  variant="quiet"
                   onClick={() => {
                     setPs(startCheckpoint(c, Date.now()));
                   }}
@@ -235,7 +235,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
                       : round.task
                         ? 'Next'
                         : 'Results',
-                  variant: 'ink',
+                  variant: 'main',
                   onClick: () => {
                     put({ ...ps, round: viewPracticeHistory(round, 'forward') });
                   },
@@ -247,7 +247,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
                       {
                         // C34: says what it does (a new question of the same kind)
                         label: 'One more like this',
-                        variant: 'white' as const,
+                        variant: 'quiet' as const,
                         onClick: () => {
                           next(true);
                         },
@@ -256,7 +256,7 @@ function Round({ id, start, skip: skip0 }: { id: string; start: boolean; skip: b
                   : []),
                 {
                   label: lastQ ? 'See results' : 'Next',
-                  variant: 'ink',
+                  variant: 'main',
                   onClick: () => {
                     next(false);
                   },

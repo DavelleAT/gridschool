@@ -1,44 +1,40 @@
+/* A small label (screens whose round is still to come) */
 .ui-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: var(--r-btn);
+  min-height: 28px;
+  padding: 0 10px;
   font: var(--type-chip);
   white-space: nowrap;
   background: var(--wash);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .ui-chip svg {
   width: 16px;
   height: 16px;
 }
-.ui-chip-sun {
+.ui-chip-open {
   background: var(--open);
   color: var(--open-ink);
 }
-.ui-chip-mint {
+.ui-chip-seen {
   background: var(--seen);
   color: var(--seen-ink);
 }
-.ui-chip-white {
-  background: rgba(255, 255, 255, 0.55);
-  color: var(--seen-ink);
-}
-/* a link inside a sentence: no side padding, so "Settings." keeps its period tight (design review P12) */
-.ui-link.ui-link-inline {
-  padding-inline: 0;
-  font-size: inherit;
-}
+/* an underlined word to tap */
 .ui-link {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
   padding: 0 4px;
   color: var(--ink);
-  font: 700 var(--fs-15)/1.2 var(--text);
+  font: 700 var(--fs-16) / 1.2 var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* inside a sentence: no side padding, so "Settings." keeps its period tight (design review P12) */
+.ui-link.ui-link-inline {
+  padding-inline: 0;
+  font-size: inherit;
 }

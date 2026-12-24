@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { candidates, playPuzzle, savePlay, solutions, startPlay, values } from '../../engine';
 import { SaveStore, memoryAdapter, readPlayGame, setPlayGame } from '../../save';
 import { setSaveStoreForTests } from '../../save/hooks';
-import { pip } from '../../ui/pip/pipBus';
 import { ToastProvider } from '../../ui/Toast';
 import { SHAPES_TIP, SHAPES_TIP_MS } from '../shapesTip';
 import { openPuzzle } from './intent';

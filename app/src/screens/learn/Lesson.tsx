@@ -99,7 +99,7 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
       {writer === 'elsewhere' ? (
         <div className="lesson-cover">
           <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
-          <Button size="sm" variant="white" onClick={status.takeOver}>
+          <Button size="sm" variant="quiet" onClick={status.takeOver}>
             Use this tab
           </Button>
         </div>

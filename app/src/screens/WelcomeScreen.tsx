@@ -1,5 +1,5 @@
 // Welcome (the Alive direction, fix 4 and section 16): the wordmark, the huge headline, a tilted board with a square
-// picked, Pip cheering beside it, one line, then the stacked ways in: the sun button and "I know sudoku" full width
+// picked, one line, then the stacked ways in: the sun button and "I know sudoku" full width
 // under it, which opens "Start where?" (#/welcome/where, C3). Restore is its own button beside the wordmark (C3): it
 // brings your Gridschool back, it isn't about how much sudoku you know.
 // Leaving it either way counts as welcomed, so a new visit opens on Today.
@@ -8,7 +8,7 @@ import { markWelcomed, useSaveActions } from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { hrefFor, useRoute } from '../shell/router';
 import { Button, LinkButton } from '../ui/Button';
-import { Pip } from '../ui/pip/Pip';
+import { Brand } from '../ui/ScreenHeader';
 import { introHref, settingsHref } from './links';
 import { StartWhere } from './welcome/StartWhere';
 import './WelcomeScreen.css';
@@ -40,19 +40,6 @@ const peer = (i: number) =>
     i % 9 === SEL % 9 ||
     (Math.floor(i / 27) === Math.floor(SEL / 27) && Math.floor((i % 9) / 3) === Math.floor((SEL % 9) / 3)));
 
-export function Wordmark() {
-  return (
-    <span className="welcome-brand">
-      <span className="welcome-brand-mark" aria-hidden="true">
-        <img src={`${import.meta.env.BASE_URL}icons/mark.svg`} alt="" width={32} height={32} />
-      </span>
-      <span>
-        grid<b>school</b>
-      </span>
-    </span>
-  );
-}
-
 export default function WelcomeScreen() {
   const { rest } = useRoute();
   return rest[0] === 'where' ? <StartWhere /> : <Welcome />;
@@ -68,7 +55,7 @@ function Welcome() {
   return (
     <div className="welcome">
       <div className="welcome-top">
-        <Wordmark />
+        <Brand mark />
         {/* a returning player with a backup code (hunt B6): "Restore" alone under 360px wide */}
         <a
           className="welcome-restore"
@@ -94,17 +81,12 @@ function Welcome() {
             </span>
           ))}
         </div>
-        <span className="welcome-pip">
-          <Pip pose="cheering" size={64} />
-        </span>
       </div>
-      <p className="welcome-sub">
-        Short lessons show you where to look. Small puzzles let you try it. Pip helps when you’re stuck.
-      </p>
+      <p className="welcome-sub">Short lessons show you where to look. Small puzzles let you try it.</p>
       <div className="welcome-acts">
         <Button onClick={leave(introHref(1))}>Start with the basics</Button>
         {/* a player who knows the rules picks where to start (C3): Basics from Scanning, or a level's check */}
-        <LinkButton variant="white" href={hrefFor('welcome', 'where')}>
+        <LinkButton variant="quiet" href={hrefFor('welcome', 'where')}>
           I know sudoku
         </LinkButton>
       </div>

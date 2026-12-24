@@ -63,7 +63,7 @@ describe('the round end (step 7 round-end design)', () => {
     };
     expect(roundEnd(round, { passed: true }).tiles.map((x) => x.digit)).toEqual([7, 4, 0]);
   });
-  it('a clean round that masters the skill: six mint tiles, cheering, the mastered card', () => {
+  it('a clean round that masters the skill: six tiles right first time, the mastered card', () => {
     const r = roundEnd(finished(['first', 'first', 'first', 'first', 'first', 'first']), {
       passed: true,
       mastered: true,
@@ -71,18 +71,14 @@ describe('the round end (step 7 round-end design)', () => {
     });
     expect(r.state).toBe('mastered');
     expect(r.tiles.map((x) => x.kind)).toEqual(['first', 'first', 'first', 'first', 'first', 'first']);
-    expect(r.say).toBe('Six for six!');
-    expect(r.pose).toBe('cheering');
     expect(r.first).toBe(6);
     expect(r.total).toBe(6);
   });
 
-  it('a clean round, not mastered yet: a later try is tang, and Use it is still to do', () => {
+  it('a clean round, not mastered yet: a later try shows, and Use it is still to do', () => {
     const r = roundEnd(finished(['first', 'first', 'later', 'first', 'first', 'first']), { passed: true });
     expect(r.state).toBe('clean');
     expect(r.tiles[2]?.kind).toBe('later');
-    // the card says it counts; Pip says it passed (T12: not "counts" twice)
-    expect(r.say).toBe('Passed!');
     expect(r.applyLeft).toBe(1);
   });
 
@@ -90,7 +86,6 @@ describe('the round end (step 7 round-end design)', () => {
     const r = roundEnd(finished(['first', 'first', 'hint', 'first', 'first', 'first']), { passed: true });
     expect(r.state).toBe('clean');
     expect(r.tiles[2]?.kind).toBe('hint');
-    expect(r.say).toBe('Passed!');
     expect(r.hinted).toBe(false);
   });
 
@@ -100,13 +95,12 @@ describe('the round end (step 7 round-end design)', () => {
     expect(r.hinted).toBe(true);
   });
 
-  it('not clean: 1 more right first time to pass; a hint is pink; each tile opens its own answer', () => {
+  it('not clean: 1 more right first time to pass; each tile opens its own answer', () => {
     const r = roundEnd(finished(['first', 'later', 'first', 'hint', 'first', 'first']), {});
     expect(r.state).toBe('again');
     expect(r.tiles.map((x) => x.kind)).toEqual(['first', 'later', 'first', 'hint', 'first', 'first']);
     expect(r.first).toBe(4);
     expect(r.left).toBe(1);
-    expect(r.pose).toBe('thinking');
     // question 2 was answered twice (a wrong try, then right on the retry): its tile opens the first answer
     expect(r.tiles.map((x) => x.view)).toEqual([0, 1, 3, 4, 5, 6]);
   });

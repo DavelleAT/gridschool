@@ -14,7 +14,7 @@ describe('the answer sheet is read out without a doubled full stop (E2)', () => 
   const heard = (title: string, body: React.ReactNode) => {
     vi.useFakeTimers();
     render(
-      <AnswerPanel tone="right" title={title} pip={false}>
+      <AnswerPanel tone="right" title={title}>
         {body}
       </AnswerPanel>,
     );

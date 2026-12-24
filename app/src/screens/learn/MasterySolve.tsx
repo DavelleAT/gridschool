@@ -1,6 +1,6 @@
 // The solve that masters a skill (D6, the owner's mock 3). The last number sends the mint wave over the board from its
-// square, the coach and keys drop away, the board settles to its finished size inside its mint frame, "Solved!" pops in
-// with Pip, and the "Skill mastered" sticker stamps down with a small jolt. Then the counts and the way on.
+// square, the coach and keys drop away, the board settles to its finished size inside its mint frame, "Solved!" pops in,
+// and "Skill mastered" lands with a small jolt. Then the counts and the way on.
 // Reduced motion: the play screen cross-fades to the finished one, then the rest fades in together. Nothing moves.
 // The timings are the mock's, in ms from the last number. element.animate and not CSS, because motion off stops every
 // CSS animation (base.css) and the fades still have to show. A reload shows the end state, still.
@@ -9,12 +9,10 @@ import type { Technique } from '../../engine';
 import { announce } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import { easing, motionOn, play } from '../../ui/motion';
-import { Pip } from '../../ui/pip/Pip';
-import { SolvedMark } from '../../ui/SolvedMark';
 import { LessonBoard } from './lessonBoard';
 import { nameOf } from './model';
 import type { PlayPiece, PlayShot } from './playShot';
-import { SkillIcon } from './SkillIcon';
+import { SkillPic } from '../../ui/SkillPic';
 import type { AnyView } from './viewProps';
 import './masterysolve.css';
 
@@ -87,9 +85,9 @@ export function MasterySolve({ t, view, stats, shot, head, children }: Props) {
           easing: 'ease-out',
         }),
       );
-      leave(shot.side, { opacity: 0, translate: '0 14px' }, 200, 300, '--e-in');
-      from(at('.pip'), { opacity: 0, transform: 'translateY(18px) scale(0.8)' }, 950, 520, '--spring');
-      from(at('.mastery-sticker'), { opacity: 0, transform: 'scale(1.55) rotate(-7deg)' }, 1350, 320, '--spring');
+      leave(shot.side, { opacity: 0, translate: '0 14px' }, 200, 300, 'ease-in');
+      from(at('.mastery-top'), { opacity: 0, transform: 'scale(0.8)' }, 850, 420, '--spring');
+      from(at('.mastery-sticker'), { opacity: 0, transform: 'scale(1.4)' }, 1350, 320, '--spring');
       for (const el of rest) from(el, { opacity: 0, translate: '0 16px' }, 1700, 420, '--glide');
       from(at('.q-done-look'), { opacity: 0, translate: '0 16px' }, 1780, 420, '--glide');
     } else {
@@ -130,14 +128,11 @@ export function MasterySolve({ t, view, stats, shot, head, children }: Props) {
       </div>
       <div className={'use-done mastery-solve' + (shot ? ' is-new' : '')} ref={win}>
         <div className="mastery-top">
-          <h2 className="mastery-title">
-            <SolvedMark />
-          </h2>
-          <Pip pose="cheering" size={84} />
+          <h2 className="mastery-title">Solved!</h2>
         </div>
         <p className="mastery-sticker">
           <span className="mastery-tile">
-            <SkillIcon t={t} />
+            <SkillPic t={t} />
           </span>
           <span>
             <b>Skill mastered</b>

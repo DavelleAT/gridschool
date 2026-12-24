@@ -9,7 +9,6 @@ import { Dialog } from '../../ui/Dialog';
 import { setHapticsEnabled } from '../../ui/haptics';
 import { IconFlag, IconOffline, IconRefresh } from '../../ui/icons';
 import { setAppMotion } from '../../ui/motion';
-import { Pip } from '../../ui/pip/Pip';
 import { setSoundEnabled } from '../../ui/sound';
 import { useToast } from '../../ui/useToast';
 import { feedbackUrl } from '../feedback';
@@ -41,7 +40,7 @@ export function SettingsBridge() {
 
 // ---------------------------------------------------------------- offline
 
-/** A sun note on top of the screen. The app works offline; this only reassures. */
+/** A note on top of the screen. The app works offline; this only reassures. */
 export function OfflineBanner() {
   return (
     <div className="state-offline">
@@ -55,7 +54,7 @@ export function OfflineBanner() {
 // ---------------------------------------------------------------- loading
 
 /**
- * A skeleton of Today (or Learn's path) and Pip's line, while a screen's code arrives. It waits a moment first, so a fast load
+ * A skeleton of Today (or Learn's path) and a line, while a screen's code arrives. It waits a moment first, so a fast load
  * shows nothing at all instead of a flash.
  */
 export function LoadingScreen({ delay = 250, kind = 'today' }: { delay?: number; kind?: 'today' | 'path' }) {
@@ -81,7 +80,6 @@ export function LoadingScreen({ delay = 250, kind = 'today' }: { delay?: number;
           ))}
         </div>
         <p className="state-ld-say" role="status">
-          <Pip pose="thinking" size={48} />
           <span>Getting your path…</span>
         </p>
       </div>
@@ -96,7 +94,6 @@ export function LoadingScreen({ delay = 250, kind = 'today' }: { delay?: number;
       <div className="state-ld state-ld-row" />
       <div className="state-ld state-ld-row" />
       <p className="state-ld-say" role="status">
-        <Pip pose="thinking" size={48} />
         <span>Getting your puzzles…</span>
       </p>
     </div>
@@ -112,9 +109,6 @@ export function ErrorScreen({ code }: { code: string }) {
   }, []);
   return (
     <div className="state-error">
-      <div className="state-error-art">
-        <Pip pose="oops" size={140} />
-      </div>
       <h1 className="state-error-title" id="screen-title" tabIndex={-1} ref={title}>
         Something went wrong
       </h1>
@@ -130,7 +124,7 @@ export function ErrorScreen({ code }: { code: string }) {
         >
           Reload
         </Button>
-        <LinkButton variant="white" href={feedbackUrl('Error ' + code)} target="_blank" rel="noopener">
+        <LinkButton variant="quiet" href={feedbackUrl('Error ' + code)} target="_blank" rel="noopener">
           Tell me what happened<span className="sr-only"> (opens outside the app)</span>
         </LinkButton>
       </div>
@@ -176,7 +170,6 @@ export function SaveCover({ inline = false, backingUp = false }: { inline?: bool
         <Dialog
           open
           title="Gridschool is open in another tab."
-          pose="thinking"
           onClose={noop}
           actions={[{ label: 'Use this tab', onClick: status.takeOver }]}
         />
@@ -188,7 +181,6 @@ export function SaveCover({ inline = false, backingUp = false }: { inline?: bool
         <Dialog
           open
           title="Your progress is from a newer Gridschool."
-          pose="thinking"
           onClose={noop}
           actions={[
             {
@@ -211,7 +203,6 @@ export function SaveCover({ inline = false, backingUp = false }: { inline?: bool
         <Dialog
           open
           title="Can’t save on this device."
-          pose="oops"
           onClose={noop}
           actions={[
             { label: 'Try again', onClick: status.retry },
@@ -283,7 +274,7 @@ export function SaveFailedToast() {
     else if (cover) told.current = true;
     else if (!told.current) {
       told.current = true;
-      toast(SAVE_FAILED_LINE, <IconOffline />);
+      toast(SAVE_FAILED_LINE);
     }
   }, [saveFailed, cover, toast]);
   return null;

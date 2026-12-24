@@ -9,7 +9,7 @@ export function PlayOtherTab() {
   return (
     <div className="play-other-tab">
       <Banner>{RESTORE_MESSAGES.otherTab}</Banner>
-      <Button size="sm" variant="white" block={false} onClick={status.takeOver}>
+      <Button size="sm" variant="quiet" block={false} onClick={status.takeOver}>
         Use this tab
       </Button>
     </div>
