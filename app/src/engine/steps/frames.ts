@@ -8,6 +8,7 @@ import { boardOf, notePairs, whatIf, type LessonBeam, type StepLesson, type Watc
 const unitOf = ([i, line]: LessonBeam) =>
   line === 'box' ? boxOf(i) : line === 'row' || line === 'rrail' ? rowOf(i) : colOf(i);
 const sees = (a: number, b: number) => !!peers[a]?.includes(b);
+const inLine = (a: number, b: number) => rowOf(a) === rowOf(b) || colOf(a) === colOf(b);
 const plain = (p: string) => p.replace(/\{\w+\|([^}]+)\}/g, '$1').replace(/<\/?b>/g, '');
 const entries = (r: Readonly<Partial<Record<number, number>>> | undefined): [number, number][] =>
   Object.entries(r ?? {}).map(([i, d]) => [Number(i), d ?? 0]);
@@ -52,7 +53,12 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
       answer: s.alone ? [...(s.open ?? [])] : [],
       picked: [],
       outline: [...new Set((s.beams ?? []).map(unitOf))],
-      links: seers.flatMap((i) => out.filter((j) => sees(i, j)).map((j): [number, number] => [i, j])),
+      // a line along a row or column says it; a slanted one, across a box, is only for a square with no other
+      links: seers.flatMap((i) =>
+        out
+          .filter((j) => sees(i, j) && (inLine(i, j) || !seers.some((k) => k !== i && inLine(k, j))))
+          .map((j): [number, number] => [i, j]),
+      ),
       ruled: [...(s.out ?? [])],
       red: s.pop || own ? [] : cut,
       marked: [],

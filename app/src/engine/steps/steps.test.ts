@@ -346,7 +346,18 @@ describe('Hidden singles', () => {
     only(second, 3, 'box');
     g[second] = 3;
     const tip = step('tip');
-    only(notePairs(tip.hi, 0)[0]?.[0] ?? -1, tip.n ?? 0, 'box');
+    // every box where the tip's number has one note left is shown, not only one of them
+    const alone = notePairs(tip.hi, 0).map(([i]) => i);
+    for (const i of alone) only(i, tip.n ?? 0, 'box');
+    const lone = Array.from({ length: 9 }, (_, b) =>
+      (units[18 + b] ?? []).filter((i) => (tip.m?.[i] ?? 0) & bit(tip.n ?? 0)),
+    );
+    expect(
+      lone
+        .filter((x) => x.length === 1)
+        .flat()
+        .sort((a, b) => a - b),
+    ).toEqual(alone);
   });
 });
 

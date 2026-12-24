@@ -14,8 +14,8 @@ const [A, B, C] = [25, 34, 52];
 /** where the column's 3 goes, and then the box's */
 const [END, END2] = [70, 72];
 const COLUMN = [A, B, C, END];
-/** a hidden single for another number: the only 4 in the middle-left box */
-const TIP = 46;
+/** hidden singles for another number: the only 4 in the top-right box and in the middle-left box */
+const TIPS = [26, 46];
 /** the 3 that the first one takes out of the notes */
 const GONE = 63;
 const column: LessonBeam = [END, 'crail'];
@@ -155,13 +155,13 @@ export const lesson: StepLesson = {
       id: 'tip',
       part: 'tip',
       h: 'Where to look first',
-      p: 'Boxes are the easiest place to spot them. Take one number, like 4 here, and count its notes in each box. The {beam|middle-left box} has just one.',
+      p: 'Boxes are the easiest place to spot them. Take one number, like 4 here, and count its notes in each box. {beam|Two boxes} have just one, so the 4 goes there.',
       g: G2,
       m: M2,
       n: 4,
       solo: 4,
-      beams: [[TIP, 'box']],
-      hi: [TIP],
+      beams: TIPS.map((i): LessonBeam => [i, 'box']),
+      hi: TIPS,
       dim: 4,
     },
     {
