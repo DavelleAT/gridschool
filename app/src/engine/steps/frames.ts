@@ -14,9 +14,7 @@ const entries = (r: Readonly<Partial<Record<number, number>>> | undefined): [num
 
 /** Corner or center notes, as masks. */
 const small = (notes: WatchStep['corner'], used: boolean) =>
-  used
-    ? (Array.from({ length: 81 }, (_, i) => (notes?.[i] ?? []).reduce((x, d) => x | bit(d), 0)) as WalkthroughView['m'])
-    : null;
+  used ? Array.from({ length: 81 }, (_, i) => (notes?.[i] ?? []).reduce<number>((x, d) => x | bit(d), 0)) : null;
 
 export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
   const corner = lesson.steps.some((s) => s.corner),
@@ -45,7 +43,7 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
     const out = [...(s.out ?? []), ...(own ? cut.map((x) => Number(x.split(':')[0])) : [])];
     const set = (r: string, list: readonly number[] = []): [number, string][] => list.map((i) => [i, r]);
     const view: WalkthroughView = {
-      b: b as WalkthroughView['b'],
+      b,
       m: [...(m ?? empty)] as WalkthroughView['m'],
       given: [...g] as WalkthroughView['given'],
       corner: small(s.corner, own),

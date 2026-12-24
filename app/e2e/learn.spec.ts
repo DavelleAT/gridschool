@@ -274,7 +274,10 @@ for (const [id, title, on] of [
     const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
     await open(page, 'learn', 'light', (s) => {
       if (id === 'scan') return;
-      if (id === 'swordfish') return master(s);
+      if (id === 'swordfish') {
+        master(s);
+        return;
+      }
       for (const k of ['scan', 'corner', 'notes', 'elim', 'nakedsingle'])
         Object.assign(s.learn.lessons[k] ?? {}, { mastered: true, passed: true, learned: true, drilled: true });
     });
