@@ -62,7 +62,7 @@ const STEPS = {
   xwing: 19,
   skyscraper: 17,
   kite: 16,
-  er: 19,
+  er: 17,
   colouring: 19,
   swordfish: 19,
   xywing: 15,

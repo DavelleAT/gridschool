@@ -746,7 +746,7 @@ describe('Empty Rectangle', () => {
     const [r, c] = [Math.floor((inRow[0] ?? 0) / 9), (inColumn[0] ?? 0) % 9];
     expect(step('empty-rectangle').lit).toEqual(box.filter((i) => Math.floor(i / 9) !== r && i % 9 !== c));
   });
-  it('each way ends with a 5 that sees the square it erases, and pretending it’s 5 leaves the box no place', async () => {
+  it('each way ends with a 5 that sees the square it erases', async () => {
     const lesson = await load(S.ER);
     const step = (id: string) => lesson.steps.find((s) => s.id === id) ?? ({} as Partial<WatchStep>);
     const target = step('erase').open?.[0] ?? -1;
@@ -759,10 +759,6 @@ describe('Empty Rectangle', () => {
     expect(plain(step('near-and-far-ends').p ?? '')).toBe(
       `One end is in column ${String((near % 9) + 1)}, in line with the box. That’s the near end. The other one, in column ${String((far % 9) + 1)}, is the far end.`,
     );
-    const box = step('box-notes').open ?? [];
-    const gone = notePairs(step('breaks-a-rule').cut, 0).map(([i]) => i);
-    for (const i of box) expect(gone).toContain(i);
-    expect(nums(step('breaks-a-rule').trial).map(([i]) => i)).toEqual([target]);
   });
 });
 
@@ -816,6 +812,14 @@ describe('where someone left off', () => {
       ['strong-links-connection', 'strong-links-connection'],
     ];
     for (const [old, now] of was) expect(await at(S.XWING, { watchStep: old, watchFrame: 3 }), old).toBe(now);
+  });
+  it('someone who stopped on Empty Rectangle’s second proof opens the step that says it can’t be 5', async () => {
+    for (const saved of [
+      { watchStep: 'contradiction', watchFrame: 12 },
+      { watchStep: 'breaks-a-rule', watchFrame: 13 },
+      { watchFrame: 13 }, // the old lesson, before steps had names
+    ])
+      expect(await at(S.ER, saved)).toBe('sees-both');
   });
   it('every step of the shipped lessons, and of the ones before those, has a place', async () => {
     const old = {
