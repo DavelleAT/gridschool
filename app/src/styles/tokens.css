@@ -261,6 +261,7 @@
   [data-theme='light'],
   [data-theme='dark'] {
     --line: var(--ink-2);
+    --rule: var(--ink);
   }
 }
 /* short phones */

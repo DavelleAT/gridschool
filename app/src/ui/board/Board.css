@@ -122,7 +122,8 @@
   display: grid;
   grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
   place-items: center;
-  font: 700 calc(var(--c) * 0.335) / 0.76 var(--text);
+  /* never under 9px, on the small boards some lessons have */
+  font: 700 max(9px, calc(var(--c) * 0.335)) / 0.76 var(--text);
   font-feature-settings: 'tnum';
   color: var(--ink);
   transition: opacity 0.3s;
@@ -137,7 +138,7 @@
   z-index: 1;
   inset: 0;
   pointer-events: none;
-  font: 700 calc(var(--c) * 0.32) / 0.76 var(--text);
+  font: 700 max(9px, calc(var(--c) * 0.32)) / 0.76 var(--text);
   font-feature-settings: 'tnum';
   color: var(--ink);
   transition: opacity 0.3s;
@@ -173,7 +174,7 @@
   align-content: center;
   align-items: center;
   gap: 0.14em;
-  font-size: calc(var(--c) * 0.36);
+  font-size: max(9px, calc(var(--c) * 0.36));
 }
 .board-center-4 {
   font-size: calc(var(--c) * 0.335);
@@ -193,7 +194,7 @@
 }
 /* Bigger text (Settings): full notes a size up and heavier, still inside their thirds */
 :root[data-text='bigger'] .board-notes {
-  font-size: calc(var(--c) * 0.385);
+  font-size: max(10.5px, calc(var(--c) * 0.385));
   font-weight: 800;
 }
 :root[data-text='bigger'] .board-marks {
@@ -320,8 +321,8 @@
   background: var(--open);
   transform: rotate(-38deg);
 }
-/* what a hint isn't about */
-.board-cell.m-quiet :is(.board-digit, .board-notes, .board-marks) {
+/* a number a hint isn't about */
+.board-cell.m-quiet .board-digit {
   opacity: 0.7;
 }
 /* Coloring's two sets: a green circle and a pink diamond */
@@ -380,13 +381,19 @@
   outline-offset: -3px;
   z-index: 3;
 }
-/* on a pink square the ring is ink, so it still shows */
-.board-cell:is(.is-open, .m-alone, .is-wrong.is-sel):focus-visible {
+/* on a pink square or in a green area the ring is ink, so it still shows */
+:where(.board:has(.board-beam:not(.is-off))) .board-cell:focus-visible,
+.board-cell:is(.is-open, .m-alone, .m-area, .m-shade, .m-row, .m-col, .m-box, .m-blue):focus-visible {
   outline-color: var(--ink);
 }
 .board-cell:is(.is-lit, .is-awake):focus-visible,
 .board-solved .board-cell:focus-visible {
   outline-color: var(--seen-ink);
+}
+/* a wrong square keeps its pink outline, with the ring inside it */
+.board-cell.is-wrong:focus-visible {
+  outline: 2px solid var(--bad-ink);
+  outline-offset: -5px;
 }
 
 /* ---- color-blind shapes: a small filled square on right squares, a small x on wrong ones, top right ---- */
@@ -498,7 +505,7 @@
   background: var(--seen);
   box-shadow: none;
 }
-.board-cell.m-right :is(.board-digit, .board-notes, .board-marks) {
+.board-cell.m-right :is(.board-digit, .board-notes, .board-marks, .board-notes i, .board-marks b) {
   color: var(--seen-ink);
 }
 .board-cell.m-answer {
@@ -633,7 +640,7 @@
 .board-cell .board-notes i:is(.n-link, .n-red, .n-marked, .n-hi) {
   width: 100%;
   height: 100%;
-  font-size: 0.88em;
+  font-size: max(8px, 0.88em);
 }
 .board-cell .board-marks b:is(.n-link, .n-red, .n-marked, .n-hi, .n-new) {
   width: 1.1em;

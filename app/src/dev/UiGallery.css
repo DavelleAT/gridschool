@@ -136,12 +136,10 @@
   width: 52px;
   container-type: normal;
   overflow: visible;
+  background: var(--cell);
 }
 .gal-square.board > * {
   --c: 52px;
-}
-.gal-square .board-cell {
-  background: var(--cell);
 }
 /* the pad fills a height; here it gets a phone's */
 .gal-pad {

@@ -4,6 +4,7 @@ import { devBase } from './ports';
 // no console errors, no sideways scroll, AA text contrast against the real colors behind each text, 44px tap
 // targets (board squares excepted, per D-screens), a visible focus ring on every Tab stop, the board's keyboard,
 // the dialog, and motion off.
+import { addBoardLayers, type BoardLayers } from './board-layers';
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(({ page }) => {
@@ -35,6 +36,7 @@ async function open(page: Page, query = '') {
 
 // In-page color math, shared by the checks below (added once per page).
 async function addColorMath(page: Page) {
+  await addBoardLayers(page);
   await page.evaluate(() => {
     type RGBA = [number, number, number, number];
     const w = window as unknown as Record<string, unknown>;
@@ -90,8 +92,10 @@ async function addColorMath(page: Page) {
           )
             c = parse(a.backgroundColor);
         }
-        if (c[3] > 0) layers.push(c);
-        if (c[3] >= 1) break;
+        if (e.matches('.board-cell'))
+          layers.push(...(window as unknown as { __boardLayers: BoardLayers }).__boardLayers(e, parse));
+        else if (c[3] > 0) layers.push(c);
+        if (layers.some((l) => l[3] >= 1)) break;
       }
       let acc: RGBA = [1, 1, 1, 1];
       for (const l of layers.reverse()) acc = over(l, acc);
@@ -103,7 +107,7 @@ async function addColorMath(page: Page) {
       return o;
     };
     const exempt = (el: Element) =>
-      !!el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"], .sr-only, svg');
+      !!el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"], .ui-row-off, .sr-only, svg');
     w.__cm = { parse, over, ratio, bgOf, opacityOf, exempt };
   });
 }
@@ -219,7 +223,8 @@ for (const theme of ['light', 'dark'] as const) {
           if (!el.matches(':focus-visible')) return `${name}: no :focus-visible`;
           if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2) return `${name}: no ring`;
           const ring = cm.parse(cs.outlineColor);
-          const behind = cm.bgOf(el.parentElement ?? el);
+          // a board square's ring is drawn inside it, on the square's own color
+          const behind = cm.bgOf(el.matches('.board-cell') ? el : (el.parentElement ?? el));
           const r = cm.ratio(ring, behind);
           return r < 3 ? `${name}: ring ${r.toFixed(2)}:1` : null;
         }, k);
@@ -260,16 +265,21 @@ test('the board is one Tab stop; arrows move, digits place, a wrong one is marke
 
 test('notes mode writes notes; color-blind shapes follow their switch', async ({ page }) => {
   await open(page, '&motion=off');
+  const tryIt = page.getByRole('region', { name: 'Try it' });
   const board = page.getByRole('grid', { name: 'Practice board' });
   await board.locator('[data-i="16"]').click();
-  await page.getByRole('toolbar').last().getByRole('button', { name: /Notes/ }).click();
-  await page
-    .getByRole('group', { name: 'Number keys, notes mode' })
+  await tryIt.getByRole('toolbar').getByRole('button', { name: /Notes/ }).click();
+  await tryIt
+    .getByRole('group', { name: 'Number keys, notes on' })
     .getByRole('button', { name: /^Note 9/ })
     .click();
   await expect(board.locator('[data-i="16"]')).toHaveAttribute('aria-label', 'Row 2, column 8, empty, notes 3 4 9');
   await page.getByRole('switch', { name: 'Color-blind shapes' }).click();
-  await expect(board).toHaveClass(/board-shapes/);
+  // a wrong number: its small x
+  await tryIt.getByRole('toolbar').getByRole('button', { name: /Notes/ }).click();
+  await board.locator('[data-i="16"]').focus();
+  await page.keyboard.press('9');
+  await expect(board.locator('[data-i="16"] > .board-shape')).toHaveCount(1);
 });
 
 test('the dialog: focus inside, Escape closes, focus goes back', async ({ page }) => {

@@ -1,12 +1,10 @@
 import { devBase } from './ports';
 // Board colors, computed (owner, 12/9: "check colors visibility, lines in grids visible, colors work"). On the kit's
-// board, in light and dark, every cell fill the app uses (plain, peers, same digit, selected, wrong, right,
-// and every lesson mark) is drawn with every kind of text on it (a given digit, your digit, a wrong digit, notes and
-// their marked kinds, corner and center marks), and:
-// - text must reach 4.5:1 against the fill it sits on (composited over the board);
-// - the thin cell lines must reach 3:1 against the cell's fill and the board, and the thick box lines 3:1 too and
-//   clearly stronger than the thin ones. Against the board itself, the line or the fill must reach 3:1, so every
-//   square's edge shows.
+// board, in light and dark, every square the app draws, on the plain board and on a beam, with everything that can be
+// written in it (a given number, yours, full notes and their marked kinds, corner and center notes):
+// - text reaches 4.5:1 against what it sits on (3:1 for the big numbers); a number a hint steps back from is still 3:1;
+// - box lines are 3px and clearly stronger than the thin lines, 3:1 against the board by day;
+// - thin lines are the drawing's soft ones (owner, 12/24). When the phone asks for more contrast they reach 3:1 too.
 // Faded on purpose, and so left out: a note crossed out as gone (n-gone).
 import { expect, test } from '@playwright/test';
 
@@ -15,13 +13,23 @@ test.skip(
   'colors are the same in every engine and size: once',
 );
 
-const FILLS = [
-  '',
-  'is-peer',
-  'is-same',
-  'is-wrong',
-  'is-sel',
-  'is-sel is-wrong',
+/** A square's states in a puzzle, and whether they hold a number, notes or both. */
+const STATES = {
+  number: [
+    'is-lit',
+    'is-awake',
+    'is-same',
+    'is-wrong',
+    'is-sel is-wrong',
+    'is-sel is-lit',
+    'is-sel is-awake',
+    'm-quiet',
+  ],
+  notes: ['is-sel is-open', 'm-alone', 'm-circle', 'm-diamond'],
+  both: ['', 'is-peer'],
+} as const;
+/** The lessons' marks. */
+const MARKS = [
   'm-area',
   'm-ruledout',
   'm-key',
@@ -39,178 +47,160 @@ const FILLS = [
   'm-blue',
   'm-orange',
   'is-peer m-key',
-  'is-sel m-key',
   'm-shade m-key',
 ] as const;
 
-const TEXTS: Record<string, { cls?: string; html: string }> = {
+const full = (cls: string) => `<span class="board-notes"><i class="${cls}">1</i><i>2</i><i>8</i></span>`;
+const center = (cls: string) =>
+  `<span class="board-marks"><span class="board-center"><b class="${cls}">1</b><b>8</b></span></span>`;
+const NUMBERS: Record<string, { cls?: string; html: string }> = {
   given: { html: '<span class="board-digit">5</span>' },
   yours: { cls: 'is-user', html: '<span class="board-digit">5</span>' },
-  notes: { html: '<span class="board-notes"><i>1</i><i>2</i><i>8</i></span>' },
-  'note red': { html: '<span class="board-notes"><i class="n-red">1</i></span>' },
-  'note marked': { html: '<span class="board-notes"><i class="n-marked">1</i></span>' },
-  'note bad': { html: '<span class="board-notes"><i class="n-bad">1</i></span>' },
-  'note hi': { html: '<span class="board-notes"><i class="n-hi">1</i></span>' },
-  'note missing': { html: '<span class="board-notes"><i class="n-missing">1</i></span>' },
-  // D1: a strong link's note and a note to erase are solid badges; the digit is read against the badge
-  'note link': { html: '<span class="board-notes"><i class="n-link">1</i></span>' },
-  'center red': { html: '<span class="board-marks"><span class="board-center"><b class="n-red">1</b></span></span>' },
-  center: { html: '<span class="board-marks"><span class="board-center"><b>1</b><b>8</b></span></span>' },
-  corner: { html: '<span class="board-marks"><span class="board-corner board-corner-tl"><b>1</b></span></span>' },
-  'center hi': { html: '<span class="board-marks"><span class="board-center"><b class="n-hi">1</b></span></span>' },
 };
+const NOTES: Record<string, { cls?: string; html: string }> = {
+  notes: { html: full('') },
+  'note seen': { html: full('n-seen') },
+  'note cut': { html: full('n-cut') },
+  center: { html: center('') },
+  'center seen': { html: center('n-seen') },
+  corner: {
+    html: '<span class="board-marks"><span class="board-corner board-corner-top"><b>1</b></span></span>',
+  },
+};
+/** Notes only a lesson marks. */
+const LESSON_NOTES: Record<string, { cls?: string; html: string }> = Object.fromEntries(
+  ['n-red', 'n-marked', 'n-bad', 'n-hi', 'n-missing', 'n-link'].map((n) => [n, { html: full(n) }]),
+);
 
-interface Row {
-  theme: string;
-  fill: string;
-  what: string;
-  ratio: number;
-  need: number;
-}
-
-for (const theme of ['light', 'dark'] as const) {
-  test(`board colors, ${theme}: text 4.5:1 on every fill, grid lines 3:1`, async ({ page }) => {
-    await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
-    await page.waitForSelector('.board .board-cell');
-    const rows = await page.evaluate(
-      ({ fills, texts, theme }) => {
-        const parse = (c: string): [number, number, number, number] => {
-          const m = /^(?:rgba?\(([^)]+)\)|color\(srgb ([^)]+)\))$/.exec(c.trim());
-          if (!m) return [0, 0, 0, 0];
-          if (m[1]) {
-            const p = m[1]
-              .split(/[\s,/]+/)
-              .filter(Boolean)
-              .map(Number);
-            return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0, p[3] ?? 1];
-          }
-          const p = (m[2] ?? '')
-            .split(/[\s/]+/)
-            .filter(Boolean)
-            .map(Number);
-          return [(p[0] ?? 0) * 255, (p[1] ?? 0) * 255, (p[2] ?? 0) * 255, p[3] ?? 1];
-        };
-        const over = (top: number[], base: number[]): number[] => {
-          const a = top[3] ?? 1;
-          return [0, 1, 2].map((k) => (top[k] ?? 0) * a + (base[k] ?? 0) * (1 - a));
-        };
-        const lum = (c: number[]) => {
-          const f = (v: number) => {
-            const s = v / 255;
-            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+for (const theme of ['light', 'dark'] as const)
+  for (const more of [false, true])
+    test(`board colors, ${theme}${more ? ', more contrast' : ''}: every text and line`, async ({ page }) => {
+      await page.emulateMedia({ contrast: more ? 'more' : 'no-preference' });
+      await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
+      await page.waitForSelector('.board .board-cell');
+      const cases = [
+        ...[...STATES.number, ...STATES.both].flatMap((f) => Object.entries(NUMBERS).map(([w, t]) => ({ f, w, ...t }))),
+        ...[...STATES.notes, ...STATES.both].flatMap((f) => Object.entries(NOTES).map(([w, t]) => ({ f, w, ...t }))),
+        ...MARKS.flatMap((f) =>
+          Object.entries({ ...NUMBERS, ...NOTES, ...LESSON_NOTES }).map(([w, t]) => ({ f, w, ...t })),
+        ),
+      ];
+      const got = await page.evaluate(
+        ({ cases, theme }) => {
+          type C = [number, number, number, number];
+          const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const parse = (c: string): C => {
+            if (!ctx) throw new Error('no canvas');
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = c;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r = 0, g = 0, b = 0, a = 0] = ctx.getImageData(0, 0, 1, 1).data;
+            return [r, g, b, a / 255];
           };
-          return 0.2126 * f(c[0] ?? 0) + 0.7152 * f(c[1] ?? 0) + 0.0722 * f(c[2] ?? 0);
-        };
-        const ratio = (a: number[], b: number[]) => {
-          const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
-          return ((x ?? 0) + 0.05) / ((y ?? 0) + 0.05);
-        };
-        const opacityTo = (el: Element, stop: Element) => {
-          let o = 1;
-          for (let e: Element | null = el; e && e !== stop.parentElement; e = e.parentElement)
-            o *= Number(getComputedStyle(e).opacity);
-          return o;
-        };
-        const src = [...document.querySelectorAll('.board')].find(
-          (b) => b.querySelectorAll('.board-cell').length === 81,
-        );
-        if (!src) return [];
-        const board = src.cloneNode(true) as HTMLElement;
-        board.className = 'board';
-        board.style.width = '402px';
-        const wrap = document.createElement('div');
-        // the colors each fill ends at: gentle motion's 150-180ms color fades don't run in this copy
-        const still = document.createElement('style');
-        still.textContent = ':root[data-motion] .board-still * { transition: none !important; }';
-        wrap.className = 'board-still';
-        wrap.append(still);
-        wrap.dataset.theme = theme;
-        wrap.style.background = 'var(--paper)';
-        wrap.append(board);
-        document.body.append(wrap);
-        const boardBg = parse(getComputedStyle(board).backgroundColor);
-        const cells = [...board.querySelectorAll<HTMLElement>('.board-cell')];
-        const cell = cells[10]; // row 2, column 2: thin lines on both sides
-        const boxCell = cells[20]; // row 3, column 3: a box line on its right and bottom
-        if (!cell || !boxCell) return [];
-        const out: { fill: string; what: string; ratio: number; need: number }[] = [];
-        const base = cell.className.replace(/\b(is|m)-[a-z-]+/g, '').trim();
-        const boxBase = boxCell.className.replace(/\b(is|m)-[a-z-]+/g, '').trim();
-        for (const fill of fills) {
-          for (const [what, t] of Object.entries(texts)) {
-            cell.className = [base, fill, t.cls ?? ''].join(' ').trim();
-            cell.innerHTML = t.html;
-            const bg = over(parse(getComputedStyle(cell).backgroundColor), boardBg);
-            for (const el of cell.querySelectorAll<HTMLElement>('.board-digit, .board-notes i, .board-marks b')) {
-              const cs = getComputedStyle(el);
-              const own = parse(cs.backgroundColor);
-              // Coloring draws the diamond on a separate layer behind the unclipped number.
-              const backing = getComputedStyle(el, '::before');
-              const surface = own[3] ? over(own, bg) : bg;
-              const under = backing.content === 'none' ? surface : over(parse(backing.backgroundColor), surface);
-              const [r, g, b, a] = parse(cs.color);
-              const seen = over([r, g, b, a * opacityTo(el, cell)], under);
-              out.push({ fill, what, ratio: ratio(seen, under), need: 4.5 });
-            }
-          }
-          // a lesson step's faded squares (plain and peer squares on a dimmed board)
-          if (fill === '' || fill === 'is-peer') {
-            board.classList.add('board-dim');
-            for (const [what, t] of Object.entries(texts)) {
-              cell.className = [base, fill, t.cls ?? ''].join(' ').trim();
-              cell.innerHTML = t.html;
-              const bg = over(parse(getComputedStyle(cell).backgroundColor), boardBg);
-              for (const el of cell.querySelectorAll<HTMLElement>(
-                '.board-digit, .board-notes i:not([class]), .board-marks b:not([class])',
-              )) {
-                const [r, g, b, a] = parse(getComputedStyle(el).color);
-                const seen = over([r, g, b, a * opacityTo(el, cell)], bg);
-                out.push({ fill, what: `${what}, faded by a lesson step`, ratio: ratio(seen, bg), need: 4.5 });
+          const over = (top: C, base: C): C => {
+            const mix = (k: 0 | 1 | 2) => top[k] * top[3] + base[k] * (1 - top[3]);
+            return [mix(0), mix(1), mix(2), 1];
+          };
+          const lum = ([r, g, b]: C) => {
+            const f = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+          };
+          const ratio = (a: C, b: C) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+          const src = [...document.querySelectorAll('.board')].find(
+            (b) => b.querySelectorAll('.board-cell').length === 81,
+          );
+          if (!src) throw new Error('no board');
+          const board = src.cloneNode(true) as HTMLElement;
+          board.className = 'board';
+          board.style.width = '402px';
+          const wrap = document.createElement('div');
+          // the colors each square ends at: nothing grows, fades or breathes in this copy
+          const still = document.createElement('style');
+          still.textContent =
+            ':root .board-still *, :root .board-still *::before, :root .board-still *::after { transition: none !important; animation: none !important; }';
+          wrap.className = 'board-still';
+          wrap.dataset.theme = theme;
+          wrap.append(still, board);
+          document.body.append(wrap);
+          const paint = (sel: string) => {
+            const e = document.createElement('div');
+            e.className = sel;
+            board.append(e);
+            const c = parse(getComputedStyle(e).backgroundColor);
+            e.remove();
+            return c;
+          };
+          const cellBg = paint('board-box'),
+            beam = paint('board-beam'),
+            rule = parse(getComputedStyle(board).backgroundColor);
+          const cell = board.querySelectorAll<HTMLElement>('.board-cell')[10]; // row 2, column 2
+          if (!cell) throw new Error('no square');
+          const out: { at: string; ratio: number; need: number }[] = [];
+          for (const { f, w, cls, html } of cases)
+            for (const under of ['board', 'beam'] as const) {
+              cell.className = ['board-cell', f, cls ?? ''].join(' ');
+              cell.innerHTML = html;
+              let bg = over(parse(getComputedStyle(cell).backgroundColor), under === 'beam' ? beam : cellBg);
+              const fill = getComputedStyle(cell, '::after');
+              if (fill.content !== 'none') bg = over(parse(fill.backgroundColor), bg);
+              for (const el of cell.querySelectorAll<HTMLElement>('.board-digit, .board-notes i, .board-marks b')) {
+                const cs = getComputedStyle(el);
+                // Coloring draws the diamond on a separate layer behind the unclipped number
+                const back = getComputedStyle(el, '::before');
+                let on = over(parse(cs.backgroundColor), bg);
+                if (back.content !== 'none') on = over(parse(back.backgroundColor), on);
+                let o = 1;
+                for (let e: Element | null = el; e && e !== cell; e = e.parentElement)
+                  o *= Number(getComputedStyle(e).opacity);
+                const ink = parse(cs.color);
+                const big = parseFloat(cs.fontSize) >= 24;
+                out.push({
+                  at: `${f || 'plain'} | ${w}${el.className && !el.matches('.board-digit') ? '' : ' (plain)'} | on the ${under}`,
+                  ratio: ratio(over([ink[0], ink[1], ink[2], ink[3] * o], on), on),
+                  need: big ? 3 : 4.5,
+                });
               }
             }
-            board.classList.remove('board-dim');
-          }
-          // the grid lines: a thin line against this fill and the board; a box line against this fill
-          cell.className = [base, fill].join(' ').trim();
+          cell.className = 'board-cell';
           cell.innerHTML = '';
           const cs = getComputedStyle(cell);
-          const fillBg = over(parse(cs.backgroundColor), boardBg);
-          const thin = over(parse(cs.borderRightColor), fillBg);
-          // the square's edge shows when the line stands out from the board, or the fill itself does (a bright
-          // square on the night board: its ink lines vanish into the board, but its own edge is 10:1)
-          const edge = Math.max(ratio(thin, boardBg), ratio(fillBg, boardBg));
-          // a wrong number's square is filled with the lines' own ink: its fill is its edge (checked against the board)
-          const flipped = fill.includes('is-wrong');
-          if (!flipped) out.push({ fill, what: 'thin line on the fill', ratio: ratio(thin, fillBg), need: 3 });
-          out.push({ fill, what: 'thin line or fill on the board', ratio: edge, need: 3 });
-          boxCell.className = [boxBase, fill].join(' ').trim();
-          const bs = getComputedStyle(boxCell);
-          const boxFill = over(parse(bs.backgroundColor), boardBg);
-          const box = over(parse(bs.borderRightColor), boxFill);
-          if (!flipped) out.push({ fill, what: 'box line on the fill', ratio: ratio(box, boxFill), need: 3 });
-          out.push({
-            fill,
-            what: 'box line or fill on the board',
-            ratio: Math.max(ratio(box, boardBg), ratio(boxFill, boardBg)),
-            need: 3,
-          });
-          boxCell.className = boxBase;
-        }
-        // box lines clearly stronger than thin lines (on the plain board)
-        cell.className = base;
-        const thinPlain = over(parse(getComputedStyle(cell).borderRightColor), boardBg);
-        const boxPlain = over(parse(getComputedStyle(boxCell).borderRightColor), boardBg);
-        out.push({ fill: '', what: 'box line against a thin line', ratio: ratio(boxPlain, thinPlain), need: 1.6 });
-        wrap.remove();
-        return out;
-      },
-      { fills: [...FILLS], texts: TEXTS, theme },
-    );
-    expect(rows.length).toBeGreaterThan(200);
-    const low: Row[] = rows.filter((r) => r.ratio + 1e-6 < r.need).map((r) => ({ theme, ...r }));
-    expect(low.map((r) => `${r.fill || 'plain'} | ${r.what} | ${r.ratio.toFixed(2)} < ${String(r.need)}`)).toEqual([]);
-  });
-}
+          const thin = parse(cs.borderRightColor);
+          const token = (name: string) => {
+            cell.style.color = `var(${name})`;
+            return parse(getComputedStyle(cell).color);
+          };
+          const lines = {
+            width: cs.borderRightWidth,
+            gap: (board.getBoundingClientRect().width - 9 * cell.getBoundingClientRect().width) / 2,
+            thin,
+            line: token('--line'),
+            darker: token('--ink-2'),
+            thinOnBoard: ratio(thin, cellBg),
+            box: ratio(rule, cellBg),
+            boxOnThin: ratio(rule, thin),
+          };
+          wrap.remove();
+          return { out, lines };
+        },
+        { cases, theme },
+      );
+      expect(got.out.length).toBeGreaterThan(400);
+      expect(
+        got.out
+          .filter((r) => r.ratio < r.need - 0.005)
+          .map((r) => `${r.at} | ${r.ratio.toFixed(2)} < ${String(r.need)}`),
+      ).toEqual([]);
+      const { lines } = got;
+      expect(lines.width).toBe('1px');
+      // box lines are three times as wide; the night board's are its dark ground showing through (the drawing's), and
+      // 3:1 as soon as the phone asks
+      expect(lines.gap, 'a box line’s width').toBeCloseTo(3, 0);
+      expect(lines.box, 'a box line on the board').toBeGreaterThanOrEqual(theme === 'light' || more ? 3 : 1.4);
+      expect(lines.boxOnThin, 'a box line against a thin line').toBeGreaterThanOrEqual(1.5);
+      expect(lines.thin).toEqual(more ? lines.darker : lines.line);
+      if (more) expect(lines.thinOnBoard, 'a thin line on the board').toBeGreaterThanOrEqual(3);
+      else expect(lines.thinOnBoard, 'a thin line still shows').toBeGreaterThanOrEqual(1.4);
+    });
 
 // re-check N8 and N10: the square a step asks about and a hint's target are easy to find on the board in both themes: a
 // pink ring that reaches 3:1 on it

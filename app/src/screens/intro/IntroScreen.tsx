@@ -738,7 +738,7 @@ interface FirstState {
   wrong: number[];
 }
 
-/** The first sudoku: a real puzzle's screen, with eight squares to go. */
+/** The first sudoku: a real puzzle's screen, with six squares to go. */
 function Step6({ onDone, title }: { onDone: () => void; title: Ref<HTMLHeadingElement> }) {
   const start = firstSudoku();
   // a reload keeps the digits and notes entered so far (fix T19); a solved board starts over

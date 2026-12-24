@@ -150,7 +150,8 @@ export function viewProps(v: AnyView): Omit<BoardProps, 'onSelect' | 'onDigit' |
       clash: clash ? (v.clash ?? []).filter(([, at]) => at !== sq) : (v.clash ?? []),
       chains: v.chains ?? [],
       outline: v.outline,
-      filled: v.b,
+      // a number a step tries out is in the way too: its square shows it in place of its notes
+      filled: v.b.map((x, i) => x || (ghosts[i] ?? 0)),
       notes,
     }),
     highlightPeers: false,

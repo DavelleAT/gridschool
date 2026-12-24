@@ -1,6 +1,7 @@
 // Page checks for the Play screens, computed in the page: AA text contrast against the real colors behind each
 // text, 44px targets (board squares excepted, as D-screens says), a 3:1 focus ring on every Tab stop, no sideways
 // scroll, nothing under the tab pill, and motion off.
+import { addBoardLayers, type BoardLayers } from './board-layers';
 import { expect, type Page } from '@playwright/test';
 
 export async function noSideScroll(page: Page) {
@@ -12,6 +13,7 @@ export async function noSideScroll(page: Page) {
 }
 
 async function addColorMath(page: Page) {
+  await addBoardLayers(page);
   await page.evaluate(() => {
     type RGBA = [number, number, number, number];
     const w = window as unknown as Record<string, unknown>;
@@ -58,25 +60,9 @@ async function addColorMath(page: Page) {
             ? getComputedStyle(e.parentElement as Element, '::before').backgroundColor
             : getComputedStyle(e).backgroundColor,
         );
-        // a board square: its fill is drawn over it (::after), then the beams that cross it, then the box under them
-        if (e.matches('.board-cell')) {
-          const r = e.getBoundingClientRect(),
-            x = r.x + r.width / 2,
-            y = r.y + r.height / 2;
-          const under = [...(e.closest('.board')?.querySelectorAll('.board-beam:not(.is-outline), .board-box') ?? [])]
-            .filter((u) => {
-              const b = u.getBoundingClientRect();
-              return b.left < x && x < b.right && b.top < y && y < b.bottom;
-            })
-            .sort((u) => (u.matches('.board-box') ? 1 : -1));
-          const fill = getComputedStyle(e, '::after');
-          const all = [
-            fill.content === 'none' ? [0, 0, 0, 0] : parse(fill.backgroundColor),
-            c,
-            ...under.map((u) => parse(getComputedStyle(u).backgroundColor)),
-          ] as RGBA[];
-          for (const l of all) if (l[3] > 0 && !layers.some((x) => x[3] >= 1)) layers.push(l);
-        } else if (c[3] > 0) layers.push(c);
+        if (e.matches('.board-cell'))
+          layers.push(...(window as unknown as { __boardLayers: BoardLayers }).__boardLayers(e, parse));
+        else if (c[3] > 0) layers.push(c);
         if (layers.some((l) => l[3] >= 1)) break;
       }
       let acc = parse(getComputedStyle(document.body).backgroundColor);

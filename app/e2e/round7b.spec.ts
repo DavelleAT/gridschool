@@ -61,12 +61,10 @@ test('E3, E4: Settings says Sound where nothing buzzes, Auto, and what the tint 
   await expect(page.getByText('Tap a square to see its row, column and box.')).toBeVisible();
 });
 
-test('D18, D28: New puzzle isn’t the Start over arrow, and an idle Undo is dimmed whole, icon and word', async ({
-  page,
-}) => {
+test('D28: an idle Undo is dimmed whole, icon and word', async ({ page }) => {
   await open(page, 'play');
   await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
-  await expect(page.locator('.play-game .board')).toBeVisible();
+  await expect(page.locator('.stage .board')).toBeVisible();
   const undo = page.locator('.ui-tools-btn').first();
   await expect(undo).toBeDisabled();
   const look = await undo.evaluate((e) => ({
@@ -76,10 +74,6 @@ test('D18, D28: New puzzle isn’t the Start over arrow, and an idle Undo is dim
   }));
   expect(look.opacity).toBe('0.5');
   expect(look.icon).toBe(look.label);
-  const fresh = await page.getByRole('button', { name: /new/i }).first().locator('svg').innerHTML();
-  await open(page, 'learn/scan/useit', lesson('scan'));
-  const again = await page.locator('.ui-tools-btn', { hasText: 'Start over' }).locator('svg').innerHTML();
-  expect(fresh).not.toBe(again);
 });
 
 test('D21: Use it’s Hint is the outlined button Play has', async ({ page }) => {
@@ -167,6 +161,12 @@ async function trap(page: Page, opener: Locator, yes: string) {
   return right - left > 4 && bottom - top > 4 ? { x: (left + right) / 2, y: (top + bottom) / 2 } : null;
 }
 
+const middle = async (el: Locator) => {
+  const b = await el.boundingBox();
+  if (!b) throw new Error('not on screen');
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
 // #1: the second tap of a double tap on Restore landed on "Yes, replace", and the save was gone before the question was
 // read. The sheet's destructive answer now waits for a pause
 for (const [w, h, motion] of [
@@ -228,18 +228,26 @@ test.describe('F1, sideways', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Yes, start over' }).click();
     await expect(page).toHaveURL(/#\/welcome$/);
   });
-  test('a double tap on Start, or on the paused card’s New puzzle, keeps the open puzzle', async ({ page }) => {
+  test('a double tap on Start, or on Paused’s Start over, keeps the open puzzle and the numbers in it', async ({
+    page,
+  }) => {
     await open(page, 'play');
     const start = page.getByRole('button', { name: 'Start an Easy puzzle' });
     await start.click();
-    await expect(page.locator('.play-game .board')).toBeVisible();
+    await expect(page.locator('.stage .board')).toBeVisible();
     const puzzle = async () => (await saved(page)).play.cur[0];
     await expect.poll(puzzle).toBe(0);
+    await page.getByRole('grid', { name: 'Sudoku board' }).locator('.board-cell:not(.is-given)').first().click();
+    await page.keyboard.press('1');
+    await expect(page.locator('.board-cell.is-user')).toHaveCount(1);
     await page.getByRole('button', { name: 'Pause' }).click();
-    const paused = await trap(page, page.getByRole('button', { name: 'New puzzle' }), 'Yes, new puzzle');
-    expect(paused, 'New puzzle can sit under the answer').not.toBeNull();
-    if (paused) await doubleTap(page, paused.x, paused.y);
+    const again = page.getByRole('button', { name: 'Start over' });
+    const at = (await trap(page, again, 'Yes, start over')) ?? (await middle(again));
+    await doubleTap(page, at.x, at.y);
     await page.waitForTimeout(700);
+    await page.keyboard.press('Escape');
+    if (await again.count()) await page.getByRole('button', { name: 'Keep playing' }).last().click();
+    await expect(page.locator('.board-cell.is-user')).toHaveCount(1);
     expect(await puzzle()).toBe(0);
     await page.goto('./#/play');
     const home = await trap(page, start, 'Yes, new puzzle');
@@ -248,7 +256,7 @@ test.describe('F1, sideways', () => {
     await page.waitForTimeout(700);
     expect(await puzzle()).toBe(0);
     await page.getByRole('dialog').getByRole('button', { name: 'Yes, new puzzle' }).click();
-    await expect(page.locator('.play-game .board')).toBeVisible();
+    await expect(page.locator('.stage .board')).toBeVisible();
     await expect.poll(puzzle).toBe(1);
   });
 });

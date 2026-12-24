@@ -5,6 +5,7 @@
 //
 // Saves are seeded as the live app's save (stillgrid-training, v7) in a fresh test browser: the new app imports it
 // on first run, as it will for a real visitor. Nothing here touches a real browser's storage.
+import { addBoardLayers, type BoardLayers } from './board-layers';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { buildLearnTask, saveWarmStep, tIndex } from '../src/engine';
 
@@ -85,6 +86,7 @@ async function open(page: Page, hash: string, seed: Seed, opts: { theme?: 'light
 // ---------------------------------------------------------------- shared checks
 
 async function addColorMath(page: Page) {
+  await addBoardLayers(page);
   await page.evaluate(() => {
     type RGBA = [number, number, number, number];
     const w = window as unknown as Record<string, unknown>;
@@ -131,8 +133,10 @@ async function addColorMath(page: Page) {
             ? getComputedStyle(e.parentElement as Element, '::before').backgroundColor
             : getComputedStyle(e).backgroundColor,
         );
-        if (c[3] > 0) layers.push(c);
-        if (c[3] >= 1) break;
+        if (e.matches('.board-cell'))
+          layers.push(...(window as unknown as { __boardLayers: BoardLayers }).__boardLayers(e, parse));
+        else if (c[3] > 0) layers.push(c);
+        if (layers.some((l) => l[3] >= 1)) break;
       }
       // the page itself (body's color is the canvas)
       let acc: RGBA = parse(getComputedStyle(document.body).backgroundColor);
@@ -233,7 +237,8 @@ async function focusWalk(page: Page, browser: string): Promise<{ bad: string[]; 
       if (el.closest('.board')) return { id: el.dataset.walk, err: null };
       if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2)
         return { id: el.dataset.walk, err: `${name}: no ring` };
-      const r = cm.ratio(cm.parse(cs.outlineColor), cm.bgOf(el.parentElement ?? el));
+      // a board square's ring is drawn inside it, on the square's own color
+      const r = cm.ratio(cm.parse(cs.outlineColor), cm.bgOf(el.matches('.board-cell') ? el : (el.parentElement ?? el)));
       return { id: el.dataset.walk, err: r < 3 ? `${name}: ring ${r.toFixed(2)}:1` : null };
     });
     if (res.id === 'body' || seen.has(res.id)) break;
@@ -533,7 +538,7 @@ test('the intro, screens 1 to 5 by hand', async ({ page }) => {
   await expect(step).toHaveText('');
   // no step's words in the line over the board, on any step
   await page.getByRole('button', { name: 'Next: your first sudoku' }).click();
-  await expect(page.getByRole('img', { name: 'Step 6 of 6' })).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Your first sudoku' })).toBeVisible();
 });
 
 test('Intro 5: both lines go by the Notes switch as it is, after a nudge, a switch back and Undo (R6 Codex #2)', async ({
@@ -582,8 +587,8 @@ test('Intro 5: both lines go by the Notes switch as it is, after a nudge, a swit
   await expect(bubble).not.toHaveText(onLine);
 });
 
-// D1: a clash shows one way everywhere, as Play shows it: the wrong number flipped to ink in its square, a ring on
-// the number it repeats and a dashed line between
+// D1: a clash shows one way on every board, as Play shows it: the wrong number flipped to ink and struck in its square,
+// and the number it repeats awake and looking at it
 test('the intro, screens 3, 4 and 6: a wrong number shows its clash as Play does (D1)', async ({ page }) => {
   await open(page, '#/intro/3', WELCOMED);
   // the row 3 1 _ 7 9 4 8 2 6: a 4 is already there
@@ -596,75 +601,64 @@ test('the intro, screens 3, 4 and 6: a wrong number shows its clash as Play does
   await page.goto('./#/intro/4');
   await page.getByRole('button', { name: '3', exact: true }).click();
   await expect(page.locator('.board-cell.m-gap.is-wrong .board-digit')).toHaveText('3');
-  await expect(page.locator('.board-clash circle')).toHaveCount(1);
+  const awake = page.locator('.board-cell.is-awake');
+  await expect(awake).toHaveCount(1);
+  await expect(awake.locator('.board-digit')).toHaveText('3');
+  await expect(awake.locator('.board-eyes')).toHaveCount(1);
   await expect(page.locator('.board-cell.m-key')).toHaveCount(0);
-  // flipped to ink, as in Play (polled: the square's color eases in)
+  // flipped to ink, as in Play
   await expect
     .poll(() =>
       page
         .locator('.board-cell.m-gap.is-wrong .board-digit')
-        .evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e.parentElement as Element).backgroundColor]),
+        .evaluate((e) => [
+          getComputedStyle(e).color,
+          getComputedStyle(e.parentElement as Element, '::after').backgroundColor,
+        ]),
     )
     .toEqual(['rgb(255, 255, 255)', 'rgb(8, 34, 26)']);
 
   await page.goto('./#/intro/6');
   await page.locator('.board-cell[data-i="9"]').click();
-  await page.getByRole('button', { name: '9', exact: true }).click();
-  await expect(page.locator('.board-clash circle')).toHaveCount(1);
-  await expect(page.locator('.board-clash line').first()).toBeAttached();
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await expect(page.locator('.board-cell[data-i="9"]')).toHaveClass(/is-wrong/);
+  await expect(awake.first().locator('.board-digit')).toHaveText('3');
   await page.getByRole('button', { name: 'Erase' }).first().click();
-  await expect(page.locator('.board-clash')).toHaveCount(0);
+  await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
+  await expect(page.locator('.board-eyes')).toHaveCount(0);
 });
 
 test('the intro, screen 6: a wrong number, a hint, then solved: Today moves on', async ({ page }) => {
   await open(page, '#/intro/6', WELCOMED);
+  const words = page.locator('.stage-voice:not([aria-hidden]) p');
+  await expect(words).toHaveText('Finish this one. Tap a square, then a number.');
   await page.locator('.board-cell[data-i="9"]').click();
-  await page.getByRole('button', { name: '9', exact: true }).click();
-  await expect(page.getByText(/There’s already a 9 in its/)).toBeVisible();
-  // with a wrong number in, the hint points at the clash first, then says what goes there (R2)
-  await page.getByRole('button', { name: /^Hint/ }).click();
-  await expect(page.getByText(/^This (row|column|box) has two 9s\. One of them is wrong\.$/)).toBeVisible();
-  await page.getByRole('button', { name: /^Hint/ }).click();
-  await expect(page.getByText('Erase the 9. This square is 6.')).toBeVisible();
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await expect(words).toHaveText(/3.*sees? this square\.$/);
+  // with a wrong number in, the hint is about that first
+  const hint = page.getByRole('toolbar').getByRole('button', { name: /^Hint/ });
+  await hint.click();
+  await expect(words).toHaveText(/^Fix this first\. .*3/);
   await page.getByRole('button', { name: 'Erase' }).first().click();
-  await page.getByRole('button', { name: /^Hint/ }).click();
-  await expect(page.getByText(/is missing just one number\./)).toBeVisible();
-  await page.getByRole('button', { name: /^Hint/ }).click();
-  await expect(page.getByText(/^It’s \d: the one number this (row|column|box) is missing\.$/)).toBeVisible();
-  const bubble = page.locator('.intro-say');
-  for (const [k, [i, d]] of (
-    [
-      [9, 6],
-      [21, 3],
-      [33, 4],
-      [40, 5],
-      [58, 3],
-      [74, 5],
-    ] as const
-  ).entries()) {
+  // then it points, and only the second press says the number
+  await hint.click();
+  await expect(words).toHaveText(/^This (row|column|box) is missing just one number\.$/);
+  await expect(page.locator('.board-beam')).toHaveCount(1);
+  await hint.click();
+  await expect(words).toHaveText(/^It’s \d: the one number this (row|column|box) is missing\.$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  for (const [i, d] of FIRST) {
     await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
     await page.getByRole('button', { name: String(d), exact: true }).click();
-    // the first time the selection moves on by itself, a line says so; after that, just "Yes" (E6)
-    if (k === 0) await expect(bubble).toHaveText('Yes, that one fits. On to the next empty square.');
-    if (k === 1) await expect(bubble).toHaveText('Yes, that one fits.');
   }
-  // the first solve (D10): no sheet and no scrim; the board stays bright in its green frame, every step's square is filled, and "Solved!" with the ways on takes the keys' place
+  // the first solve: no sheet and no scrim; the board goes green, and two ways on take the pad's place
+  await expect(page.getByRole('heading', { level: 1, name: 'Solved' })).toBeFocused();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.ui-scrim, .ui-dialog-scrim, [class*="scrim"]')).toHaveCount(0);
-  await expect(bubble).toHaveText('You did it! 1 to 9 in every row, column and box.');
-  await expect(page.locator('.intro-steps .ui-steps .is-done')).toHaveCount(6);
-  await expect(page.getByRole('img', { name: 'All 6 steps done' })).toBeVisible();
-  await expect(page.locator('.intro-solved-board')).toBeVisible();
-  const solved = page.getByRole('region', { name: 'Solved!' });
-  await expect(solved).toBeVisible();
-  await expect(
-    solved.getByText('The pros use skills to find numbers faster. Want to learn the first one?'),
-  ).toBeVisible();
-  await expect(solved.getByRole('button', { name: 'Learn Scanning' })).toBeFocused();
-  await expect(page.locator('.intro-play')).toHaveCount(0);
-  await solved.getByRole('button', { name: 'Play an Easy puzzle' }).click();
-  await expect(page).toHaveURL(/#\/play$/);
-  await page.goto('./#/today');
+  await expect(page.locator('.board-solved')).toHaveCount(1);
+  await expect(page.locator('.number-pad')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Learn to scan' })).toHaveAttribute('href', /#\/learn\/scan$/);
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page).toHaveURL(/#\/today$/);
   await expect(page.getByText('Start here')).toHaveCount(0);
 });
 
@@ -678,41 +672,47 @@ const FIRST: readonly (readonly [number, number])[] = [
   [74, 5],
 ];
 
-test('Intro 6, solved, then Back and Next: a fresh board, and the dots say step 6, not all done (R6 Codex #4)', async ({
-  page,
-}) => {
+test('Intro 6, solved, then opened again: a fresh board (R6 Codex #4)', async ({ page }) => {
   await open(page, '#/intro/6', WELCOMED);
   for (const [i, d] of FIRST) {
     await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
     await page.getByRole('button', { name: String(d), exact: true }).click();
   }
-  await expect(page.getByRole('img', { name: 'All 6 steps done' })).toBeVisible();
-  await page.locator('.intro-top').getByLabel('Back').click();
-  await expect(page.getByRole('img', { name: 'Step 5 of 6' })).toBeVisible();
+  await expect(page.locator('.board-solved')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.locator('.board-solved')).toHaveCount(0);
   await page.evaluate(() => {
     window.location.hash = '#/intro/6';
   });
-  await expect(page.getByRole('img', { name: 'Step 6 of 6' })).toBeVisible();
-  await expect(page.locator('.intro-steps .ui-steps .is-done')).toHaveCount(5);
-  await expect(page.locator('.intro-steps .ui-steps .is-now')).toHaveCount(1);
+  await expect(page.getByRole('grid', { name: 'Your first sudoku' })).toBeVisible();
   await expect(page.locator('.board-cell[data-i="9"] .board-digit')).toHaveCount(0);
-  await expect(page.locator('.intro-play')).toBeVisible();
+  await expect(page.locator('.number-pad')).toBeVisible();
 });
 
-test('Intro 6 with motion on: a square tapped while the selection waits to move on keeps the selection (E6)', async ({
-  page,
-}) => {
+test('Intro 6: a reload keeps the numbers and notes entered so far (T19)', async ({ page }) => {
+  await open(page, '#/intro/6', WELCOMED);
+  await page.locator('.board-cell[data-i="9"]').click();
+  await page.getByRole('button', { name: '6', exact: true }).click();
+  await page.locator('.board-cell[data-i="21"]').click();
+  await page.getByRole('button', { name: /^Notes/ }).click();
+  await page.getByRole('button', { name: 'Note 3', exact: true }).click();
+  await page.reload();
+  await expect(page.locator('.board-cell[data-i="9"] .board-digit')).toHaveText('6');
+  await expect(page.locator('.board-cell[data-i="21"]')).toHaveAttribute('aria-label', /notes 3$/);
+});
+
+test('Intro 6: a right number puts the square down; the next tap is yours to make (E6)', async ({ page }) => {
   await open(page, '#/intro/6', WELCOMED, { motion: true });
   await page.locator('.board-cell[data-i="9"]').click();
   await page.getByRole('button', { name: '6', exact: true }).click();
-  // straight away, inside the 400ms the move to the next gap waits for the pop
+  await expect(page.locator('.board-cell[data-i="9"]')).not.toHaveClass(/is-sel/);
   await page.locator('.board-cell[data-i="40"]').click();
   await page.waitForTimeout(700);
   await expect(page.locator('.board-cell[data-i="40"]')).toHaveClass(/is-sel/);
-  await expect(page.locator('.board-cell[data-i="21"]')).not.toHaveClass(/is-sel/);
+  await expect(page.locator('.board-cell.is-sel')).toHaveCount(1);
 });
 
-test('Intro 6, solved with motion on: the board runs the shared Solved wave, straight away (R6 Codex #8)', async ({
+test('Intro 6, solved with motion on: the board goes green outward from the last square, as in Play (R6 Codex #8)', async ({
   page,
 }) => {
   await open(page, '#/intro/6', WELCOMED, { motion: true });
@@ -720,41 +720,15 @@ test('Intro 6, solved with motion on: the board runs the shared Solved wave, str
     await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
     await page.getByRole('button', { name: String(d), exact: true }).click();
   }
-  const cell = page.locator('.intro-solved-board .board-cell').first();
-  await expect(cell).toHaveCSS('animation-name', 'board-wave');
-  await expect(cell).toHaveCSS('animation-delay', '0s');
-});
-
-test('Intro 6: "On to the next empty square" goes to an empty one, past a wrong number left in (R6 Codex #5)', async ({
-  page,
-}) => {
-  await open(page, '#/intro/6', WELCOMED);
-  const bubble = page.locator('.intro-say');
-  const cell = (i: number) => page.locator(`.board-cell[data-i="${String(i)}"]`);
-  const press = (d: number) => page.getByRole('button', { name: String(d), exact: true }).click();
-  // a wrong 9 in row 2, column 1 (the first gap), then a right 3 in row 3, column 4
-  await cell(9).click();
-  await press(9);
-  await cell(21).click();
-  await press(3);
-  await expect(bubble).toHaveText('Yes, that one fits. On to the next empty square.');
-  await expect(cell(33)).toHaveClass(/is-sel/);
-  await expect(cell(33).locator('.board-digit')).toHaveCount(0);
-  await expect(cell(9)).not.toHaveClass(/is-sel/);
-
-  // only wrong numbers left: it goes to one of those, and doesn't call it empty
-  await page.evaluate(() => {
-    sessionStorage.removeItem('gs.intro.6');
-  });
-  await page.reload();
-  for (const i of [9, 21, 33, 40, 58]) {
-    await cell(i).click();
-    await press(9);
-  }
-  await cell(74).click();
-  await press(5);
-  await expect(bubble).toHaveText('Yes, that one fits. On to the next square.');
-  await expect(cell(9)).toHaveClass(/is-sel/);
+  const at = (i: number) =>
+    page.locator(`.board-solved .board-cell[data-i="${String(i)}"]`).evaluate((e) => {
+      const cs = getComputedStyle(e, '::after');
+      return { name: cs.animationName, delay: parseFloat(cs.animationDelay) };
+    });
+  const [near, far] = [await at(65), await at(0)];
+  expect(near.name).toBe('board-tile');
+  expect(far.name).toBe('board-tile');
+  expect(far.delay).toBeGreaterThan(near.delay);
 });
 
 // ---------------------------------------------------------------- Today
@@ -833,15 +807,16 @@ test('Today: an open Today moves to the new day at midnight, and when the app co
 
 // ---------------------------------------------------------------- Settings
 
-test('Settings: switches save, Numbers left included, and theme is a radio group', async ({ page }) => {
+test('Settings: switches save, and theme is a radio group', async ({ page }) => {
   await open(page, '#/settings', MID);
-  const numbers = page.getByRole('switch', { name: 'Numbers left' });
-  await expect(numbers).toHaveAttribute('aria-checked', 'true');
-  await numbers.click();
-  await expect(numbers).toHaveAttribute('aria-checked', 'false');
+  const shapes = page.getByRole('switch', { name: 'Color-blind shapes' });
+  await expect(shapes).toHaveAttribute('aria-checked', 'false');
+  await shapes.click();
+  await expect(shapes).toHaveAttribute('aria-checked', 'true');
   const motion = page.getByRole('switch', { name: 'Motion' });
   await page.reload();
-  await expect(page.getByRole('switch', { name: 'Numbers left' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('switch', { name: 'Color-blind shapes' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(/numbers left/i)).toHaveCount(0);
   await expect(page.getByRole('radio', { name: 'Auto' })).toBeVisible();
   await expect(motion).toBeVisible();
   await expect(page.getByRole('link', { name: /Send feedback/ })).toHaveAttribute('target', '_blank');
@@ -863,21 +838,21 @@ test('Settings: Bigger text, Note style and row/column/box highlighting are back
   await bigger.click();
   await expect(page.locator('html')).toHaveAttribute('data-text', 'bigger');
   expect(await bodySize()).toBeGreaterThan(before);
-  // note style: full notes or corner and center marks; Auto-notes only works with full notes
-  await expect(page.getByRole('radio', { name: 'Full notes' })).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('radio', { name: 'Corner & center' }).click();
+  // note style: full notes or corner and center notes; Auto-notes only works with full notes
+  await expect(page.getByRole('radio', { name: 'Full', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Corner and center' }).click();
   await expect(page.getByRole('switch', { name: 'Auto-notes' })).toBeDisabled();
   const peers = page.getByRole('switch', { name: 'Highlight row, column and box' });
   await expect(peers).toHaveAttribute('aria-checked', 'true');
   await peers.click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-text', 'bigger');
-  await expect(page.getByRole('radio', { name: 'Corner & center' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: 'Corner and center' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('switch', { name: 'Highlight row, column and box' })).toHaveAttribute(
     'aria-checked',
     'false',
   );
-  // in Play: the marks tools, and no peer tint
+  // in Play: the corner and center tools, and no peer tint
   await page.goto('./#/play');
   await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
   await expect(page.getByRole('button', { name: /Corner/ })).toBeVisible();
@@ -885,7 +860,7 @@ test('Settings: Bigger text, Note style and row/column/box highlighting are back
   await expect(page.locator('.board-cell.is-peer')).toHaveCount(0);
 });
 
-test('Intro 2 (design review B2, M7): the tapped square is pink with a readable number; its whole box tints light green', async ({
+test('Intro 2 (design review B2, M7): the tapped number is green with a readable number; its whole box tints light green', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
@@ -900,7 +875,8 @@ test('Intro 2 (design review B2, M7): the tapped square is pink with a readable 
         if (!e) throw new Error('missing ' + sel);
         return e;
       };
-      const bg = (i: number) => getComputedStyle(el(`.board-cell[data-i="${String(i)}"]`)).backgroundColor;
+      const bg = (i: number, part?: string) =>
+        getComputedStyle(el(`.board-cell[data-i="${String(i)}"]`), part).backgroundColor;
       const probe = document.createElement('i');
       probe.style.setProperty('transition', 'none', 'important'); // read where a color ends, not mid-fade
       document.body.append(probe);
@@ -910,19 +886,19 @@ test('Intro 2 (design review B2, M7): the tapped square is pink with a readable 
       };
       const ink = getComputedStyle(el('.board-cell[data-i="40"] .board-digit')).color;
       const out = {
-        sel: bg(40),
-        open: tok('--open-soft'),
-        box: [30, 32, 48, 50].map(bg),
+        sel: bg(40, '::after'),
+        seen: tok('--seen'),
+        box: [30, 32, 48, 50].map((i) => bg(i)),
         area: tok('--beam'),
         ink,
         inkToken: '',
       };
-      probe.style.color = 'var(--ink)';
+      probe.style.color = 'var(--seen-ink)';
       out.inkToken = getComputedStyle(probe).color;
       probe.remove();
       return out;
     });
-    expect(look.sel, `${theme}: selected is pink`).toBe(look.open);
+    expect(look.sel, `${theme}: a tapped number is green`).toBe(look.seen);
     expect(look.ink, `${theme}: readable on it`).toBe(look.inkToken);
     for (const b of look.box) expect(b, `${theme}: box tinted`).toBe(look.area);
   }
@@ -1290,7 +1266,7 @@ for (const step of [1, 2, 4, 5, 6]) {
   });
 }
 
-test('Intro 4 (C8, was design review M6): the marked square is the selection’s sun and ring, inside the board', async ({
+test('Intro 4 (C8, was design review M6): the marked square has the open square’s fill and a ring, inside the board', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const)
@@ -1302,10 +1278,10 @@ test('Intro 4 (C8, was design review M6): the marked square is the selection’s
         if (!cell || !board) throw new Error('missing target');
         // the selection's look, drawn on a probe square of the same board
         const probe = document.createElement('span');
-        probe.className = 'board-cell is-sel';
+        probe.className = 'board-cell is-sel is-open';
         cell.parentElement?.append(probe);
         const cs = getComputedStyle(cell),
-          ps = getComputedStyle(probe);
+          ps = getComputedStyle(probe, '::after');
         const c = cell.getBoundingClientRect(),
           b = board.getBoundingClientRect();
         const out = {
@@ -1319,7 +1295,8 @@ test('Intro 4 (C8, was design review M6): the marked square is the selection’s
         return out;
       });
       expect(look.bg, `${route} ${theme}`).toBe(look.sel);
-      expect(look.ring, `${route} ${theme}`).toBe(look.selRing);
+      const color = (shadow: string) => /rgba?\([^)]+\)/.exec(shadow)?.[0];
+      expect(color(look.ring), `${route} ${theme}`).toBe(color(look.selRing));
       expect(look.inside).toBe(true);
     }
 });
@@ -1399,7 +1376,7 @@ test('Header top (design review P11): the first header button sits where its scr
   }
 });
 
-test('Intro keys (design review P1, P2): kit key colors on the card, and small digits while Notes is on', async ({
+test('Intro keys (design review P1, P2): kit key colors on the card, and the pad says when Notes is on', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
@@ -1416,14 +1393,14 @@ test('Intro keys (design review P1, P2): kit key colors on the card, and small d
   }
   await open(page, '#/intro/5', WELCOMED);
   await page.getByRole('button', { name: /^Notes/ }).click();
-  await expect(page.locator('.number-pad.number-pad-notes .number-pad-key').first()).toHaveCSS('font-size', '19px');
+  await expect(page.getByRole('group', { name: 'Number keys, notes on' })).toHaveClass(/number-pad-notes/);
 });
 
-test('Intro 6 (design review P3, P4, D10): keys pinned near the bottom; solved, "Solved!" takes the keys’ place, on screen', async ({
+test('Intro 6 (design review P3, P4, D10): keys pinned near the bottom; solved, the ways on are on screen', async ({
   page,
 }) => {
   await open(page, '#/intro/6', WELCOMED);
-  const last = await page.locator('.intro-play .number-pad-key').last().boundingBox();
+  const last = await page.locator('.number-pad-key').last().boundingBox();
   const vp = page.viewportSize() ?? { width: 402, height: 874 };
   // a phone: pinned near the bottom (P3); a laptop: beside the board, in view (B7)
   if (vp.width < 900) expect(last && vp.height - (last.y + last.height)).toBeLessThan(48);
@@ -1439,12 +1416,11 @@ test('Intro 6 (design review P3, P4, D10): keys pinned near the bottom; solved, 
     await page.locator(`.board-cell[data-i="${String(i)}"]`).click();
     await page.getByRole('button', { name: String(d), exact: true }).click();
   }
-  // no sheet (D10): the tools and keys go, "Solved!" and both ways on take their place, on screen without a scroll
+  // no sheet (D10): the tools and keys go, and both ways on take their place, on screen without a scroll
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.intro-play .ui-tools')).toHaveCount(0);
-  await expect(page.locator('.intro-say')).toContainText('You did it!');
-  for (const name of ['Learn Scanning', 'Play an Easy puzzle']) {
-    const b = await page.getByRole('button', { name }).boundingBox();
+  await expect(page.locator('.ui-tools')).toHaveCount(0);
+  for (const name of ['Learn to scan', 'Today']) {
+    const b = await page.getByRole('link', { name, exact: true }).boundingBox();
     expect(b && b.y + b.height).toBeLessThanOrEqual(vp.height);
   }
 });
@@ -1458,7 +1434,7 @@ for (const [name, hash, seed, main] of [
   ['Intro 3', '#/intro/3', WELCOMED, '9'],
   ['Intro 4', '#/intro/4', WELCOMED, '9'],
   ['Intro 5', '#/intro/5', WELCOMED, '9'],
-  ['Intro 6', '#/intro/6', WELCOMED, '9'],
+  ['Intro 6', '#/intro/6', WELCOMED, 'Erase'],
 ] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`375x667 ${theme}: ${name} fits with nothing cut (N5)`, async ({ page }) => {
@@ -1478,8 +1454,9 @@ for (const [name, hash, seed, main] of [
       // more); intro 6 pins its keys to the bottom on purpose (P3), its room is the gap above them, and Welcome's
       // picture takes up the room left
       const spare = await page.evaluate(() => {
-        const six = document.querySelector('.intro-6 > .intro-play');
-        if (six) return parseFloat(getComputedStyle(six).marginTop) + 40;
+        const six = document.querySelector('.stage-pad'),
+          board = document.querySelector('.stage .board');
+        if (six && board) return six.getBoundingClientRect().top - board.getBoundingClientRect().bottom;
         // Welcome fills the screen: its picture grows into the room left, past its smallest height
         const art = document.querySelector('.welcome-art');
         if (art) {

@@ -314,15 +314,14 @@ for (const [w, h] of SIZES)
       expect(await scrolls(page), 'no scroll').toBeLessThanOrEqual(0);
       expect(await keysBottom(page), 'every key in view').toBeLessThanOrEqual(h);
       if (w === 320) {
-        // the keys are pinned to the bottom; the room above them is what's to spare
-        const spare = await page
-          .locator('.intro-6 > .intro-play')
-          .evaluate((e) => parseFloat(getComputedStyle(e).marginTop));
-        expect(spare, 'room to spare above the keys').toBeGreaterThanOrEqual(40);
+        // the pad is pinned to the bottom; the line of words has its room above it
+        const b = await box(page, '.board');
+        const tool = await box(page, '.ui-tools-btn');
+        expect(tool.top - b.bottom, 'room for words above the pad').toBeGreaterThanOrEqual(40);
       }
       if (w >= 900) {
         // a laptop: the keys beside the board, with room under them
-        const b = await box(page, '.intro .board');
+        const b = await box(page, '.stage .board');
         const k = await box(page, '.number-pad-key');
         expect(k.left, 'keys beside the board').toBeGreaterThanOrEqual(b.right);
         expect(await keysBottom(page)).toBeLessThanOrEqual(h - 40);
@@ -646,16 +645,16 @@ for (const [w, h] of [
       await page.keyboard.press('Enter');
       await page.getByRole('grid', { name: 'Sudoku board' }).waitFor();
       expect(await sideScroll(page), 'puzzle: no sideways scroll').toBeLessThanOrEqual(0);
-      await inWindow(page, '.play-head > *:not(.sr-only)', w);
+      await inWindow(page, '.ui-stage-top button', w);
+      await inWindow(page, '.puzzle-pad button', w);
       await expect(page.getByRole('button', { name: 'Pause' })).toBeInViewport({ ratio: 1 });
-      if (w < 260) {
-        // the coach's line has the column's width, not one word a line
-        const line = await box(page, '.play-coach-line');
-        const side = await box(page, '.play-side');
-        expect(line.right - line.left, 'the coach line spans the column').toBeGreaterThanOrEqual(
-          side.right - side.left - 2,
-        );
-      }
+      // a hint's words have the column's width, not one word a line
+      await page.keyboard.press('h');
+      const words = page.locator('.stage-words-text, .stage-voice:not([aria-hidden]) p');
+      await expect(words.first()).toBeVisible();
+      const line = await words.first().boundingBox();
+      expect(line?.width, 'the words are not a sliver').toBeGreaterThanOrEqual(Math.min(150, w / 2));
+      await expect(page.getByRole('button', { name: 'Pause' })).toBeInViewport({ ratio: 1 });
     });
 
 // ---------------------------------------------------------------- Codex's R3 review

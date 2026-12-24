@@ -718,9 +718,9 @@ test('Learn: a locked skill opens nothing; a toast says which skill comes first'
   await expect(page.locator('#app-live')).toHaveText('Opens after Full notes.');
   await expect(page).toHaveURL(/#\/learn$/);
   // the side branch's skills too (audit E4), once its group is open
-  await page.getByRole('button', { name: /^Corner and center marks/ }).click();
-  await page.getByRole('button', { name: 'Center marks, opens after Corner marks' }).click();
-  await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Corner marks.' })).toBeVisible();
+  await page.getByRole('button', { name: /^Corner and center notes/ }).click();
+  await page.getByRole('button', { name: 'Center notes, opens after Corner notes' }).click();
+  await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Corner notes.' })).toBeVisible();
   await expect(page).toHaveURL(/#\/learn$/);
 });
 
@@ -755,17 +755,17 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
     });
   });
   await expect(page.locator('.learn-count')).toHaveText('0 of 20 mastered');
-  // the main path goes on to Full notes; the side branch's Corner marks opens too, Center after it (audit E4)
+  // the main path goes on to Full notes; the side branch's Corner notes opens too, Center after it (audit E4)
   const notes = page.getByRole('link', { name: /^Full notes, (open|up next)$/ });
   await expect(notes).toBeVisible();
   await expect(page.getByRole('button', { name: 'Elimination, locked' })).toBeVisible();
   // the optional branch hangs right under Full notes, shut until you open it (owner, 12/13)
   await expect(page.locator('.learn-lesson, .learn-side').nth(2)).toHaveClass(/learn-side/);
-  const side = page.getByRole('button', { name: /^Corner and center marks/ });
+  const side = page.getByRole('button', { name: /^Corner and center notes/ });
   await expect(side).toHaveAttribute('aria-expanded', 'false');
   await side.click();
-  await expect(page.getByRole('link', { name: 'Corner marks, open' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Center marks, opens after Corner marks' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Corner notes, open' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Center notes, opens after Corner notes' })).toBeVisible();
   await notes.click();
   await expect(page).toHaveURL(/#\/learn\/notes$/);
 });
@@ -829,7 +829,7 @@ for (const [w, h] of [
   });
 
 // C14: the optional group was "Another way to take notes", out of line with the lessons, its locked rows numbered 1, 2
-test('Learn: the optional group is "Corner and center marks", in line with the lessons; locked rows show a lock', async ({
+test('Learn: the optional group is "Corner and center notes", in line with the lessons; locked rows show a lock', async ({
   page,
 }) => {
   await open(page, 'learn', 'light', (s) => {
@@ -841,7 +841,7 @@ test('Learn: the optional group is "Corner and center marks", in line with the l
       applyDone: ['1tn7rc2'],
     });
   });
-  const side = page.getByRole('button', { name: /^Corner and center marks/ });
+  const side = page.getByRole('button', { name: /^Corner and center notes/ });
   await side.click();
   const left = (sel: string) =>
     page
@@ -859,14 +859,14 @@ test('Learn: the optional group is "Corner and center marks", in line with the l
   ).toBeLessThan(6);
   // no numbers in the icon column; a lock on each locked lesson, the side branch's too
   await expect(page.locator('.learn-ic-n')).toHaveCount(0);
-  for (const name of ['Elimination, locked', 'Center marks, opens after Corner marks'])
+  for (const name of ['Elimination, locked', 'Center notes, opens after Corner notes'])
     await expect(page.getByRole('button', { name }).locator('.learn-ic svg')).toHaveCount(1);
 });
 
 test('Learn (owner 12/13): the optional notes group starts shut, open only while one of its lessons is current', async ({
   page,
 }) => {
-  const side = page.getByRole('button', { name: /^Corner and center marks/ });
+  const side = page.getByRole('button', { name: /^Corner and center notes/ });
   await open(page, 'learn');
   await expect(side).toHaveAttribute('aria-expanded', 'false');
   // Corner was opened once, then Scanning: it isn't current any more
@@ -1471,8 +1471,8 @@ test('Watch words match the pictures (C39)', async ({ page }) => {
   await expect(caption).toHaveText('Check its box: its 6 and 7 are out already.');
 });
 
-// C24 (Review 4, fresh eyes #60): Naked pairs' Watch spoke of center marks to a player who never took that lesson.
-test('Naked pairs Watch: center marks only after the Center marks lesson; step 6 says it with the pair (C24)', async ({
+// C24 (Review 4, fresh eyes #60): Naked pairs' Watch spoke of center notes to a player who never took that lesson.
+test('Naked pairs Watch: center notes only after the Center notes lesson; step 6 says it with the pair (C24)', async ({
   page,
 }) => {
   const seen = async () => {
@@ -1497,7 +1497,7 @@ test('Naked pairs Watch: center marks only after the Center marks lesson; step 6
     s.learn.lessons.center = { ...(s.learn.lessons.center ?? {}), learned: true } as never;
     s.learn.lessons.nakedsubset = {} as never;
   });
-  expect((await seen()).join(' ')).toMatch(/center marks/);
+  expect((await seen()).join(' ')).toMatch(/center notes/);
 });
 
 test('Keep sharp: nothing to practice until two skills are finished', async ({ page }) => {

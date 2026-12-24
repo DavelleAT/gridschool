@@ -47,29 +47,28 @@ test('Settings: tapping a row’s words flips its switch, once (Codex C20)', asy
 
 test('Intro 6: a corrected number takes the complaint with it (Codex C6)', async ({ page }) => {
   await open(page, 'intro/6', 'light');
-  const bubble = page.locator('.intro-say');
-  // the first gap, row 2 column 1, takes a 6; a 9 is already in that row
+  const words = page.locator('.stage-voice:not([aria-hidden]) p');
+  // the first gap, row 2 column 1, takes a 6; a 3 is already in that row
   await page.locator('.board [data-i="9"]').click();
-  await page.getByRole('button', { name: /^9/ }).click();
-  await expect(bubble).toContainText('There’s already a 9');
-  await page.getByRole('button', { name: /^6/ }).click();
-  // the whole line: the first right number also says the selection moves on (E6), and nothing else hangs on
-  // (R6 Codex #7: a prefix match let a stale complaint through)
-  await expect(bubble).toHaveText('Yes, that one fits. On to the next empty square.');
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await expect(words).toHaveText(/3.*sees? this square\.$/);
+  await expect(page.locator('.board-cell.is-awake .board-eyes')).not.toHaveCount(0);
+  await page.getByRole('button', { name: '6', exact: true }).click();
+  // nothing left of the complaint: no words, no struck number, nobody looking at it
+  await expect(words).toHaveCount(0);
+  await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
+  await expect(page.locator('.board [data-i="9"] .board-digit')).toHaveText('6');
 });
 
-test('Intro 6: after Undo, a right number replaces "Undone. Try another number." (C23)', async ({ page }) => {
+test('Intro 6: Undo takes the wrong number and its complaint back (C23)', async ({ page }) => {
   await open(page, 'intro/6', 'light');
-  const bubble = page.locator('.intro-say');
+  const words = page.locator('.stage-voice:not([aria-hidden]) p');
   await page.locator('.board [data-i="9"]').click();
-  await page.getByRole('button', { name: /^9/ }).click();
-  await expect(bubble).toContainText('There’s already a 9');
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await expect(words).toHaveText(/3.*sees? this square\.$/);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(bubble).toHaveText('Undone. Try another number.');
-  await page.getByRole('button', { name: /^6/ }).click();
-  // the whole line: the first right number also says the selection moves on (E6), and nothing else hangs on
-  // (R6 Codex #7: a prefix match let a stale complaint through)
-  await expect(bubble).toHaveText('Yes, that one fits. On to the next empty square.');
+  await expect(words).toHaveCount(0);
+  await expect(page.locator('.board [data-i="9"] .board-digit')).toHaveCount(0);
 });
 
 test('Today: no skill name breaks inside a word, at 320, 375 and 402 wide', async ({ page }) => {
