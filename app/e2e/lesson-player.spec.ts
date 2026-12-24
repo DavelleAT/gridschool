@@ -494,6 +494,31 @@ test('X-Wing step 13: the two 1s that break the rule are black squares with no s
   }
 });
 
+for (const theme of ['light', 'dark'] as const)
+  test(`${theme}: a green word and an outlined word are filled differently, not only outlined`, async ({ page }) => {
+    await open(page, 'learn/wwing/watch', (s) => {
+      at('wings-see-ends', 'wwing')(s);
+      s.settings.theme = theme;
+    });
+    await expect(name(page)).toHaveText('Each end sees a wing');
+    // how bright each word's fill is: told apart without seeing the colors
+    const [end = 0, wing = 0] = await page.evaluate(() => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      return ['line', 'lit'].map((kind) => {
+        const word = document.querySelector('.teach-word-' + kind);
+        const field = document.querySelector('.teach-field');
+        if (!ctx || !word || !field) throw new Error('no word');
+        for (const e of [field, word]) {
+          ctx.fillStyle = getComputedStyle(e).backgroundColor;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const [r = 0, g = 0, b = 0] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => (v / 255) ** 2.2);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      });
+    });
+    expect((Math.max(end, wing) + 0.05) / (Math.min(end, wing) + 0.05)).toBeGreaterThan(1.8);
+  });
+
 test('push to see: a thumb-sized touch area on the smallest phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await open(page, 'learn/xwing/watch', at('first-way'));
