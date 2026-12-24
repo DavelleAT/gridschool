@@ -1305,7 +1305,7 @@
    the 14px over it, so it covers neither Check nor a reason that shows whole */
 .q-more {
   position: absolute;
-  top: -15px;
+  top: -14px;
   right: 20px;
   display: flex;
   align-items: center;

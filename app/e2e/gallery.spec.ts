@@ -22,6 +22,15 @@ async function open(page: Page, query = '') {
   await page.goto(devBase + '?ui' + query);
   await expect(page.getByRole('heading', { level: 1, name: 'gridschool: UI kit' })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  // this page sets its theme after it draws: let the colors finish fading before anything is measured
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        await new Promise((r) => setTimeout(r, 60));
+        return document.getAnimations().filter((a) => a instanceof CSSTransition).length;
+      }),
+    )
+    .toBe(0);
 }
 
 // In-page color math, shared by the checks below (added once per page).
