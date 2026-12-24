@@ -363,15 +363,23 @@ test('a puzzle replayed with every skill mastered offers Back to Learn, not Next
 });
 
 // E7: the shapes setting is off to start with, and nothing ever mentioned it
-test('the first mistake mentions the color-blind shapes setting, once (E7)', async ({ page }) => {
+test('the first mistake mentions the color-blind shapes setting, once, on the line under the board (E7)', async ({
+  page,
+}) => {
   await open(page, 'learn/hiddensingle/useit');
-  const tip = page.locator('.ui-toast', { hasText: 'Color-blind shapes' });
+  const tip = page.locator('.stage-voice', { hasText: 'Color-blind shapes' });
   await wrongOnes(page, S.HIDDEN_SINGLE, 1);
+  // what's wrong is said first, and nothing lies over the mistakes or Start over
+  await expect(tip).toHaveCount(0);
+  await expect(mistakes(page)).toHaveText('1 of 3 mistakes');
+  const other = page.locator('.board-cell[aria-label*="empty"], .board-cell[aria-label*="notes"]').last();
+  await other.click();
   await expect(tip).toBeVisible();
+  await expect(page.locator('.ui-toast')).toHaveCount(0);
   await expect.poll(async () => (await readSave(page)).app.shapesTip).toBe(true);
-  await expect(tip).toBeHidden({ timeout: 6000 });
+  await expect(tip).toBeHidden({ timeout: 9000 });
   await wrongOnes(page, S.HIDDEN_SINGLE, 2);
   await expect(mistakes(page)).toHaveText('2 of 3 mistakes');
-  await page.waitForTimeout(1500);
+  await other.click();
   await expect(tip).toHaveCount(0);
 });

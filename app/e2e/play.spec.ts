@@ -539,22 +539,33 @@ test.describe('behavior', () => {
     [874, 402],
     [1280, 800],
   ] as const)
-    test(`${String(w)}x${String(h)}: a toast in a puzzle stays off the board and off the pad`, async ({ page }) => {
+    test(`${String(w)}x${String(h)}: the color-blind shapes tip is on the line under the board, once what’s wrong has been said, and covers nothing`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: w, height: h });
       await startEasy(page);
       await placeWrong(page);
-      const toast = page.locator('.ui-toast');
-      await expect(toast).toHaveText('Color-blind shapes are in Settings.');
-      const t = await toast.boundingBox();
-      for (const sel of ['.board', '.puzzle-pad']) {
+      await expect(line(page)).toHaveText(/already sees? this square/);
+      await expect(page.getByText('1 mistake', { exact: true })).toBeVisible();
+      await empties(page).nth(4).click();
+      await expect(line(page)).toHaveText('Color-blind shapes are in Settings.');
+      await expect(page.locator('.ui-toast')).toHaveCount(0);
+      const t = await line(page).boundingBox();
+      for (const sel of ['.board', '.puzzle-pad', '.ui-stage-top']) {
         const r = await page.locator(sel).boundingBox();
         if (!t || !r) throw new Error('not on screen');
-        const apart = t.y + t.height <= r.y || r.y + r.height <= t.y || t.x + t.width <= r.x || r.x + r.width <= t.x;
-        expect(apart, `the toast is over ${sel}`).toBe(true);
+        const apart =
+          t.y + t.height <= r.y + 1 ||
+          r.y + r.height <= t.y + 1 ||
+          t.x + t.width <= r.x + 1 ||
+          r.x + r.width <= t.x + 1;
+        expect(apart, `the tip is over ${sel}`).toBe(true);
       }
+      // it goes by itself
+      await expect(line(page)).toHaveCount(0, { timeout: 9000 });
     });
 
-  test('the first mistake just before the last number: no toast comes over Solved', async ({ page }) => {
+  test('the first mistake just before the last number: Solved opens without the tip', async ({ page }) => {
     const g = await startPlay(0, 0, 'coach');
     const last = g.given.indexOf(0);
     await startEasy(page);
@@ -568,26 +579,7 @@ test.describe('behavior', () => {
     await page.keyboard.press(String((right % 9) + 1));
     await page.keyboard.press(String(right));
     await expect(page.locator('.stage-time')).toBeVisible();
-    await page.waitForTimeout(2200);
-    await expect(page.locator('.ui-toast')).toHaveCount(0);
-  });
-
-  test('a tip that is already up goes when the puzzle is solved', async ({ page }) => {
-    const g = await startPlay(0, 0, 'coach');
-    const last = g.given.indexOf(0);
-    await startEasy(page);
-    const b = g.solution.map((n, i) => (i === last ? 0 : n));
-    await patchSave(page, `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)};`);
-    await page.getByRole('button', { name: 'Keep playing' }).click();
-    await board(page)
-      .locator(`[data-i="${String(last)}"]`)
-      .click();
-    const right = g.solution[last] ?? 0;
-    await page.keyboard.press(String((right % 9) + 1));
-    await expect(page.locator('.ui-toast')).toBeVisible();
-    await page.keyboard.press(String(right));
-    await expect(page.locator('.stage-time')).toBeVisible();
-    await expect(page.locator('.ui-toast')).toHaveCount(0, { timeout: 500 });
+    await expect(page.getByText('Color-blind shapes')).toHaveCount(0);
   });
 
   test('saved and resumed: reload opens paused with the clock kept; back keeps it for Continue', async ({ page }) => {

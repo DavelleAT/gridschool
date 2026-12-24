@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DownloadError } from '../states/DownloadError';
 import { announce } from '../../ui/announce';
-import { PLAY_HINTS, playHintCount } from '../../engine';
+import { PLAY_HINTS, playHintCount, type PlayGame as Game } from '../../engine';
 import { RESTORE_MESSAGES, useSaveStatus, useSettings } from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
@@ -37,7 +37,7 @@ import { hintView } from './hintView';
 import { doneOpenIntent, peekOpenIntent } from './intent';
 import { PlayPaused } from './PlayPaused';
 import { PlaySolved } from './PlaySolved';
-import { usePlayGame } from './usePlayGame';
+import { usePlayGame, type PlayApi } from './usePlayGame';
 import type { LevelIndex } from './model';
 
 function useOpenIntent() {
@@ -54,6 +54,18 @@ function PlayTimer({ source }: { source: ReturnType<typeof usePlayGame>['clock']
     </span>
   );
 }
+
+/** A wrong number you're on, and the ones it clashes with. */
+const clashOf = (g: Game, showMistakes: boolean) =>
+  wrongSquares(g, showMistakes).has(g.selected) ? clashAt(g, g.selected) : null;
+/** The line under the board. */
+const wordsOf = (g: Game, { why, nudge }: PlayApi, showMistakes: boolean) =>
+  why || nudge || g.message || clashOf(g, showMistakes)?.words || '';
+/** "Why is this number here?", for a number you placed. With Show mistakes off, offering it only under right numbers
+ *  would give the answer away (Codex C2). */
+const canAskWhy = (g: Game, showMistakes: boolean) =>
+  g.mode === 'coach' && showMistakes && g.selected >= 0 && !!g.data.b[g.selected] && !g.given[g.selected];
+
 export function PlayGame() {
   const intent = useOpenIntent();
   const [settings] = useSettings();
@@ -63,9 +75,12 @@ export function PlayGame() {
   const { game: g, prefs } = api;
   // the first mistake shown mentions the color-blind shapes, once (E7): a wrong number as it goes in, or, with Show
   // mistakes off, the ones "Yes, check" found (Codex R7b #5). Nothing is shown before that Yes, so nothing is said
-  const shapesTip = useEffectEvent(useShapesTip(!!g?.data.finished));
+  const said = g ? wordsOf(g, api, settings.showMistakes) : '';
+  const whyAvailable = !!g && !said && canAskWhy(g, settings.showMistakes);
+  const tip = useShapesTip(!!g && !g.paused && !g.data.finished && !said && !whyAvailable);
+  const mention = useEffectEvent(tip.mention);
   useEffect(() => {
-    if (api.mistake) shapesTip();
+    if (api.mistake) mention();
   }, [api.mistake]);
 
   // a puzzle that isn't there (none open at this difficulty): back to setup
@@ -152,7 +167,7 @@ export function PlayGame() {
   const sel = g.selected;
   const hint = hintView(g);
   // a wrong number you're on: the ones it clashes with look at it, and the line says so
-  const clash = wrong.has(sel) ? clashAt(g, sel) : null;
+  const clash = clashOf(g, settings.showMistakes);
   const mode = toolMode(g, prefs);
   const canAct = api.canAct;
   const hintsUsed = playHintCount(g);
@@ -160,9 +175,7 @@ export function PlayGame() {
   const checking = g.ask === 'check';
   const rung = PLAY_HINTS[g.hint] ?? 'Hint';
   const elsewhere = status.writer === 'elsewhere';
-  const words = elsewhere ? RESTORE_MESSAGES.otherTab : api.why || api.nudge || g.message || clash?.words || '';
-  // With Show mistakes off, offering "Why" only under right numbers would give the answer away (Codex C2)
-  const whyAvailable = coached && settings.showMistakes && !words && sel >= 0 && !!b[sel] && !g.given[sel];
+  const words = elsewhere ? RESTORE_MESSAGES.otherTab : said || tip.line;
   const doHint = { label: rung, onClick: api.hint };
 
   return (
@@ -217,7 +230,7 @@ export function PlayGame() {
         words={words}
         read={read}
         onRead={setRead}
-        link={whyAvailable ? { label: 'Why is this number here?', onClick: api.explain } : null}
+        link={whyAvailable && !elsewhere ? { label: 'Why is this number here?', onClick: api.explain } : null}
         ask={
           elsewhere
             ? [{ label: 'Use this tab', onClick: status.takeOver }]

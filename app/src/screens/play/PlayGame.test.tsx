@@ -310,39 +310,42 @@ describe('E1: a solve with help is never shown as a new best', () => {
   });
 });
 
-// Codex R7b #5: with Show mistakes off, the first mistake is the one "Yes, check" turns red, and no tip came with it
+// Codex R7b #5: with Show mistakes off, the first mistake is the one "Yes, check" marks, and no tip came with it
 describe('E7: the shapes tip with Show mistakes off', () => {
-  const tips = () => [...document.querySelectorAll('.ui-toast')].filter((t) => t.textContent.includes(SHAPES_TIP));
-  const yes = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, check' }));
-    await flush(SHAPES_TIP_MS + 200);
+  // it's on the line under the board, once that has nothing else to say
+  const line = () => document.querySelector('.stage-voice')?.textContent ?? '';
+  const press = async (name: string | RegExp) => {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await flush();
   };
-  it('nothing before Yes; once after a check that finds a mistake; never again', async () => {
+  it('nothing before Yes; once after a check that finds a mistake, when the line is free; never again', async () => {
     const { store } = await guessThenHint(false);
-    await flush(SHAPES_TIP_MS * 2);
-    expect(tips()).toHaveLength(0);
+    expect(line()).not.toContain(SHAPES_TIP);
+    await press('Yes, check');
+    expect(document.querySelectorAll('.board .is-wrong').length).toBeGreaterThan(0);
+    // what's wrong is said first
+    expect(line()).not.toBe('');
+    expect(line()).not.toContain(SHAPES_TIP);
     expect(store.get().app.shapesTip).toBeUndefined();
-    await yes();
-    expect(document.querySelectorAll('.board .is-wrong').length).toBeGreaterThan(0);
-    expect(tips()).toHaveLength(1);
+    await press('Undo');
+    expect(line()).toBe(SHAPES_TIP);
+    expect(document.querySelectorAll('.ui-toast')).toHaveLength(0);
     expect(store.get().app.shapesTip).toBe(true);
-    // the toast goes; the same number put in again and checked again says nothing more
-    await flush(10_000);
-    expect(tips()).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    await flush();
-    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
-    await flush();
-    fireEvent.click(screen.getByRole('button', { name: /^Hint/ }));
-    await flush();
-    await yes();
+    await flush(SHAPES_TIP_MS + 200);
+    expect(line()).not.toContain(SHAPES_TIP);
+    // the same number put in again and checked again says nothing more
+    await press('Redo');
+    await press(/^Hint/);
+    await press('Yes, check');
     expect(document.querySelectorAll('.board .is-wrong').length).toBeGreaterThan(0);
-    expect(tips()).toHaveLength(0);
+    await press('Undo');
+    expect(line()).not.toContain(SHAPES_TIP);
   });
   it('a check that finds every number right says nothing', async () => {
     const { store } = await guessThenHint(true);
-    await yes();
-    expect(tips()).toHaveLength(0);
+    await press('Yes, check');
+    await press('Undo');
+    expect(line()).not.toContain(SHAPES_TIP);
     expect(store.get().app.shapesTip).toBeUndefined();
   });
 });

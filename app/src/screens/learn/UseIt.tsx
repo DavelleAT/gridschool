@@ -64,7 +64,6 @@ import { SkillPic } from '../../ui/SkillPic';
 import { SolvedStage } from '../../ui/stage/SolvedStage';
 import { Stage, StageMeter, type StageButton } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
-import { useToast } from '../../ui/useToast';
 import { useShapesTip } from '../shapesTip';
 import { AskStage } from './AskStage';
 import type { StageProps } from './Lesson';
@@ -217,8 +216,8 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const [settings] = useSettings();
   const lessons = useSave((x) => x.learn.lessons);
   const L = useSave((x) => lessonOf(x, t));
-  const toast = useToast();
-  const shapesTip = useShapesTip();
+  // it takes the place of the line that's there when nothing has happened
+  const tip = useShapesTip(!s.msg && !s.done);
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   const [read, setRead] = useState('');
   const [asking, setAsking] = useState(false);
@@ -296,14 +295,15 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     const r = padPress(held ? { ...s, mode: s.mode === 'erase' ? 'place' : 'erase' } : s, d, L);
     if (held) r.board = { ...r.board, mode: s.mode };
     if ('toast' in r && r.toast) {
-      toast(r.toast);
+      // it's on the line under the board; this is for a screen reader
+      announce(r.toast);
       set(r.board);
       return;
     }
     if (r.board.mistakes > was) {
       const m = r.board.mistakes;
       feedback('wrong');
-      shapesTip();
+      tip.mention();
       announce(
         placedLine(
           d,
@@ -386,7 +386,8 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   if (s.done && !leaving) return <Solved {...props} given={given} restart={restart} />;
 
   const marks = puzzleHint(s);
-  const words = status.writer === 'elsewhere' ? RESTORE_MESSAGES.otherTab : s.done ? '' : puzzleWords(s, byId(lessons));
+  const words =
+    status.writer === 'elsewhere' ? RESTORE_MESSAGES.otherTab : s.done ? '' : tip.line || puzzleWords(s, byId(lessons));
   const doHint = { label: rung, onClick: hint };
   const many = pool(t, 'apply').length;
   const started = changedUseIt(s);
