@@ -105,7 +105,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await contrastAA(page)).toBeGreaterThan(10);
       await targets44(page);
       const stops = await focusRings(page);
-      expect(stops).toEqual(expect.arrayContaining(['Settings', 'Start an Easy puzzle']));
+      expect(stops).toEqual(expect.arrayContaining(['Easy', 'With a coach', 'Start an Easy puzzle']));
       await nothingUnderPill(page);
     });
 
@@ -339,16 +339,37 @@ test.describe('behavior', () => {
     await expect(page.locator('.ui-toast')).toHaveCount(0);
   });
 
-  test('setup: someone new can reach the rules from Play (audit E13)', async ({ page }) => {
+  test('setup: the four levels are one choice, moved by the arrow keys, and the chosen one shows its own next puzzle', async ({
+    page,
+  }) => {
     await openSetup(page);
-    await page.getByRole('link', { name: 'How sudoku works' }).click();
-    await expect(page).toHaveURL(/#\/intro\/1$/);
+    const levels = page.getByRole('radiogroup', { name: 'Level' }).getByRole('radio');
+    await expect(levels).toHaveCount(4);
+    // the top of a level's next puzzle: rows 1 to 3 from the fourth column on
+    const top = async (L: number, n: number) => {
+      const { given } = await startPlay(L, n, 'free');
+      return [0, 1, 2].flatMap((r) => [3, 4, 5, 6, 7, 8].map((c) => String(given[r * 9 + c] || '')));
+    };
+    await expect(levels.nth(0)).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.play-deal > i')).toHaveText(await top(0, 0));
+    await levels.nth(0).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(levels.nth(1)).toBeFocused();
+    await expect(levels.nth(1)).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.play-deal')).toHaveCount(1);
+    await expect(page.locator('.play-deal > i')).toHaveText(await top(1, 0));
+    await expect(page.getByRole('button', { name: 'Start a Medium puzzle' })).toBeVisible();
+    // and it's the puzzle that opens
+    await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
+    const g = await startPlay(1, 0, 'coach');
+    await expect(board(page).locator('.is-given')).toHaveCount(g.given.filter(Boolean).length);
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
+    // with that one open, the level's next puzzle is the one after it
+    await expect(page.locator('.play-deal > i')).toHaveText(await top(1, 1));
   });
 
-  test('setup: levels in plain words, and no "Learn Scanning first" nudge on any level (P6)', async ({ page }) => {
+  test('setup: no "Learn Scanning first" nudge on any level (P6)', async ({ page }) => {
     await openSetup(page);
-    await expect(page.getByRole('radio', { name: /Easy/ })).toContainText('Scanning and singles');
-    await expect(page.getByText('Singles only')).toHaveCount(0);
     for (const level of ['Easy', 'Medium', 'Hard', 'Expert']) {
       await page.getByRole('radio', { name: new RegExp(level) }).click();
       await expect(page.getByText(/Learn .+ first|skills this needs/)).toHaveCount(0);
@@ -372,8 +393,8 @@ test.describe('behavior', () => {
       `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)}; q.elapsed = 250000; q.paused = false;` +
         `s.stats = { solved: [1, 0, 0, 0], best: [303, null, null, null] };`,
     );
-    await expect(page.locator('.play-bests li').first()).toHaveText(/^Easy\s*05:03$/);
-    await page.getByRole('button', { name: /^Continue your Easy puzzle/ }).click();
+    await expect(page.getByRole('radio', { name: 'Easy, best time 5 minutes 3 seconds' })).toBeVisible();
+    await page.getByRole('button', { name: 'Keep playing' }).click();
     await board(page)
       .locator(`[data-i="${String(last)}"]`)
       .click();
@@ -386,7 +407,37 @@ test.describe('behavior', () => {
     await expect(page.locator('.stage-practice')).toHaveCount(0); // on my own
     await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
     await page.goto('./#/play');
-    await expect(page.locator('.play-bests li').first()).toHaveText(/^Easy\s*04:1\d$/);
+    await page.getByRole('radio', { name: 'Medium' }).click();
+    await expect(page.getByRole('radio', { name: /^Easy, best time/ })).toContainText(/04:1\d$/);
+  });
+
+  test('Today’s square opens the puzzle left open; solving it fills the day in, and its number falls in once', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const g = await startPlay(0, 0, 'coach');
+    const last = g.given.findIndex((n) => !n);
+    await startEasy(page);
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
+    const b = g.solution.map((n, i) => (i === last ? 0 : n));
+    await patchSave(page, `s.app.intro = 'done'; s.play.games['play:0:0'].data.b = ${JSON.stringify(b)};`);
+    await page.goto('./#/today');
+    await expect(page.locator('.today-list')).toContainText('Easy puzzle 98% done');
+    await page.getByRole('button', { name: /^Today, day 1, not done yet\. Keep playing your puzzle$/ }).click();
+    await board(page)
+      .locator(`[data-i="${String(last)}"]`)
+      .click();
+    await page.keyboard.press(String(g.solution[last]));
+    await expect(page.getByRole('heading', { level: 1, name: /^Solved in/ })).toBeVisible();
+    await page.goto('./#/today');
+    await expect(page.locator('.today-sq.is-done.is-filling')).toHaveCount(1);
+    await expect(page.locator('.today-sq.is-open')).toHaveCount(0);
+    // once: coming back again, it's just there
+    await page.goto('./#/learn');
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
+    await page.goto('./#/today');
+    await expect(page.locator('.today-sq.is-done')).toHaveCount(1);
+    await expect(page.locator('.today-sq.is-filling')).toHaveCount(0);
   });
 
   test('a reload while the clock runs keeps the time played (hunt B11)', async ({ page }) => {
@@ -560,9 +611,9 @@ test.describe('behavior', () => {
     await expect(board(page).locator('.is-user')).toHaveCount(1);
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await expect.poll(async () => (await stored(page)).play.games['play:0:0']?.paused).toBe(true);
-    const cont = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
+    const cont = page.getByRole('button', { name: 'Keep playing' });
     await expect(cont).toBeVisible();
-    await expect(cont).toContainText(/about 10% done/);
+    await expect(page.locator('.play-resume')).toContainText(/\d% done/);
     const s = await stored(page);
     const game = s.play.games['play:0:0'];
     expect(game?.paused).toBe(true);
@@ -583,16 +634,14 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
     await expect(board(page)).toBeVisible();
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
-    const medium = page.getByRole('button', { name: /^Continue your Medium puzzle/ }),
-      easy = page.getByRole('button', { name: /^Continue your Easy puzzle/ });
-    await expect(medium).toBeVisible();
+    const easy = page.getByRole('button', { name: /^Keep playing: Easy/ });
     await expect(easy).toBeVisible();
     // the one played last is the pink one; the other a compact row under it (Codex C18)
-    await expect(page.locator('.play-continue')).toHaveCount(1);
-    await expect(page.locator('.play-continue')).toContainText('Medium');
-    await expect(page.locator('.play-continue-row')).toHaveCount(1);
-    const row = await page.locator('.play-continue-row').boundingBox();
-    expect(row && row.height).toBeLessThan(64);
+    await expect(page.locator('.play-resume')).toHaveCount(1);
+    await expect(page.locator('.play-resume')).toContainText('Medium');
+    await expect(page.locator('.play-others .ui-item')).toHaveText(/^Keep playing: Easy \d+% done$/);
+    // your numbers show on the small board of the one it opens with
+    await expect(page.locator('.play-mini > i')).toHaveCount(81);
     await expect.poll(async () => (await stored(page)).play.cur.slice(0, 2).every((n) => n >= 0)).toBe(true);
     await easy.click();
     await expect(board(page)).toBeVisible();
@@ -649,7 +698,7 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
-    await expect(dlg).toContainText('You just started your Easy puzzle. Starting a new one ends it.');
+    await expect(dlg).toContainText('Your Easy puzzle is 0% done. A new one ends it.');
     await dlg.getByRole('button', { name: 'Keep playing' }).click();
     await expect(board(page)).toBeVisible();
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
@@ -699,7 +748,7 @@ test.describe('behavior', () => {
     await expect(page.locator('.stage-pad')).not.toHaveAttribute('inert', '');
     // and now the other tab is the read-only one, on setup too
     await expect(other.locator('.play-other-tab')).toContainText('Gridschool is open in another tab.');
-    await expect(other.getByRole('button', { name: /^Continue your Easy puzzle/ })).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Keep playing' })).toBeVisible();
     await other.close();
   });
 
@@ -772,16 +821,10 @@ test.describe('behavior', () => {
     expect(saved.play.games['play:' + String(level) + ':' + String(n)]?.data.b[cell]).toBe(1);
     // and after a reload the same square still holds the 1
     await page.reload();
-    await page.getByRole('button', { name: /^Continue your .* puzzle/ }).click();
+    await page.getByRole('button', { name: 'Keep playing' }).click();
     await expect(board(page)).toBeVisible();
     await expect(board(page).locator('[data-i="' + String(cell) + '"]')).toContainText('1');
   });
-});
-
-test('Play setup (design review P12): "in Settings." has no gap before the period', async ({ page }) => {
-  await openSetup(page);
-  const link = page.locator('.play-setup-note .ui-link', { hasText: 'Settings' });
-  await expect(link).toHaveCSS('padding-right', '0px');
 });
 
 test('Paused: one number rests on an empty grid, and none of yours is drawn', async ({ page }) => {

@@ -54,15 +54,26 @@ test('D6: a yes-or-no question has two equal buttons, so the look never hints th
   expect(await bg(yes)).toBe(await bg(no));
 });
 
-test('D12: one Settings gear, at every size', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  for (const route of ['today', 'learn']) {
-    await open(page, route);
-    await expect(page.locator('#screen-title')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
+test('D12: Settings is one gear, on Today, at every size; Learn and Play have none (round 6)', async ({ page }) => {
+  for (const [width, height] of [
+    [1280, 800],
+    [402, 874],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [route, gears] of [
+      ['today', 1],
+      ['learn', 0],
+      ['play', 0],
+    ] as const) {
+      await open(page, route);
+      await expect(page.locator('#screen-title')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(gears);
+    }
+    // from Play or Learn: Today's tab, then its gear
+    await page.locator('.tabbar').getByRole('link', { name: 'Today' }).click();
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   }
-  await page.setViewportSize({ width: 402, height: 874 });
-  await expect(page.getByRole('link', { name: 'Settings' }).locator('visible=true')).toHaveCount(1);
 });
 
 for (const vp of [

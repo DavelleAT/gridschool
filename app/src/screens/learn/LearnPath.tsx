@@ -286,7 +286,9 @@ function usePlace() {
         const top = page.current.getBoundingClientRect().top + window.scrollY;
         const end = top + tile.offsetTop + tile.offsetHeight;
         const bar = document.querySelector('.tabbar')?.getBoundingClientRect().top ?? window.innerHeight;
-        if (end > bar - 20) to = Math.max(top + level.offsetTop, end - bar + 20);
+        const at = top + level.offsetTop;
+        // too far down its level for both to show: its own row at the top, never half a row
+        if (end > bar - 20) to = end - at > bar - 20 ? top + tile.offsetTop : at;
       }
       if (Math.abs(to - window.scrollY) > 0.5) window.scrollTo({ top: to, behavior: 'instant' });
       return window.scrollY;

@@ -106,6 +106,7 @@
   min-width: 0;
   font: var(--type-next);
   letter-spacing: var(--ls-title);
+  text-wrap: wrap; /* evened-out lines would break Two-String Kite at its hyphen */
 }
 .today-head .skill-pic {
   --side-pic: clamp(76px, min(25vw, 12dvh), 104px);

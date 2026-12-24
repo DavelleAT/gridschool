@@ -981,7 +981,7 @@ export default function IntroScreen() {
   const skip = () => {
     save.update(markIntro('skipped'));
     go(learnHref());
-    toast('Skipped. “How sudoku works” is at the top of Learn any time.');
+    toast('Skipped. “How sudoku works” is in Settings any time.');
   };
   if (step === 6)
     return (

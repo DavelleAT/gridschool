@@ -357,7 +357,7 @@ test('remaining blocker: a puzzle edited in a second tab during the handoff neve
   const B = watch(await context.newPage(), errors, 'tab B');
   await B.goto(srv.base + '#/play');
   // B tries to move as early as it can: on the board it loaded before it saves
-  const cont = B.getByRole('button', { name: /^Continue your Easy puzzle/ });
+  const cont = B.getByRole('button', { name: 'Keep playing' });
   await cont.click();
   await expect(board(B)).toBeVisible();
   const sqB = board(B).locator('.board-cell:not(.is-given)').nth(1);

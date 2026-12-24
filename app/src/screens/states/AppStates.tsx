@@ -69,18 +69,18 @@ export function LoadingScreen({ delay = 250, kind = 'today' }: { delay?: number;
     };
   }, [delay]);
   if (!show) return null;
-  // Learn's path: a column of round stops, not Today's cards (design review P7)
+  // Learn: a box of tiles, not Today's rows (design review P7)
   if (kind === 'path')
     return (
       <div className="state-loading" aria-busy="true">
         <div className="state-ld state-ld-line state-ld-tall state-w50" />
         <div className="state-ld-path">
-          {[0, 1, 2, 3, 4].map((k) => (
-            <div key={k} className={'state-ld state-ld-stop state-ld-stop-' + String(k % 3)} />
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <div key={k} className="state-ld state-ld-stop" />
           ))}
         </div>
         <p className="state-ld-say" role="status">
-          <span>Getting your path…</span>
+          <span>Getting your lessons…</span>
         </p>
       </div>
     );

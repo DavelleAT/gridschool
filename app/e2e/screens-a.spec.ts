@@ -167,8 +167,8 @@ async function contrastFails(page: Page): Promise<string[]> {
       opacityOf: (el: Element) => number;
       exempt: (el: Element) => boolean;
     };
-    // gentle motion fades colors in 150-180ms: measure where they end
-    for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
+    // gentle motion fades colors, and a page's first squares, in 150-180ms: measure where they end
+    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
     const cm = (window as unknown as { __cm: CM }).__cm;
     const seen = new Set<Element>();
     const out: string[] = [];
@@ -238,8 +238,9 @@ async function focusWalk(page: Page, browser: string): Promise<{ bad: string[]; 
       if (el.closest('.board')) return { id: el.dataset.walk, err: null };
       if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2)
         return { id: el.dataset.walk, err: `${name}: no ring` };
-      // a board square's ring is drawn inside it, on the square's own color
-      const r = cm.ratio(cm.parse(cs.outlineColor), cm.bgOf(el.matches('.board-cell') ? el : (el.parentElement ?? el)));
+      // a ring drawn inside a square (a board's, Today's, Learn's) is on the square's own color
+      const inside = el.matches('.board-cell') || parseFloat(cs.outlineOffset) <= -parseFloat(cs.outlineWidth);
+      const r = cm.ratio(cm.parse(cs.outlineColor), cm.bgOf(inside ? el : (el.parentElement ?? el)));
       return { id: el.dataset.walk, err: r < 3 ? `${name}: ring ${r.toFixed(2)}:1` : null };
     });
     if (res.id === 'body' || seen.has(res.id)) break;
@@ -341,9 +342,9 @@ test('Welcome: "Start with the basics" starts the intro; "I know sudoku", then S
   await page.goto('./#/today');
   await expect(page.getByText('Start here')).toHaveCount(0);
   await expect(page.getByText('Opens after your first lesson')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
+  await expect(page.locator('.today-list')).toBeVisible();
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
-  await expect(page.locator('.today-next').getByRole('link', { name: /^(Start|Finish Watch)$/ })).toBeVisible();
+  await expect(page.locator('.today-next').getByRole('link', { name: /^(Start lesson|Keep watching)$/ })).toBeVisible();
 });
 
 test('Start where? (C3): a later level is reached by the check from the level before; a miss starts you there, Back goes to Welcome', async ({
@@ -415,7 +416,7 @@ test('the intro: "I know the rules" skips to Learn, and Today moves on', async (
   await open(page, '#/intro/3', WELCOMED);
   await page.getByRole('button', { name: 'I know the rules' }).click();
   await expect(page).toHaveURL(/#\/learn$/);
-  await expect(page.locator('.ui-toast')).toHaveText('Skipped. “How sudoku works” is at the top of Learn any time.');
+  await expect(page.locator('.ui-toast')).toHaveText('Skipped. “How sudoku works” is in Settings any time.');
   await page.goto('./#/today');
   await expect(page.getByText('Start here')).toHaveCount(0);
 });
@@ -732,58 +733,76 @@ test('Intro 6, solved with motion on: the board goes green outward from the last
 
 // ---------------------------------------------------------------- Today
 
-test('Today: the week, Next up by name with its own board and steps, Today’s list', async ({ page }) => {
+test('Today: the run of days, what’s next with its picture, its parts and one button, then the rest', async ({
+  page,
+}) => {
   await open(page, '#/today', MID);
-  await expect(page.getByText('3-day streak')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 days in a row');
+  await expect(page.locator('.today-num')).toHaveText(['1', '2', '3']);
+  await expect(page.locator('.today-sq.is-done')).toHaveCount(3);
   const next = page.locator('.today-next');
-  // owner, 12/9: a small plain label right above the name, no chip; the Alive direction: the name on the page, big
-  await expect(next.locator('.today-next-k')).toHaveText('Next up');
   await expect(next.getByRole('heading', { level: 2, name: 'Elimination' })).toBeVisible();
-  await expect(next.locator('.ui-chip, .ui-card')).toHaveCount(0);
-  // the skill's own picture, drawn from its lesson: Elimination's notes, some struck
-  await expect(next.locator('.today-mini .tm-notes .is-gone').first()).toBeVisible();
-  await expect(next.locator('.today-steps li')).toHaveText([
-    /Watch(, done)?$/,
-    /Practice(, done)?$/,
-    /Use it(, done)?$/,
-  ]);
-  await expect(next.locator('.today-steps li.is-now')).toHaveText('Practice');
+  await expect(next.locator('.skill-pic')).toBeVisible();
+  await expect(next.locator('.ui-parts li')).toHaveText([/^Watch/, /^Practice/, /^Use it/]);
   // the button says what's left and opens that step (A13, C10)
-  await expect(next.getByRole('link', { name: 'Pass Practice' })).toHaveAttribute('href', '#/learn/elim/practice');
-  await expect(page.getByRole('heading', { name: 'Today’s list' })).toBeVisible();
+  await expect(next.getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '#/learn/elim/practice');
+  await expect(page.locator('.today-list .ui-item')).toHaveText(['Easy puzzle']);
+  await expect(page.locator('.today-board')).toHaveCount(0);
 });
 
-// D5: the mini board's key squares stand out from its plain ones, in both themes
-for (const theme of ['light', 'dark'] as const)
-  test(`Today, ${theme}: the mini board's key squares are filled (D5)`, async ({ page }) => {
-    await open(page, '#/today', MID, { theme });
-    const key = page.locator('.today-next .tm-cell.is-key').first();
-    await expect(key).toBeVisible();
-    await expect(key).toHaveCSS('background-color', theme === 'light' ? 'rgb(185, 240, 215)' : 'rgb(10, 107, 80)');
-    await expect(key).toHaveCSS('color', theme === 'light' ? 'rgb(8, 34, 26)' : 'rgb(240, 255, 248)');
-  });
-
-test('Today, first run: the intro is the hero and the three wait', async ({ page }) => {
+test('Today, first run: day 1, and one thing to do, the rules', async ({ page }) => {
   await open(page, '#/today', WELCOMED);
-  await expect(
-    page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ }),
-  ).toBeVisible();
-  await expect(page.getByText('Start here')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Day 1');
+  await expect(page.locator('.today-sq')).toHaveCount(3);
+  await expect(page.locator('.today-sq.is-later')).toHaveCount(2);
   await expect(page.getByRole('heading', { level: 2, name: 'How sudoku works' })).toBeVisible();
-  await expect(page.getByText('Opens after your first lesson')).toBeVisible();
+  await expect(page.locator('.today-list')).toHaveCount(0);
+  // today's square goes to the same place as the button
+  await expect(page.locator('.today-sq.is-open')).toHaveAttribute('href', '#/intro/1');
+  await page.getByRole('link', { name: 'Start lesson' }).click();
+  await expect(page).toHaveURL(/#\/intro\/1$/);
 });
+
+/** This many days in a row, today too, with everything on Today's list done. */
+const dayDone = (days: number): Seed => ({
+  ...MID,
+  days: Array.from({ length: days }, (_, i) => day(i)).reverse(),
+  streak: {
+    days: Array.from({ length: days }, (_, i) => day(i)).reverse(),
+    did: { [day(0)]: ['play', 'lesson'] },
+  },
+});
+for (const [days, filled, boards, numbers] of [
+  [3, 3, 0, ['1', '2', '3']],
+  [81, 81, 0, ['7', '8', '9']],
+  [82, 1, 1, ['8', '9', '1']],
+] as const)
+  test(`Today, day ${String(days)} all done: nothing is left open, and the run is a board of days`, async ({
+    page,
+  }) => {
+    await open(page, '#/today', dayDone(days));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${String(days)} days in a row`);
+    await expect(page.locator('.today-num')).toHaveText([...numbers]);
+    await expect(page.locator('.today-board > i')).toHaveCount(81);
+    await expect(page.locator('.today-board > .is-on')).toHaveCount(filled);
+    await expect(page.locator('.today-boards > i')).toHaveCount(boards);
+    // no pink: no open day, no main button
+    await expect(page.locator('.today-sq.is-open, .today .ui-btn')).toHaveCount(0);
+    // what's next is the first row
+    await expect(page.locator('.today-list .ui-item').first()).toHaveText('Elimination');
+  });
 
 // C21: "An easy puzzle" opened Play's setup form, one more tap than it promised
 test('Today: the puzzle item opens the puzzle itself, and picks it up again later', async ({ page }) => {
   await open(page, '#/today', MID);
-  const list = page.getByRole('list', { name: 'Today’s list' });
-  await list.getByRole('button', { name: /^An easy puzzle/ }).click();
+  const list = page.getByRole('navigation', { name: 'More for today' });
+  await list.getByRole('button', { name: 'Easy puzzle' }).click();
   await expect(page).toHaveURL(/#\/play\/game$/);
   await expect(page.locator('.board-cell').first()).toBeVisible();
   await expect(page.locator('.play-paused')).toHaveCount(0);
-  await expect(page.locator('.play-setup')).toHaveCount(0);
+  await expect(page.locator('.play-column')).toHaveCount(0);
   await page.goto('./#/today');
-  await list.getByRole('button', { name: /^An easy puzzle.*Pick up where you left off/ }).click();
+  await list.getByRole('button', { name: 'Easy puzzle 0% done' }).click();
   await expect(page).toHaveURL(/#\/play\/game$/);
   await expect(page.locator('.play-paused')).toHaveCount(0);
 });
@@ -795,13 +814,16 @@ test('Today: an open Today moves to the new day at midnight, and when the app co
   await page.clock.install({ time: new Date(2026, 11, 14, 23, 59, 30) });
   await open(page, '#/today', MID);
   const title = page.getByRole('heading', { level: 1 });
-  await expect(title).toHaveText('Monday, December 14');
+  // nothing done these days, so it's day 1 on each: the squares name the days to come
+  const names = page.locator('.today-name');
+  await expect(title).toHaveText('Day 1');
+  await expect(names).toHaveText(['Today', 'Tuesday', 'Wednesday']);
   await page.clock.fastForward('01:30');
-  await expect(title).toHaveText('Tuesday, December 15');
+  await expect(names).toHaveText(['Today', 'Wednesday', 'Thursday']);
   // asleep in the background over the next midnight (no timer ran): back to the front, it's the new day
   await page.clock.setSystemTime(new Date(2026, 11, 16, 7, 0, 0));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect(title).toHaveText('Wednesday, December 16');
+  await expect(names).toHaveText(['Today', 'Thursday', 'Friday']);
 });
 
 // ---------------------------------------------------------------- Settings
@@ -1139,9 +1161,7 @@ test('About: the maker’s note; Start over is in Settings under Your progress (
   // the visible toast (the same words also go to the screen-reader live region, #app-live, outside #root)
   await expect(page.locator('#root').getByText('Everything was erased.')).toBeVisible();
   await page.goto('./#/today');
-  await expect(
-    page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Day 1' })).toBeVisible();
 });
 
 test('Settings: Start over with the old app’s copy refused erases here and says the save failed, not “Fresh start!” (Codex re-review #6)', async ({
@@ -1490,7 +1510,7 @@ test.describe('Learn loading', () => {
     });
     await expect(page.locator('.state-loading .state-ld-path')).toBeVisible();
     release();
-    await expect(page.locator('.learn-levels')).toBeVisible();
+    await expect(page.locator('.learn-box').first()).toBeVisible();
   });
 });
 

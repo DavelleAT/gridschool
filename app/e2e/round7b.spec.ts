@@ -76,7 +76,7 @@ test('D28: an idle Undo is dimmed whole, icon and word', async ({ page }) => {
 
 test.describe('on a tablet', () => {
   test.use({ viewport: { width: 768, height: 1024 } });
-  test('D24: Today is one centered column, the list under Next up', async ({ page }) => {
+  test('D24: Today is one centered column, the list under what’s next', async ({ page }) => {
     await open(page, 'today', (s) => {
       s.app.intro = 'skipped';
     });
@@ -85,7 +85,7 @@ test.describe('on a tablet', () => {
       if (!b) throw new Error(sel);
       return b;
     };
-    const [next, list] = [await box('.today-next'), await box('.today-three')];
+    const [next, list] = [await box('.today-next'), await box('.today-list')];
     expect(list.y).toBeGreaterThanOrEqual(next.y + next.height);
     expect(Math.abs(list.x - next.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(next.x + next.width / 2 - 384)).toBeLessThanOrEqual(1);

@@ -2,6 +2,20 @@
 .state-offline {
   margin: 4px 0 12px;
 }
+/* Today, Learn and Play run edge to edge: a note is a strip across the top (it clears the notch, so the title under it
+   doesn't have to), and what stands in for a screen keeps the margins the screen would */
+.app-frame-nav .state-offline {
+  margin: 0;
+}
+.app-frame-nav .state-offline > .ui-banner {
+  padding: calc(var(--safe-t) + 14px) var(--side) 14px;
+}
+.app-frame-nav .state-offline ~ * {
+  --safe-t: 0px;
+}
+.app-frame-nav :is(.state-loading, .state-error, .state-download) {
+  padding: calc(var(--safe-t) + 22px) var(--side) 0;
+}
 
 /* ---- loading: a skeleton of Today ---- */
 .state-loading {
@@ -43,20 +57,12 @@
 }
 .state-ld-path {
   display: grid;
-  gap: 22px;
-  justify-items: center;
-  margin: 28px 0 0;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+  margin: 28px calc(var(--side) * -1) 0;
 }
 .state-ld-stop {
-  width: 84px;
-  height: 84px;
-  border-radius: 28px;
-}
-.state-ld-stop-0 {
-  translate: -60px 0;
-}
-.state-ld-stop-2 {
-  translate: 60px 0;
+  aspect-ratio: 1;
 }
 .state-ld-say {
   display: flex;

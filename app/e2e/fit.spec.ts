@@ -261,14 +261,14 @@ for (const theme of ['light', 'dark'] as const)
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
-    const last = await page.locator('.today-three .ui-row').last().boundingBox();
+    const last = await page.locator('.today-list .ui-item').last().boundingBox();
     expect((last?.y ?? 0) + (last?.height ?? 999)).toBeLessThanOrEqual(bar.top);
   });
 
-// Codex R3 #5: with two puzzles going, Play's coach choice sat under the docked bar at 375x667 (both centres hit the
-// bar). The level rows are a step shorter on short phones: the choice is above the bar with room to spare
+// Codex R3 #5: with two puzzles going, the page is longer than a short phone: the levels, the coach choice and Start all
+// scroll clear of the bar, and take their taps there
 for (const theme of ['light', 'dark'] as const)
-  test(`375x667 ${theme}: with two puzzles going, Play's coach choice is whole above the docked bar (Codex R3 #5)`, async ({
+  test(`375x667 ${theme}: with two puzzles going, Keep playing is above the bar and the rest scrolls clear of it (Codex R3 #5)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
@@ -280,46 +280,50 @@ for (const theme of ['light', 'dark'] as const)
       await expect(page.getByRole('grid', { name: 'Sudoku board' })).toBeVisible();
     }
     await page.goto('./#/play');
-    await expect(page.locator('.play-continue-row')).toHaveCount(1);
-    await page.evaluate(() => {
-      window.scrollTo(0, 0);
-    });
+    await expect(page.locator('.play-others .ui-item')).toHaveCount(1);
     const top = await barTop(page);
-    for (const opt of await page.locator('.play-setup-card .ui-seg-opt').all()) {
+    expect((await box(page, '.play-resume .ui-btn')).bottom).toBeLessThanOrEqual(top);
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    for (const opt of await page.locator('.play-foot button').all()) {
       const r = await opt.evaluate((e) => {
         const b = e.getBoundingClientRect();
         const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
         return { bottom: b.bottom, mine: !!hit && e.contains(hit) };
       });
       const name = (await opt.textContent()) ?? '';
-      expect(r.mine, `${name}: its centre takes the tap`).toBe(true);
-      // 40px to spare, for fonts that set taller (Linux CI)
-      expect(r.bottom, `${name}: above the bar with room`).toBeLessThanOrEqual(top - 40);
+      expect(r.mine, `${name}: its center takes the tap`).toBe(true);
+      expect(r.bottom, `${name}: above the bar`).toBeLessThanOrEqual(top);
     }
   });
 
-// B11: held sideways, Keep going was under the bar; Next up is beside the list now
+// B11: held sideways, the button was under the bar; the days are on the left now, what's next beside them
 for (const theme of ['light', 'dark'] as const)
-  test(`874x402 ${theme}: Today sideways has Next up beside the list, Keep going above the tab bar (B11)`, async ({
+  test(`874x402 ${theme}: Today sideways has the days whole on the left, and the button above the tab bar (B11)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 874, height: 402 });
     await open(page, 'today', theme, learned);
-    const go = await box(page, '.today-next-go');
-    const list = await box(page, '.today-three');
-    expect(list.left, 'the list beside Next up').toBeGreaterThanOrEqual(go.right);
+    const go = await box(page, '.today-go');
+    const days = await box(page, '.today-row');
+    expect(go.left, 'the button beside the days').toBeGreaterThanOrEqual(days.right);
+    expect(days.bottom, 'the days whole on screen').toBeLessThanOrEqual(402);
     // with 40px to spare, for fonts that set taller (Linux CI) (Codex R3 tests)
-    expect(go.bottom, 'Keep going above the bar').toBeLessThanOrEqual((await barTop(page)) - 40);
-    expect((await box(page, '.today-three .ui-row')).bottom, 'the first task too').toBeLessThanOrEqual(
-      (await barTop(page)) - 40,
-    );
+    expect(go.bottom, 'the button above the bar').toBeLessThanOrEqual((await barTop(page)) - 40);
+    // a long list scrolls beside the days, which stay
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    expect((await box(page, '.today-row')).bottom).toBeLessThanOrEqual(402);
+    expect((await box(page, '.today-list')).bottom, 'the list clears the bar').toBeLessThanOrEqual(await barTop(page));
   });
 
 // B11: a row reached with Tab scrolled only just into the window, under the pill
 test('402x874: every Today row reached with the keyboard is clear of the tab pill (B11)', async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await open(page, 'today', 'light', learned);
-  await expect(page.locator('.today-three .ui-row')).toHaveCount(3);
+  await expect(page.locator('.today-list .ui-item')).toHaveCount(3);
   // a shorter window, so the last rows start under the pill
   await page.setViewportSize({ width: 402, height: 640 });
   await page.evaluate(() => {
@@ -330,7 +334,7 @@ test('402x874: every Today row reached with the keyboard is clear of the tab pil
     await page.keyboard.press('Tab');
     const r = await page.evaluate(() => {
       const el = document.activeElement;
-      if (!el?.closest('.today-three')) return null;
+      if (!el?.closest('.today-list')) return null;
       const b = el.getBoundingClientRect();
       return { name: el.textContent.trim().slice(0, 20), bottom: b.bottom };
     });

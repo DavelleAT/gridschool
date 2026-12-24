@@ -4,6 +4,7 @@
 }
 .learn-level-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
@@ -30,7 +31,7 @@
 }
 .learn-box {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--gap);
 }
 .learn-tile {
@@ -164,5 +165,28 @@
   }
   .learn-tile-name {
     flex: none;
+  }
+}
+/* bigger text: a tile grows past its square when its name needs it */
+:root[data-text='bigger'] .learn-tile {
+  height: auto;
+  min-height: calc((var(--w) - 6px) / 3);
+}
+:root[data-text='bigger'] .learn-tile .skill-pic {
+  flex: none;
+}
+/* a phone zoomed to 200%: two across, and the notes one under the other */
+@media (max-width: 279px) {
+  .learn-box {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learn-tile {
+    height: calc((var(--w) - 3px) / 2);
+  }
+  .learn-tile:is(.is-wide, .is-full) {
+    grid-column: 1 / -1;
+  }
+  .learn-notes {
+    grid-template-columns: 1fr;
   }
 }

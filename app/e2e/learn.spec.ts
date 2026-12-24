@@ -70,6 +70,11 @@ const master = (s: Save) => {
   }
 };
 
+/** A skill or a check on Learn; tapping it opens its sheet. */
+const tile = (page: Page, name: string) => page.locator('.learn').getByRole('button', { name: new RegExp('^' + name) });
+const nextTile = (page: Page) => page.locator('.learn-tile.is-now');
+const sheet = (page: Page, name: string) => page.getByRole('dialog', { name });
+
 // ---------------------------------------------------------------- the layout checks
 
 async function noSideScroll(page: Page) {
@@ -277,7 +282,10 @@ for (const [id, title, on] of [
     // Learn is up first: a page's first screen doesn't take the focus
     await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
     if (id === 'swordfish') await page.goto('./#/learn/swordfish/watch');
-    else await page.getByLabel(new RegExp(`: ${title}$`)).click();
+    else {
+      await tile(page, title).click();
+      await sheet(page, title).getByRole('button', { name: 'Start lesson' }).click();
+    }
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('screen-title');
     // the title sits after Close: Tab goes on, Shift+Tab back to Close
@@ -307,7 +315,8 @@ test('Learn: Close on a lesson steps back, so browser Back goes to Today, not th
   await open(page, 'today');
   await page.getByRole('link', { name: 'Learn', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
-  await page.getByLabel(/: Scanning$/).click();
+  await tile(page, 'Scanning').click();
+  await sheet(page, 'Scanning').getByRole('button', { name: 'Start lesson' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan/);
   // going on to Practice is the same trip
   await expect(page.locator('.teach-words h2')).toBeVisible();
@@ -340,7 +349,7 @@ test('Lesson keys (hunt B4): Enter steps Watch on; Escape leaves the lesson', as
 
 // ---------------------------------------------------------------- flows that save
 
-test('Learn: the current lesson sits in the icon column with a compact Start inside the gutter, in view above the tab bar', async ({
+test('Learn: the next skill is the one pink tile, whole and in view above the tab bar, and its sheet starts it', async ({
   page,
 }) => {
   for (const [w, h] of [
@@ -352,42 +361,81 @@ test('Learn: the current lesson sits in the icon column with a compact Start ins
     await open(page, 'learn', 'light', (s) => {
       s.learn.lessons.scan = { ...s.learn.lessons.scan, mastered: true, passed: true, learned: true } as never;
     });
-    const row = page.locator('.learn-lesson.is-now');
-    await expect(row).toContainText('Full notes');
-    const btn = row.getByRole('link', { name: 'Start: Full notes' });
-    await expect(btn).toBeInViewport();
-    const b = await btn.boundingBox();
-    expect(b && b.x >= 20 - 0.5 && b.x + b.width <= w - 20 + 0.5, `Start inside the gutter at ${String(w)}`).toBe(true);
-    // one straight column: the current icon's center lines up with the others'
-    const cx = async (sel: string) => {
-      const r = await page.locator(sel).first().boundingBox();
-      return r ? r.x + r.width / 2 : -1;
-    };
-    expect(Math.abs((await cx('.learn-ic-now')) - (await cx('.learn-ic-done')))).toBeLessThan(1);
+    await expect(nextTile(page)).toHaveCount(1);
+    await expect(nextTile(page)).toContainText('Full notes');
+    await expect(tile(page, 'Scanning')).toHaveAccessibleName(/mastered$/);
+    const bar = await page.locator('.tabbar').boundingBox();
+    const b = await nextTile(page).boundingBox();
+    expect((b?.y ?? 999) + (b?.height ?? 999), `above the bar at ${String(w)}`).toBeLessThanOrEqual(bar?.y ?? 0);
+    await nextTile(page).click();
+    for (const name of ['Start lesson', 'Go to Practice', 'Close'])
+      await expect(sheet(page, 'Full notes').getByRole('button', { name })).toBeInViewport({ ratio: 1 });
   }
 });
 
-test('Learn: Start on the current lesson opens it on Watch; locked lessons say they are locked', async ({ page }) => {
+test('Learn: Start lesson opens the next skill on Watch; Go to Practice goes straight to its questions (owner 12/24)', async ({
+  page,
+}) => {
   await open(page, 'learn');
-  await expect(page.getByRole('button', { name: 'Full notes, locked' })).toBeVisible();
-  await page.getByRole('link', { name: 'Start: Scanning' }).click();
-  await expect(page).toHaveURL(/#\/learn\/scan/);
+  await nextTile(page).click();
+  await sheet(page, 'Scanning').getByRole('button', { name: 'Start lesson' }).click();
+  await expect(page).toHaveURL(/#\/learn\/scan\/watch$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
   await expect.poll(() => watchStep(page)).toBe(1);
   await expect.poll(async () => (await readSave(page)).learn.last?.id).toBe('scan');
+
+  await page.goto('./#/learn');
+  await nextTile(page).click();
+  await sheet(page, 'Scanning').getByRole('button', { name: 'Go to Practice' }).click();
+  await expect(page).toHaveURL(/#\/learn\/scan\/practice$/);
+  await expect(page.locator('.ask .board')).toBeVisible();
+  // from there Learn and Today carry on with Practice, and Watch is still a tap away
+  await expect.poll(async () => (await readSave(page)).learn.lessons.scan?.stage).toBe('drill');
+  await page.goto('./#/today');
+  await expect(page.locator('.today-go')).toHaveText('Practice');
+  await page.goto('./#/learn');
+  await nextTile(page).click();
+  await expect(sheet(page, 'Scanning').getByRole('button')).toHaveText(['Practice', 'Watch again', 'Close']);
 });
 
-test('Learn: a locked skill opens nothing; a toast says which skill comes first', async ({ page }) => {
+test('Learn: a mastered skill can be watched, practiced or spotted again, from a tile or a finished level’s strip', async ({
+  page,
+}) => {
+  await open(page, 'learn', 'light', (s) => {
+    for (const id of ['scan', 'notes', 'elim', 'nakedsingle', 'hiddensingle', 'nakedsubset'])
+      Object.assign(s.learn.lessons[id] ?? {}, { mastered: true, passed: true, learned: true, seen: true });
+  });
+  await expect(page.locator('.learn-shelf')).toHaveCount(1);
+  await expect(page.locator('.learn-shelf button')).toHaveCount(5);
+  await page.locator('.learn-shelf').getByRole('button', { name: 'Hidden singles, mastered' }).click();
+  await expect(sheet(page, 'Hidden singles').getByRole('button')).toHaveText([
+    'Watch again',
+    'Go to Practice',
+    'Spot practice',
+    'Close',
+  ]);
+  // Escape closes it and gives the focus back
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.learn-shelf button').last()).toBeFocused();
+  await tile(page, 'Naked pairs').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Go to Practice' }).click();
+  await expect(page).toHaveURL(/#\/learn\/nakedsubset\/practice$/);
+});
+
+test('Learn: a locked skill’s sheet says which skill comes first, and opens nothing', async ({ page }) => {
   await open(page, 'learn');
-  await page.getByRole('button', { name: 'Elimination, locked' }).click();
-  await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Full notes.' })).toBeVisible();
-  await expect(page.locator('#app-live')).toHaveText('Opens after Full notes.');
-  await expect(page).toHaveURL(/#\/learn$/);
-  // the side branch's skills too (audit E4), once its group is open
-  await page.getByRole('button', { name: /^Corner and center notes/ }).click();
-  await page.getByRole('button', { name: 'Center notes, opens after Corner notes' }).click();
-  await expect(page.locator('.ui-toast').filter({ hasText: 'Opens after Corner notes.' })).toBeVisible();
-  await expect(page).toHaveURL(/#\/learn$/);
+  for (const [name, says] of [
+    ['Elimination', 'Opens after Full notes.'],
+    ['Center notes', 'Opens after Corner notes.'],
+  ] as const) {
+    await tile(page, name).click();
+    await expect(sheet(page, name).getByText(says)).toBeVisible();
+    await expect(sheet(page, name).getByRole('button')).toHaveText(['Close']);
+    await sheet(page, name).getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/learn$/);
+  }
 });
 
 /** The step a lesson is on, as it's read out. */
@@ -400,13 +448,9 @@ test('Learn after opening an advanced lesson: earlier levels say what is really 
   await open(page, 'learn/xwing/watch');
   await expect.poll(() => watchStep(page)).toBe(1);
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-count')).toHaveText('0 of 20 mastered');
-  await expect(page.getByText('All 5 mastered')).toHaveCount(0);
-  await expect(page.getByText('All 4 mastered')).toHaveCount(0);
-  // the level's header says only how many: no description (owner, 12/13)
-  const basics = page.getByRole('button', { name: /^Basics\s*0 of 5$/ });
-  if ((await basics.getAttribute('aria-expanded')) === 'false') await basics.click();
-  await expect(page.getByRole('link', { name: /^Scanning, (open|up next)$/ })).toBeVisible();
+  await expect(page.getByText('All mastered')).toHaveCount(0);
+  await expect(page.locator('.learn-shelf')).toHaveCount(0);
+  await expect(nextTile(page)).toContainText('Scanning');
 });
 
 test('Learn (owner rule 12/9): the next skill opens once all three steps are done; done is not learned', async ({
@@ -421,20 +465,13 @@ test('Learn (owner rule 12/9): the next skill opens once all three steps are don
       applyDone: ['1tn7rc2'],
     });
   });
-  await expect(page.locator('.learn-count')).toHaveText('0 of 20 mastered');
-  // the main path goes on to Full notes; the side branch's Corner notes opens too, Center after it (audit E4)
-  const notes = page.getByRole('link', { name: /^Full notes, (open|up next)$/ });
-  await expect(notes).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Elimination, locked' })).toBeVisible();
-  // the optional branch hangs right under Full notes, shut until you open it (owner, 12/13)
-  await expect(page.locator('.learn-lesson, .learn-side').nth(2)).toHaveClass(/learn-side/);
-  const side = page.getByRole('button', { name: /^Corner and center notes/ });
-  await expect(side).toHaveAttribute('aria-expanded', 'false');
-  await side.click();
-  await expect(page.getByRole('link', { name: 'Corner notes, open' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Center notes, opens after Corner notes' })).toBeVisible();
-  await notes.click();
-  await expect(page).toHaveURL(/#\/learn\/notes$/);
+  // done opens Full notes, and Corner notes too, Center after it (audit E4); Scanning stays next until it's mastered
+  await expect(tile(page, 'Scanning')).not.toHaveAccessibleName(/mastered$/);
+  await expect(nextTile(page)).toContainText('Scanning');
+  await expect(tile(page, 'Full notes')).toHaveAccessibleName(/open$/);
+  await expect(tile(page, 'Elimination')).toHaveAccessibleName(/opens after Full notes$/);
+  await expect(tile(page, 'Corner notes')).toHaveAccessibleName(/optional, open$/);
+  await expect(tile(page, 'Center notes')).toHaveAccessibleName(/opens after Corner notes$/);
 });
 
 // D14: Learn opened with the level before the current one cut by the top edge
@@ -459,11 +496,11 @@ for (const [w, h] of [
       Object.assign(s.learn.lessons.hiddensubset ?? {}, { seen: true, learned: true, stage: 'drill' });
       s.learn.last = { id: 'hiddensubset', up: 'hiddensubset' };
     });
-    const now = page.locator('.learn-lesson.is-now');
+    const now = nextTile(page);
     const placed = async (when: string) => {
       await expect(now).toBeVisible();
       const cut = await page.evaluate(() =>
-        [...document.querySelectorAll('.learn-lvl-h, .learn-lesson, .learn-side, .learn-cp, .learn-intro')]
+        [...document.querySelectorAll('.learn-level h2, .learn-tile, .learn-note, .learn-shelf')]
           .filter((e) => e.getBoundingClientRect().top < -1 && e.getBoundingClientRect().bottom > 1)
           .map((e) => `${e.className} at ${String(Math.round(e.getBoundingClientRect().top))}`),
       );
@@ -488,67 +525,45 @@ for (const [w, h] of [
       await placed(`back from ${via}, settled`);
     }
     // from a lesson back to the path
-    await now.getByRole('link').first().click();
+    await now.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Practice', exact: true }).click();
     await expect(page).not.toHaveURL(/#\/learn$/);
     await page.goBack();
     await expect(page).toHaveURL(/#\/learn$/);
     await placed('back from a lesson');
   });
 
-// C14: the optional group was "Another way to take notes", out of line with the lessons, its locked rows numbered 1, 2
-test('Learn: the optional group is "Corner and center notes", in line with the lessons; locked rows show a lock', async ({
+// owner, 12/24: a thin strip under Basics opens the corner and center lessons
+test('Learn: Corner notes and Center notes are a thin strip under Basics, before Intermediate, with or without Basics finished', async ({
   page,
 }) => {
-  await open(page, 'learn', 'light', (s) => {
-    Object.assign(s.learn.lessons.scan ?? {}, {
-      seen: true,
-      learned: true,
-      drilled: true,
-      stage: 'apply',
-      applyDone: ['1tn7rc2'],
+  for (const finished of [false, true]) {
+    await open(page, 'learn', 'light', (s) => {
+      for (const id of finished ? ['scan', 'notes', 'elim', 'nakedsingle', 'hiddensingle'] : ['scan'])
+        Object.assign(s.learn.lessons[id] ?? {}, { seen: true, learned: true, passed: true, mastered: true });
     });
-  });
-  const side = page.getByRole('button', { name: /^Corner and center notes/ });
-  await side.click();
-  const left = (sel: string) =>
-    page
-      .locator(sel)
-      .first()
-      .evaluate((e) => Math.round(e.getBoundingClientRect().left));
-  expect(
-    Math.abs(
-      (await left('.learn-side-head .learn-row-text b')) -
-        (await left('.learn-lvl-body > .learn-lesson .learn-lesson-name')),
-    ),
-  ).toBeLessThan(2);
-  expect(
-    Math.abs((await left('.learn-ic-side')) - (await left('.learn-lvl-body > .learn-lesson .learn-ic'))),
-  ).toBeLessThan(6);
-  // no numbers in the icon column; a lock on each locked lesson, the side branch's too
-  await expect(page.locator('.learn-ic-n')).toHaveCount(0);
-  for (const name of ['Elimination, locked', 'Center notes, opens after Corner notes'])
-    await expect(page.getByRole('button', { name }).locator('.learn-ic svg')).toHaveCount(1);
-});
-
-test('Learn (owner 12/13): the optional notes group starts shut, open only while one of its lessons is current', async ({
-  page,
-}) => {
-  const side = page.getByRole('button', { name: /^Corner and center notes/ });
-  await open(page, 'learn');
-  await expect(side).toHaveAttribute('aria-expanded', 'false');
-  // Corner was opened once, then Scanning: it isn't current any more
-  await open(page, 'learn', 'light', (s) => {
-    Object.assign(s.learn.lessons.corner ?? {}, { seen: true });
-    Object.assign(s.learn, { last: { id: 'scan', up: 'scan' } });
-  });
-  await expect(side).toHaveAttribute('aria-expanded', 'false');
-  // Corner current: open on the path (Scanning done), as a stored pointer must be to count (R4-C5)
-  await open(page, 'learn', 'light', (s) => {
-    Object.assign(s.learn.lessons.scan ?? {}, { seen: true, learned: true, passed: true, mastered: true });
-    Object.assign(s.learn.lessons.corner ?? {}, { seen: true });
-    Object.assign(s.learn, { last: { id: 'corner', up: 'corner' } });
-  });
-  await expect(side).toHaveAttribute('aria-expanded', 'true');
+    const strip = page.getByRole('group', { name: 'Corner and center notes' });
+    await expect(strip.locator('button')).toHaveCount(2);
+    const box = async (l: typeof strip) => {
+      const b = await l.boundingBox();
+      if (!b) throw new Error('not on the page');
+      return b;
+    };
+    const at = await box(strip);
+    const over = await box(page.locator(finished ? '.learn-shelf' : '.learn-box').first());
+    const under = await box(page.getByRole('heading', { level: 2, name: 'Intermediate' }));
+    expect(at.height).toBeLessThanOrEqual(64);
+    expect(at.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round(at.y - over.y - over.height)).toBe(3);
+    expect(at.y + at.height).toBeLessThan(under.y);
+    // never the next skill: they're optional
+    await expect(strip.locator('.is-now')).toHaveCount(0);
+    await tile(page, 'Corner notes').click();
+    await sheet(page, 'Corner notes')
+      .getByRole('button', { name: /^(Start lesson|Keep watching)$/ })
+      .click();
+    await expect(page).toHaveURL(/#\/learn\/corner\/watch$/);
+  }
 });
 
 for (const id of ['xwing', 'swordfish'])
@@ -690,7 +705,7 @@ for (const [id, needs, says, count] of [
     expect(after.filter((x) => says.test(x))).toHaveLength(1);
   });
 
-test('Today and Learn (Bob, step 8): with every main-path skill learned and Corner and Center skipped, "All 20 mastered" and "20 of 20 mastered"', async ({
+test('Today and Learn (Bob, step 8): with every main-path skill mastered and Corner and Center skipped, both say so, and Today offers a mix', async ({
   page,
 }) => {
   await open(page, 'today', 'light', (s) => {
@@ -698,13 +713,15 @@ test('Today and Learn (Bob, step 8): with every main-path skill learned and Corn
       if (id !== 'corner' && id !== 'center')
         Object.assign(L, { mastered: true, passed: true, learned: true, drilled: true });
   });
-  await expect(page.getByText('All 20 mastered', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Every skill mastered' })).toBeVisible();
+  await expect(page.locator('.today-go')).toHaveText('Spot a mix of skills');
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-count')).toHaveText('20 of 20 mastered');
+  await expect(page.getByText('All mastered')).toHaveCount(5);
+  await expect(page.locator('.learn-tile')).toHaveCount(0);
 });
 
-// R4-C4: the current row's name opened the saved step (Use it, already done) while its button said Pass Practice
-test('Learn: the current lesson’s name and its button both open the step that’s left', async ({ page }) => {
+// R4-C4: the saved step was Use it, already done, with Practice still to pass
+test('Learn: the next skill’s button opens the step that’s left', async ({ page }) => {
   await open(page, 'learn', 'light', (s) => {
     s.app.intro = 'skipped';
     s.learn.lessons.scan = {
@@ -716,13 +733,8 @@ test('Learn: the current lesson’s name and its button both open the step that�
     } as never;
     s.learn.last = { id: 'scan', up: 'scan' };
   });
-  const row = page.locator('.learn-lesson.is-now');
-  await expect(row.getByRole('link', { name: 'Pass Practice: Scanning' })).toHaveAttribute(
-    'href',
-    '#/learn/scan/practice',
-  );
-  await expect(row.getByRole('link', { name: 'Scanning, up next' })).toHaveAttribute('href', '#/learn/scan/practice');
-  await row.getByRole('link', { name: 'Scanning, up next' }).click();
+  await nextTile(page).click();
+  await sheet(page, 'Scanning').getByRole('button', { name: 'Practice', exact: true }).click();
   await expect(page).toHaveURL(/#\/learn\/scan\/practice$/);
 });
 
@@ -734,13 +746,13 @@ test('Learn with every skill mastered opens at the top when reached from a scrol
       if (id !== 'corner' && id !== 'center')
         Object.assign(L, { mastered: true, passed: true, learned: true, drilled: true });
   });
-  await expect(page.getByText('All 20 mastered', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Every skill mastered' })).toBeVisible();
   await page.evaluate(() => {
     window.scrollTo(0, document.documentElement.scrollHeight);
   });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
   await page.locator('.tabbar').getByRole('link', { name: 'Learn' }).click();
-  await expect(page.locator('.learn-count')).toHaveText('20 of 20 mastered');
+  await expect(page.locator('.learn-shelf')).toHaveCount(5);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
@@ -864,19 +876,14 @@ test('Watch: every lesson counts its steps with the same markers, short or long 
   }
 });
 
-test('Today: no locked rows in the daily list, and the count and title match what is there (audit C14)', async ({
-  page,
-}) => {
+test('Today: no locked rows in the daily list, only what can be done now (audit C14)', async ({ page }) => {
   // a first lesson under way, no skill finished: Keep sharp and Spot practice aren't open yet
   await open(page, 'today', 'dark', (s) => {
     Object.assign(s.learn.lessons.scan ?? {}, { learned: true, step: 1 });
   });
-  const list = page.getByRole('list', { name: 'Today’s list' });
-  await expect(list).toBeVisible();
-  await expect(list.getByText(/Opens after|Finish a skill first/)).toHaveCount(0);
-  const n = await list.getByRole('listitem').count();
-  await expect(page.locator('#today-three-title')).toHaveText('Today’s list');
-  await expect(page.locator('.today-three .today-sec-count')).toHaveText(new RegExp(`of ${String(n)} done$`));
+  const list = page.getByRole('navigation', { name: 'More for today' });
+  await expect(list.getByRole('button')).toHaveText(['Easy puzzle']);
+  await expect(list.getByRole('link')).toHaveCount(0);
 });
 
 test.describe('Round end: a tile for each question, how many, and the ways on at the bottom', () => {
@@ -1015,12 +1022,12 @@ test('Basics check (audit E8, D9, C3): open from day one as a way to skip ahead 
   page,
 }) => {
   await open(page, 'learn');
-  const row = page.locator('.learn-cp').first();
-  await expect(row).toContainText('4 questions. Pass to open Intermediate');
   // Intermediate's check waits for its level: its address goes back to the path
   await page.goto('./#/learn/checkpoint/intermediate');
   await expect(page).toHaveURL(/#\/learn$/);
-  await page.locator('.learn-cp a').first().click();
+  await tile(page, 'Basics check').click();
+  await expect(sheet(page, 'Basics check').getByText('Get 3 of 4 right to open Intermediate.')).toBeVisible();
+  await sheet(page, 'Basics check').getByRole('button', { name: 'Take the check' }).click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeAttached();
   await showEvery(page, 4);
@@ -1030,9 +1037,11 @@ test('Basics check (audit E8, D9, C3): open from day one as a way to skip ahead 
   await expect(page.locator('.round-end-skills a')).toHaveCount(3);
   await page.getByRole('button', { name: 'Close the check' }).click();
   // nothing opened
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
-  await page.getByRole('button', { name: /^Intermediate/ }).click();
-  await expect(page.locator('#learn-lvl-1').getByRole('link')).toHaveCount(0);
+  await expect(nextTile(page)).toContainText('Scanning');
+  await expect(tile(page, 'Naked pairs')).toHaveAccessibleName(/opens after Hidden singles$/);
+  // the try is remembered on the check's sheet
+  await tile(page, 'Basics check').click();
+  await expect(sheet(page, 'Basics check')).toContainText('Your best is 0.');
 
   await open(page, 'learn', 'light', (s) => {
     for (const id of ['scan', 'notes', 'elim', 'nakedsingle', 'hiddensingle'])
@@ -1044,22 +1053,18 @@ test('Basics check (audit E8, D9, C3): open from day one as a way to skip ahead 
         mastered: true,
       });
   });
-  // Basics' checkpoint is open
-  // each check sits right under its own level, named for it (D9)
-  await expect(page.locator('.learn-lvl-wrap').first().locator('.learn-lvl')).toContainText('Basics');
-  await expect(page.locator('.learn-lvl-wrap').first().locator('.learn-cp')).toContainText('Basics check');
-  await expect(page.locator('.learn-cp').nth(1)).toContainText('Intermediate check');
+  // Basics is finished, so it's a strip of its skills and its check is gone from the page; its address still works
+  await expect(tile(page, 'Basics check')).toHaveCount(0);
   // Intermediate is open, so its check is too: a way to skip ahead (C3)
-  await expect(page.locator('.learn-cp').nth(1)).toContainText('5 questions. Pass to open Advanced');
-  await page.locator('.learn-cp a').first().click();
-  await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
+  await tile(page, 'Intermediate check').click();
+  await expect(sheet(page, 'Intermediate check')).toContainText('Get 4 of 5 right to open Advanced.');
+  await page.goto('./#/learn/checkpoint/basics');
   await expect(page.getByRole('heading', { level: 1, name: 'Basics check' })).toBeAttached();
   await showEvery(page, 4);
   await expect(page.getByRole('heading', { level: 1, name: '0 of 4 right.' })).toBeVisible();
   // Intermediate is open already: nothing to get
   await expect(page.getByText(/to open/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Close the check' }).click();
-  await expect(page.locator('.learn-cp').first()).toContainText('Best: 0 of 4 right first time');
   await expect.poll(async () => (await readSave(page)).learn.sessions['checkpoint:basics']).toEqual({ best: 0, of: 4 });
 });
 
@@ -1070,11 +1075,12 @@ test('C3: a passed Basics check opens Intermediate: Naked pairs is the current l
     s.app.intro = 'skipped';
     s.learn.sessions['checkpoint:basics'] = { best: 3, of: 4 };
   });
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Naked pairs');
-  await expect(page.getByText('0 of 20 mastered')).toBeVisible();
-  // the skipped Basics lessons are still links
-  await page.getByRole('button', { name: /^Basics/ }).click();
-  await expect(page.locator('#learn-lvl-0').getByRole('link')).not.toHaveCount(0);
+  await expect(nextTile(page)).toContainText('Naked pairs');
+  await expect(page.getByRole('button', { name: /mastered$/ })).toHaveCount(0);
+  // the check wears green, and the skipped Basics lessons still open
+  await expect(tile(page, 'Basics check')).toHaveAccessibleName(/passed$/);
+  await tile(page, 'Scanning').click();
+  await expect(sheet(page, 'Scanning').getByRole('button', { name: 'Start lesson' })).toBeVisible();
   await page.goto('./#/today');
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: /Naked pairs/ })).toBeVisible();
 });
@@ -1130,13 +1136,14 @@ test('R4-C1: a Basics check passed from Learn after starting Scanning moves the 
   await expect(page.getByRole('heading', { level: 1, name: 'Scanning' })).toBeVisible();
   await expect.poll(async () => (await readSave(page)).learn.last?.up).toBe('scan');
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
-  await page.locator('.learn-cp a').first().click();
+  await expect(nextTile(page)).toContainText('Scanning');
+  await tile(page, 'Basics check').click();
+  await sheet(page, 'Basics check').getByRole('button', { name: 'Take the check' }).click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
   await playCheck(page, 'basics', at, 3);
   await expect(page.getByRole('heading', { level: 1, name: 'Intermediate is open.' })).toBeVisible();
   await page.getByRole('link', { name: 'Go to Learn' }).click();
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Naked pairs');
+  await expect(nextTile(page)).toContainText('Naked pairs');
   await page.goto('./#/today');
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: /Naked pairs/ })).toBeVisible();
   await page.reload();
@@ -1152,7 +1159,7 @@ test('R4-C1: a Basics check passed from Learn after starting Scanning moves the 
   }, JSON.stringify(s));
   await page.goto('about:blank');
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Hidden pairs');
+  await expect(nextTile(page)).toContainText('Hidden pairs');
 });
 
 // Codex R4 #2: every way to a check that opens a level. Start where? offers Basics', Intermediate's and Advanced's
@@ -1174,7 +1181,7 @@ test('R4-C2: only the checks Start where? offers skip ahead; Expert’s check op
   }
   await page.goto('./#/learn/checkpoint/expert/start');
   await expect(page).toHaveURL(/#\/learn$/);
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
+  await expect(nextTile(page)).toContainText('Scanning');
   // without /start too, Expert's check waits for Expert
   await page.goto('./#/learn/checkpoint/expert');
   await expect(page).toHaveURL(/#\/learn$/);
@@ -1188,7 +1195,7 @@ test('R4-C2: only the checks Start where? offers skip ahead; Expert’s check op
   await showEvery(page, 5);
   // a miss from Learn changes nothing: Expert is where the player is
   await page.getByRole('button', { name: 'Close the check' }).click();
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Simple Coloring');
+  await expect(nextTile(page)).toContainText('Simple Coloring');
 });
 
 test('C12: a link straight to a locked skill shows it, but Next up stays where the player is', async ({ page }) => {
@@ -1199,7 +1206,7 @@ test('C12: a link straight to a locked skill shows it, but Next up stays where t
   await page.goto('./#/today');
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
+  await expect(nextTile(page)).toContainText('Scanning');
 });
 
 // R4-C7: a check opens with its level, not when the level is done; and a check whose next level is already open
@@ -1211,12 +1218,18 @@ test('R4-C7: a locked check says it opens with its level; retaking Basics with I
     s.app.intro = 'skipped';
     s.learn.sessions['checkpoint:basics'] = { best: 3, of: 4 };
   });
-  const rows = page.locator('.learn-cp');
-  await expect(rows.nth(1)).toContainText('5 questions. Pass to open Advanced');
-  await expect(rows.nth(2)).toContainText('Advanced check');
-  await expect(rows.nth(2)).toContainText('Opens with Advanced');
-  await expect(rows.nth(3)).toContainText('Opens with Expert');
-  await rows.first().getByRole('link').click();
+  for (const [name, says] of [
+    ['Intermediate check', 'Get 4 of 5 right to open Advanced.'],
+    ['Advanced check', 'Opens with Advanced.'],
+    ['Expert check', 'Opens with Expert.'],
+  ] as const) {
+    await tile(page, name).click();
+    await expect(sheet(page, name)).toContainText(says);
+    await sheet(page, name).getByRole('button', { name: 'Close' }).click();
+  }
+  await tile(page, 'Basics check').click();
+  await expect(sheet(page, 'Basics check')).toContainText('4 questions. Your best is 3 right.');
+  await sheet(page, 'Basics check').getByRole('button', { name: 'Take the check again' }).click();
   await expect(page).toHaveURL(/#\/learn\/checkpoint\/basics$/);
   await showEvery(page, 4);
   await expect(page.getByRole('heading', { level: 1, name: '0 of 4 right.' })).toBeVisible();
@@ -1228,7 +1241,9 @@ test('R4-C7: a locked check says it opens with its level; retaking Basics with I
     delete s.learn.sessions['checkpoint:basics'];
     Object.assign(s.learn.lessons.hiddensingle ?? {}, { seen: true, learned: true, passed: true, mastered: true });
   });
-  await expect(page.locator('.learn-cp').first()).toContainText('4 questions from Basics');
+  await tile(page, 'Basics check').click();
+  await expect(sheet(page, 'Basics check')).toContainText('4 questions.');
+  await expect(sheet(page, 'Basics check')).not.toContainText('to open');
 });
 
 // R4-C6: a stored score no check could give (here 0 of 0 on Expert, as a bad backup code could carry) opened the path
@@ -1237,8 +1252,10 @@ test('R4-C6: a stored Expert score of 0 of 0 opens nothing and doesn’t show as
     s.app.intro = 'skipped';
     s.learn.sessions['checkpoint:expert'] = { best: 0, of: 0 };
   });
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
-  await expect(page.locator('.learn-cp').nth(3)).not.toContainText('Best');
+  await expect(nextTile(page)).toContainText('Scanning');
+  await expect(tile(page, 'Expert check')).not.toHaveAccessibleName(/passed$/);
+  await tile(page, 'Expert check').click();
+  await expect(sheet(page, 'Expert check')).not.toContainText('best');
   await page.goto('./#/today');
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
 });
@@ -1255,7 +1272,7 @@ test('R4-C5: a saved pointer to a locked skill doesn’t make it Next up in Toda
   });
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Scanning' })).toBeVisible();
   await page.goto('./#/learn');
-  await expect(page.locator('.learn-lesson.is-now')).toContainText('Scanning');
+  await expect(nextTile(page)).toContainText('Scanning');
   expect((await readSave(page)).learn.lessons.xwing?.seen).toBe(true);
 });
 
@@ -1290,25 +1307,22 @@ test('Intermediate check: What’s next? offers only what’s been taught', asyn
   );
 });
 
-test('Learn: a later level opens and closes in place; its skills show, the locked ones aren’t links (T13)', async ({
+test('Learn: every level shows all its skills, and the ones not open yet say what they wait for (T13)', async ({
   page,
 }) => {
   await open(page, 'learn', 'light', master);
-  const row = page.getByRole('button', { name: /^Intermediate/ });
-  await expect(row).toHaveAttribute('aria-expanded', 'false');
-  await row.click();
-  await expect(page).toHaveURL(/#\/learn$/);
-  await expect(row).toHaveAttribute('aria-expanded', 'true');
-  const list = page.locator('#learn-lvl-1');
-  await expect(list.locator('li')).not.toHaveCount(0);
-  // its first skill is open (Basics is done): a link to its lesson; the ones after it say locked and aren't links
-  await expect(list.getByRole('link')).toHaveCount(1);
-  await expect(list.locator('li').first().getByRole('link')).toHaveAttribute('href', /#\/learn\//);
-  await expect(list.locator('li').last()).toContainText('locked');
-  await expect(list.locator('li').last().getByRole('link')).toHaveCount(0);
-  await row.click();
-  await expect(row).toHaveAttribute('aria-expanded', 'false');
-  await expect(list).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'Basics',
+    'Intermediate',
+    'Advanced',
+    'Expert',
+    'Final step',
+  ]);
+  const level = page.getByRole('region', { name: 'Intermediate' });
+  await expect(level.locator('.learn-tile')).toHaveCount(5);
+  await expect(level.locator('.learn-tile').first()).toHaveAccessibleName(/open$/);
+  await expect(level.locator('.learn-tile').nth(1)).toHaveAccessibleName(/opens after Naked pairs/);
+  await expect(page.getByRole('region', { name: 'Final step' }).locator('.learn-tile')).toHaveCount(1);
 });
 
 test('Watch: a colored word keeps its spaces in the page text, in WebKit too ("in row 2", not "inrow 2") (T15)', async ({
@@ -1332,21 +1346,6 @@ test('Watch: a colored word keeps its spaces in the page text, in WebKit too ("i
     if (k < total) await page.keyboard.press('ArrowRight');
   }
   expect(words).toBeGreaterThan(5);
-});
-
-test('Learn: what you open or close stays that way for the session (owner, 12/13)', async ({ page }) => {
-  await open(page, 'learn');
-  const basics = page.getByRole('button', { name: /^Basics/ });
-  const advanced = page.getByRole('button', { name: /^Advanced/ });
-  await expect(basics).toHaveAttribute('aria-expanded', 'true');
-  await expect(advanced).toHaveAttribute('aria-expanded', 'false');
-  await basics.click();
-  await advanced.click();
-  await page.goto('./#/today');
-  await page.goto('./#/learn');
-  await expect(basics).toHaveAttribute('aria-expanded', 'false');
-  await expect(advanced).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#learn-lvl-2 li')).toHaveCount(5);
 });
 
 // D24: at 1024 a lesson's board ran over the words. (Today, Learn, Play and Settings are one centered column in the
@@ -1388,9 +1387,12 @@ test('D26: Play shows best times only once there is one', async ({ page }) => {
   await open(page, 'play');
   await expect(page.getByRole('button', { name: 'Start an Easy puzzle' })).toBeVisible();
   await expect(page.getByText('Not yet')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Best times' })).toHaveCount(0);
+  await expect(page.locator('.play-level small')).toHaveCount(0);
   await open(page, 'play', 'light', (s) => {
-    s.stats.best = [251, null, null, null] as never;
+    s.stats.best = [251, 552, null, null] as never;
   });
-  await expect(page.locator('.play-bests li').first()).toHaveText('Easy04:11');
+  await expect(page.getByRole('radio', { name: 'Medium, best time 9 minutes 12 seconds' })).toContainText('09:12');
+  // the chosen level's row is its next puzzle; its time shows once another is picked
+  await page.getByRole('radio', { name: 'Hard' }).click();
+  await expect(page.getByRole('radio', { name: 'Easy, best time 4 minutes 11 seconds' })).toContainText('04:11');
 });

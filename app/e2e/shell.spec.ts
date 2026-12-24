@@ -18,10 +18,8 @@ const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 900;
 const nav = (page: Page) => page.locator('nav.tabbar');
 const tab = (page: Page, name: string) => nav(page).getByRole('link', { name, exact: true });
 
-// Today's title is the date (the Alive direction). A first visit with no
-// screen in the address goes to Welcome, so these tests open Today by name.
-const todayTitle = (page: Page) =>
-  page.getByRole('heading', { level: 1, name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, [A-Z][a-z]+ \d+$/ });
+// A first visit with no screen in the address goes to Welcome, so these tests open Today by name: day 1.
+const todayTitle = (page: Page) => page.getByRole('heading', { level: 1, name: 'Day 1' });
 
 async function noSideScroll(page: Page) {
   const { scroll, client } = await page.evaluate(() => ({
@@ -135,7 +133,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     for (const width of [320, 402, 1280]) {
       await page.setViewportSize({ width, height: width < 900 ? 700 : 800 });
-      for (const screen of ['today', 'learn', 'play', 'settings']) {
+      for (const screen of ['learn', 'play', 'settings']) {
         await page.goto(`./#/${screen}`);
         await expect(page.locator('#screen-title')).toBeVisible();
         await noSideScroll(page);
@@ -161,15 +159,24 @@ test('the tab bar floats in the middle of the window, at every size', async ({ p
   }
 });
 
-test('a laptop keeps Today, Learn, Play and Settings in one centered column', async ({ page }) => {
+test('a laptop keeps Learn, Play and Settings in one centered column; Today fills the window, the days on its left half', async ({
+  page,
+}) => {
   test.skip(!isLaptop(page), 'laptops only');
-  for (const screen of ['today', 'learn', 'play', 'settings']) {
+  for (const screen of ['learn', 'play', 'settings']) {
     await page.goto(`./#/${screen}`);
     await expect(page.locator('#screen-title')).toBeVisible();
     const box = await page.locator('.app-frame').boundingBox();
     expect(box?.width, screen).toBe(600);
     expect(Math.abs((box?.x ?? 0) + 300 - 640), screen).toBeLessThanOrEqual(1);
   }
+  await page.goto('./#/today');
+  await expect(page.locator('#screen-title')).toBeVisible();
+  const top = await page.locator('.today-top').boundingBox();
+  expect(top).toMatchObject({ x: 0, y: 0, width: 640, height: 800 });
+  // the tab bar is centered under the other half
+  const bar = await nav(page).boundingBox();
+  expect(Math.abs((bar?.x ?? 0) + (bar?.width ?? 0) / 2 - 960)).toBeLessThanOrEqual(1);
 });
 
 test('the tokens page computes contrast in light and dark', async ({ page }) => {

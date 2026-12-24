@@ -80,10 +80,9 @@ test('Today: no skill name breaks inside a word, at 320, 375 and 402 wide', asyn
     });
     const bad = await page.evaluate(
       (names) => {
-        const h = document.querySelector<HTMLElement>('.today-next-t')!;
+        const h = document.querySelector<HTMLElement>('.today-head h2')!;
         return names.flatMap((n) => {
           h.textContent = n;
-          h.style.setProperty('--longest', String(Math.max(...n.split(' ').map((w) => w.length))));
           const text = h.firstChild!;
           const broken: string[] = [];
           let i = 0;
@@ -140,23 +139,26 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('Today: a rest day inside the streak looks and reads different from a missed one', async ({ page }) => {
-  // a Sunday, so the week before it is all in view
+test('Today: a rest day keeps the run and isn’t counted: each square names its own day, and nothing says "in a row"', async ({
+  page,
+}) => {
   await page.clock.setFixedTime(new Date(2026, 11, 13, 12, 0, 0));
-  await open(page, 'today', 'light', (s) => {
-    Object.assign(s.learn.lessons.scan ?? {}, { mastered: true, passed: true });
-    const days = ['2026-12-10', '2026-12-12', '2026-12-13'];
+  const run = (days: string[]) => (s: SaveV1) => {
+    s.app.intro = 'done';
     s.today.days = days;
     s.today.streak = { days, did: {} };
-  });
-  const day = (name: string) => page.locator('.today-week-day', { hasText: name });
-  await expect(day('Friday')).toContainText('rest day');
-  // a rest day keeps the streak going but adds no day; the count says "streak", not "in a row" (Codex C19)
-  await expect(day('Friday')).toContainText('with no day added');
-  await expect(page.locator('.today-week-label')).toHaveText(/^\d+-day streak$/);
-  await expect(day('Wednesday')).toContainText('no practice');
-  const bg = (name: string) => day(name).evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(await bg('Friday')).not.toBe(await bg('Wednesday'));
+  };
+  // Friday off
+  await open(page, 'today', 'light', run(['2026-12-10', '2026-12-12', '2026-12-13']));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Day 3');
+  await expect(page.locator('.today-name')).toHaveText(['Thursday', 'Saturday', 'Today']);
+  // none off (Codex C19)
+  await open(page, 'today', 'light', run(['2026-12-11', '2026-12-12', '2026-12-13']));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 days in a row');
+  // three days missed: the run is over, and today is day 1 of a new one
+  await open(page, 'today', 'light', run(['2026-12-08', '2026-12-09']));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Day 1');
+  await expect(page.locator('.today-name')).toHaveText(['Today', 'Monday', 'Tuesday']);
 });
 
 test('Intro 3 at 320x568: the column stands beside its question and both rows of keys are on screen (Codex C16)', async ({
@@ -180,7 +182,7 @@ test('Intro 3 at 320x568: the column stands beside its question and both rows of
   expect(keys).toBeLessThanOrEqual(568);
 });
 
-test('320x568: the tab bar floats whole on screen along the bottom; Today’s list heading is above it; the end of a page clears it (Codex C17)', async ({
+test('320x568: the tab bar floats whole on screen along the bottom; Today’s button is above it; the end of a page clears it (Codex C17)', async ({
   page,
 }) => {
   test.skip((page.viewportSize()?.width ?? 0) > 899, 'phones only');
@@ -192,8 +194,8 @@ test('320x568: the tab bar floats whole on screen along the bottom; Today’s li
   expect(bar && bar.x).toBeGreaterThanOrEqual(8);
   expect(bar && bar.x + bar.width).toBeLessThanOrEqual(312);
   expect(bar && Math.round(bar.y + bar.height)).toBe(568 - 14);
-  const heading = await page.locator('.today-sec-title').first().boundingBox();
-  expect(heading && heading.y + heading.height).toBeLessThanOrEqual(bar!.y);
+  const go = await page.locator('.today-go').boundingBox();
+  expect(go && go.y + go.height).toBeLessThanOrEqual(bar!.y);
   for (const route of ['today', 'learn', 'play']) {
     await open(page, route, 'light');
     await page.evaluate(() => {
