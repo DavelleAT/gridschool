@@ -20,7 +20,6 @@ describe('progress wording', () => {
       'src/screens/learn/Keep.tsx',
       'src/screens/learn/LearnPath.tsx',
       'src/screens/TodayScreen.tsx',
-      'src/ui/PathNode.tsx',
     ]) {
       const code = readFileSync(f, 'utf8')
         .split('\n')

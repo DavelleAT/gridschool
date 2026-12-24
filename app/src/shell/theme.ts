@@ -2,7 +2,7 @@
 // save also mirrors it to THEME_KEY, which index.html reads before first paint (no flash; keep the two in step).
 // The resolved theme is set as data-theme on <html> (tokens.css keys every color off it) and the browser bar color
 // follows it. Another tab's change arrives through the save.
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { getSaveStore, setSaveStoreForTests } from '../save/hooks';
 import type { ThemePref } from '../save/types';
 import { parseThemePref } from '../save/model';
@@ -13,8 +13,10 @@ export type Theme = 'light' | 'dark';
 /** Namespaced so the preview never touches the live app's keys (stillgrid-training, gridschool-tab...). */
 export const THEME_KEY = 'gsnext.theme';
 export const THEME_PREFS: readonly ThemePref[] = ['light', 'dark', 'auto'];
-/** The page background per theme, for the browser bar (meta theme-color). Same as --bg in tokens.css. */
-export const THEME_COLOR: Record<Theme, string> = { light: '#e8f0ff', dark: '#10152a' };
+/** The browser bar's color (meta theme-color): the page's, --paper, or on a screen with a green top, --field. Same
+ *  values as tokens.css (theme.test.ts holds them together); index.html has the page's for the first paint. */
+export const THEME_COLOR: Record<Theme, string> = { light: '#ffffff', dark: '#02352a' };
+export const FIELD_COLOR: Record<Theme, string> = { light: '#22cb90', dark: '#08805e' };
 
 export const parsePref = parseThemePref;
 
@@ -39,13 +41,15 @@ const listeners = new Set<() => void>();
 let state: ThemeState = { pref: 'auto', theme: 'light' };
 let started = false;
 let unsubscribeSave: (() => void) | null = null;
+/** How many green tops are on screen (two for a moment, while one screen replaces another). */
+let fieldTops = 0;
 
 function apply(next: ThemeState): void {
   const root = document.documentElement;
   root.dataset.theme = next.theme;
   root.dataset.themePref = next.pref;
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-    meta.content = THEME_COLOR[next.theme];
+    meta.content = (fieldTops ? FIELD_COLOR : THEME_COLOR)[next.theme];
   }
 }
 
@@ -95,12 +99,25 @@ export function useTheme(): ThemeState & { setPref: (pref: ThemePref) => void } 
   return { ...s, setPref: setThemePref };
 }
 
+/** For a screen whose top is green (--field): the browser bar turns green with it, and back when it goes. */
+export function useFieldTop(): void {
+  useLayoutEffect(() => {
+    fieldTops++;
+    apply(getThemeState());
+    return () => {
+      fieldTops--;
+      apply(getThemeState());
+    };
+  }, []);
+}
+
 /** Tests only: forget everything (the save store too) so each test starts fresh. */
 export function resetThemeForTests(): void {
   unsubscribeSave?.();
   unsubscribeSave = null;
   setSaveStoreForTests(null);
   started = false;
+  fieldTops = 0;
   listeners.clear();
   state = { pref: 'auto', theme: 'light' };
 }

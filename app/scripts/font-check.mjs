@@ -1,4 +1,4 @@
-// Checks the three fonts really load in the built app: network responses, document.fonts status, the computed font of
+// Checks both fonts really load in the built app: network responses, document.fonts status, the computed font of
 // a headline, a board digit and body text, and the layout shift while they swap in. Run from app/ after a build.
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';

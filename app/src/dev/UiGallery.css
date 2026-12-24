@@ -1,5 +1,4 @@
-/* The ?ui gallery page. Classes prefixed gal-. Sized like D-screens' components sheet (panes of 20px padding,
-   18x16 gaps between items) and stacked to one column on phones. */
+/* The ?ui gallery page. Classes prefixed gal-. Two panes, light and dark, stacked to one column on phones. */
 .gal {
   max-width: 1560px;
   margin: 0 auto;
@@ -56,7 +55,6 @@
   min-width: 0;
   background: var(--paper);
   color: var(--ink);
-  border-radius: 24px;
   padding: 20px 16px;
   display: flex;
   flex-wrap: wrap;
@@ -133,32 +131,9 @@
   flex-wrap: wrap;
   gap: 10px;
 }
-.gal-violet {
-  padding: 14px;
-  border-radius: 20px;
-  background: var(--field);
-  color: #fff;
-}
-.gal-violet :focus-visible {
-  outline-color: #ffd54a;
-}
-.gal-peek {
-  position: relative;
-  padding-top: 30px;
-}
-.gal-peek-pip {
-  position: absolute;
-  right: 26px;
-  top: 0;
-  line-height: 0;
-}
-.gal-peek .tabbar {
-  position: relative;
-}
 /* one board square, the sheet's swatch: 52px */
 .board.gal-square {
   width: 58px;
-  border-radius: 12px;
   container-type: normal;
 }
 .gal-square .board-row {
@@ -166,7 +141,6 @@
 }
 .gal-square .board-cell {
   border: 0;
-  border-radius: 9px;
 }
 .gal-square .board-digit {
   font-size: 26px;
@@ -179,20 +153,6 @@
 }
 .gal-board-sm {
   max-width: 260px;
-}
-.gal-path {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 24px 32px;
-  padding: 16px 10px;
-}
-.gal-floor {
-  display: flex;
-  align-items: flex-end;
-  min-height: 40px;
-  padding: 0 4px;
-  border-bottom: 1px dashed color-mix(in srgb, var(--ink-2) 40%, transparent);
 }
 .gal-try-row {
   display: grid;
@@ -213,20 +173,63 @@
   gap: 10px;
   align-content: start;
 }
-.gal-picker {
+.gal-field {
+  background: var(--field);
+  color: var(--field-ink);
+  padding: 8px 12px 8px 20px;
+}
+.gal-headings .screen-header {
+  margin: 0;
+}
+.gal-stack {
   display: grid;
+  gap: var(--gap);
+}
+.gal-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.gal-icons svg {
+  width: 26px;
+  height: 26px;
+}
+.gal-skills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  width: 100%;
+  max-width: 440px;
+}
+.gal-skill {
+  display: grid;
+  align-content: end;
   gap: 10px;
+  aspect-ratio: 1;
+  padding: 11px;
+  background: var(--tile);
+  color: var(--on);
+  font: var(--type-skill);
+}
+.gal-skill svg {
+  width: 62%;
+  height: auto;
+}
+.gal-arrive {
+  display: grid;
+  gap: 14px;
   justify-items: start;
 }
-.gal-picker-stage {
-  height: 170px;
-  min-width: 200px;
-  justify-content: center;
+.gal-arrive-set {
+  display: flex;
+  gap: 24px;
 }
-.gal-picker-seg {
-  flex-wrap: wrap;
-  max-width: 100%;
+.gal-arrive-one {
+  display: grid;
+  grid-template-columns: repeat(3, 26px);
+  grid-auto-rows: 26px;
+  gap: var(--gap);
 }
-.gal-picker-seg .ui-seg-opt {
-  flex: 1 1 30%;
+.gal-arrive-one i {
+  background: var(--seen);
 }

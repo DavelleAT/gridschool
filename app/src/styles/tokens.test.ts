@@ -33,58 +33,50 @@ describe.each(Object.entries(themes))('%s tokens', (_name, t) => {
   it('defines every color in both themes', () => {
     for (const key of Object.keys(light)) expect(t[key], key).toBeDefined();
   });
+  // words and numbers: 4.5:1 at least, the page's own 7:1
   it.each([
-    ['--ink', '--bg', 7],
-    ['--ink', '--surface', 7],
-    ['--muted', '--bg', 4.5],
-    ['--muted', '--surface', 4.5],
-    ['--grape-ink', '--bg', 4.5],
-    ['--grape-ink', '--surface', 4.5],
-    ['--tomato', '--surface', 4.5],
-    ['--mint-ink', '--surface', 4.5],
-    ['--given', '--board', 7],
-    ['--user', '--board', 4.5],
-    ['--note', '--cell-peer', 4.5],
-    ['--note', '--cell-same', 4.5],
-    ['--tab-on-ink', '--tab-on', 4.5],
-    ['--board-box', '--board', 3],
-    ['--sw-off', '--surface', 3],
-    ['--sw-on', '--surface', 3],
+    ['--ink', '--paper', 7],
+    ['--ink', '--wash', 7],
+    ['--ink', '--cell', 7],
+    ['--ink-2', '--paper', 4.5],
+    ['--ink-2', '--wash', 4.5],
+    ['--field-ink', '--field', 4.5],
+    ['--seen-ink', '--seen', 4.5],
+    ['--open-ink', '--open', 4.5],
+    ['--open-ink', '--open-press', 4.5],
+    ['--bad-ink', '--bad', 7],
+    ['--d1i', '--d1', 4.5],
+    ['--d2i', '--d2', 4.5],
+    ['--d3i', '--d3', 4.5],
+    ['--d4i', '--d4', 4.5],
+    ['--d5i', '--d5', 4.5],
   ])('%s on %s is at least %s:1', (fg, bg, min) => {
     expect(contrast(v(t, fg), v(t, bg))).toBeGreaterThanOrEqual(min);
   });
-  // the row, column and box band carries every number, note and line on the board (Q6: teal in dark)
+  // a square keeps its number and notes readable whatever it is: plain, looked along, near, open
+  it.each(['--cell', '--beam', '--peer', '--open-soft'])('given numbers and yours read on %s', (fill) => {
+    expect(contrast(v(t, '--ink'), v(t, fill))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(v(t, '--mine'), v(t, fill))).toBeGreaterThanOrEqual(4.5);
+  });
+  // shapes that carry meaning on their own: 3:1
   it.each([
-    ['--given', 4.5],
-    ['--user', 4.5],
-    ['--wrong-ink', 4.5],
-    ['--board-dim-ink', 4.5],
-    ['--board-line', 3],
-    ['--chain', 3],
-  ])('%s on the peer band is at least %s:1', (fg, min) => {
-    expect(contrast(v(t, fg), v(t, '--cell-peer'))).toBeGreaterThanOrEqual(min);
+    ['--open', '--paper'],
+    ['--open', '--wash'],
+    ['--rule', '--field'],
+    ['--ink-2', '--cell'],
+  ])('%s shows on %s', (fg, bg) => {
+    expect(contrast(v(t, fg), v(t, bg))).toBeGreaterThanOrEqual(3);
   });
-  it.each(['--sun', '--mint', '--tang', '--cell-sel', '--blue-sticker'])('ink text on %s is at least 4.5:1', (fill) => {
-    expect(contrast(v(light, '--ink-fixed'), v(t, fill))).toBeGreaterThanOrEqual(4.5);
+  it('tab labels read on the bar, whatever is under it', () => {
+    const bar = parseColor(v(t, '--glass'));
+    if (!bar) throw new Error('unreadable bar color');
+    for (const under of ['--paper', '--field', '--open', '--ink', '--d5']) {
+      const page = parseColor(v(t, under));
+      if (!page) throw new Error(`unreadable ${under}`);
+      const [r, g, b] = over(bar, page);
+      expect(contrast(v(t, '--ink'), `rgb(${String(r)}, ${String(g)}, ${String(b)})`), under).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
   });
-  it('tab labels read on the pill (over the page)', () => {
-    // the pill is 97% see-through-ish: lay it over the page background first
-    const pill = parseColor(v(t, '--tabbar'));
-    const page = parseColor(v(t, '--bg'));
-    if (!pill || !page) throw new Error('unreadable pill or page color');
-    const [r, g, b] = over(pill, page);
-    expect(contrast(v(t, '--tab-ink'), `rgb(${r}, ${g}, ${b})`)).toBeGreaterThanOrEqual(4.5);
-  });
-});
-
-it('white text sits on grape-deep in light (Mastered, light tab)', () => {
-  expect(contrast('#ffffff', v(light, '--grape-deep'))).toBeGreaterThanOrEqual(4.5);
-});
-
-// Q6 (owner's pick A from the dark mock): the dark band is teal, clearly a color and about 1.6:1 on the board (the
-// old #272c4a was 1.22:1 with no hue)
-it('dark: the row, column and box band is the teal, 1.6:1 on the board', () => {
-  expect(v(dark, '--cell-peer')).toBe('#16474a');
-  expect(contrast(v(dark, '--cell-peer'), v(dark, '--board'))).toBeGreaterThanOrEqual(1.55);
-  expect(v(dark, '--board-dim-ink')).toBe('#a7adc5');
 });

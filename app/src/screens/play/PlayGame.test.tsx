@@ -1,5 +1,5 @@
 // A4 (owner Q4): with Show mistakes off, a right guess and a wrong one look and sound the same until the player says
-// Yes to "Check your numbers?": the screen, what's read aloud, Pip, the sounds and the haptics.
+// Yes to "Check your numbers?": the screen, what's read aloud, the sounds and the haptics.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { candidates, playPuzzle, savePlay, solutions, startPlay, values } from '../../engine';
@@ -72,9 +72,6 @@ beforeEach(() => {
     'matchMedia',
     vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
   );
-  vi.spyOn(pip, 'react').mockImplementation((e) => {
-    calls.push('pip:' + e);
-  });
   calls.length = 0;
 });
 afterEach(() => {
@@ -134,7 +131,6 @@ async function guessThenHint(right: boolean) {
       html: copy.innerHTML,
       live: (document.getElementById('app-live')?.textContent ?? '').replace(num, '$1#'),
       line: view.container.querySelector('.play-coach-line')?.textContent ?? '',
-      pose: view.container.querySelector('.play-coach .pip')?.className ?? '',
       calls: [...calls],
     };
   };

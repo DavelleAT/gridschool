@@ -61,14 +61,14 @@ test.describe('offline support', () => {
     await page.goto('./');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     const urls = await page.evaluate(async () => {
-      const paths = ['icons/og-v2.png', 'manifest.webmanifest?other=1'];
+      const paths = ['icons/og-v3.png', 'manifest.webmanifest?other=1'];
       for (const path of paths) if (!(await fetch(path)).ok) throw new Error(path);
       const keys = await caches.keys();
       const cache = await caches.open(keys.find((k) => k.startsWith('gsapp-')) ?? 'missing');
       return (await cache.keys()).map((req) => req.url);
     });
     expect(urls.some((url) => url.endsWith('manifest.webmanifest'))).toBe(true);
-    expect(urls.filter((url) => /og-v2|other=1/.test(url))).toEqual([]);
+    expect(urls.filter((url) => /og-v3|other=1/.test(url))).toEqual([]);
   });
   test('opens offline after the first visit', async ({ page, context }) => {
     await page.goto('./#/today');
@@ -95,12 +95,12 @@ test.describe('offline support', () => {
     await page.goto('./');
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       'content',
-      'https://davelleat.github.io/gridschool/icons/og-v2.png',
+      'https://davelleat.github.io/gridschool/icons/og-v3.png',
     );
-    expect((await request.get('icons/og-v2.png')).ok()).toBe(true);
+    expect((await request.get('icons/og-v3.png')).ok()).toBe(true);
     const sw = await (await request.get('sw.js')).text();
     expect(sw).not.toMatch(/UiGallery|TokensPage/);
-    expect(sw).not.toContain('og-v2.png');
+    expect(sw).not.toContain('og-v3.png');
     expect(sw).not.toContain('"next/');
   });
 });

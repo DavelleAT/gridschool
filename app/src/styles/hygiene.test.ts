@@ -47,8 +47,8 @@ describe('codebase rules (audit B)', () => {
     expect(found).toEqual([]);
   });
 
-  it('!important only in the global overrides: [hidden], motion off, Pip held still', () => {
-    const allowed = new Set(['styles/base.css', 'ui/pip/Pip.css']);
+  it('!important only in the global overrides: [hidden], motion off', () => {
+    const allowed = new Set(['styles/base.css']);
     const found = css.filter((p) => !allowed.has(rel(p)) && readFileSync(p, 'utf8').includes('!important')).map(rel);
     expect(found).toEqual([]);
   });
@@ -61,9 +61,9 @@ describe('codebase rules (audit B)', () => {
     expect(providers).toEqual(['shell/App.tsx']);
   });
 
-  it('one mint wave for a solved board, in Board.css; Play and the intro use it (R6 Codex #8)', () => {
+  it('one green wave for a solved board, in Board.css; Play and the intro use it (R6 Codex #8)', () => {
     const waves = css.flatMap((p) =>
-      [...readFileSync(p, 'utf8').matchAll(/@keyframes ([\w-]+) \{\s*\d+% \{\s*background: var\(--mint\);/g)].map(
+      [...readFileSync(p, 'utf8').matchAll(/@keyframes ([\w-]+) \{\s*\d+% \{\s*background: var\(--seen\);/g)].map(
         (m) => `${rel(p)}: ${m[1] ?? ''}`,
       ),
     );
@@ -73,24 +73,24 @@ describe('codebase rules (audit B)', () => {
     expect(tsx('screens/intro/IntroScreen.tsx')).toMatch(/'intro-solved-board board-wave'/);
   });
 
-  // D22: the display face is for headings and buttons; under 14px it's the body face
-  it('no Bricolage under 14px', () => {
+  // D22: the number face is wide and heavy; under 14px it's the reading face
+  it('no Unbounded under 14px', () => {
     const found = css
       .filter((p) => !rel(p).startsWith('dev/'))
       .flatMap((p) =>
-        [
-          ...readFileSync(p, 'utf8').matchAll(/font: \d+ (?:var\(--fs-1[23]\)|1[0-3](?:\.\d+)?px)[^;]*--f-display\)/g),
-        ].map((m) => `${rel(p)}: ${m[0]}`),
+        [...readFileSync(p, 'utf8').matchAll(/font: \d+ (?:var\(--fs-1[23]\)|1[0-3](?:\.\d+)?px)[^;]*--num\)/g)].map(
+          (m) => `${rel(p)}: ${m[0]}`,
+        ),
       );
     expect(found).toEqual([]);
   });
 
-  it('one style of link: every underlined link is the body face, 3px off its line', () => {
+  it('one style of link: every underlined link is the reading face, 3px off its line', () => {
     const text = css.map((p) => readFileSync(p, 'utf8')).join('\n');
     const links = [...text.matchAll(/\{[^{}]*text-decoration: underline;[^{}]*\}/g)].map((m) => m[0]);
     expect(links.length).toBeGreaterThan(5);
     for (const l of links) {
-      expect(l).not.toContain('--f-display');
+      expect(l).not.toContain('--num');
       expect(l).not.toContain('text-decoration-thickness');
     }
   });

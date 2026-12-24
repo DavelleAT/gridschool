@@ -1,10 +1,11 @@
-/* The frame every screen sits in. Phones: one centered column up to 480px, room at the bottom for the tab pill.
-   A tablet or laptop (760px and wider; a phone held sideways, at most 500px tall, keeps the phone layout): the rail on the left, content up to 1120px. Safe areas (notch, home bar, sideways phones)
-   are padded here so screens don't have to. */
+/* The frame every screen sits in: one centered column (--w: the phone's width, at most 440px, or 600px on anything
+   700px or wider), with room at the bottom for the tab bar, which floats at every size. A lesson or a puzzle has no tab
+   bar and may use a laptop's width. Safe areas (notch, home bar, sideways phones) are padded here so screens don't
+   have to. */
 .app-frame {
   position: relative;
   z-index: var(--z-app);
-  max-width: var(--phone-max);
+  max-width: var(--w);
   margin: 0 auto;
   min-height: 100vh;
   min-height: 100dvh;
@@ -15,37 +16,20 @@
   padding: var(--top) var(--side) calc(var(--bottom) + var(--sp-6));
 }
 .app-frame-nav .app-screen {
-  padding-bottom: calc(var(--bottom) + var(--tabs-clear));
+  padding-bottom: calc(var(--safe-b) + var(--tabs-clear));
 }
 /* a row reached with the keyboard scrolls clear of the tab bar, not under it (B11) */
 :root:has(.app-frame-nav) {
-  scroll-padding-bottom: calc(var(--bottom) + var(--tabs-clear));
+  scroll-padding-bottom: calc(var(--safe-b) + var(--tabs-clear));
 }
+/* a lesson or a puzzle on a tablet or a laptop, until its own round fills the window */
 @media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  :root:has(.app-frame-nav) {
-    scroll-padding-bottom: 0;
-  }
-}
-@media (min-width: 900px), (min-width: 760px) and (min-height: 501px) {
-  .app-frame {
-    max-width: none;
-    padding-left: calc(var(--rail-w) + var(--safe-l));
-  }
-  .app-screen,
-  .app-frame-nav .app-screen {
-    max-width: var(--laptop-max);
-    margin: 0 auto;
-    padding: 32px 40px 40px;
-  }
-}
-
-/* a tablet: narrower gaps, and a full screen (a lesson, a puzzle) gets the rail's room too, so its board stays big */
-@media (min-width: 760px) and (max-width: 899px) and (min-height: 501px) {
-  .app-screen,
-  .app-frame-nav .app-screen {
-    padding: 28px 28px 32px;
-  }
   .app-frame:not(.app-frame-nav) {
-    padding-left: var(--safe-l);
+    max-width: none;
+  }
+  .app-frame:not(.app-frame-nav) .app-screen {
+    max-width: var(--wide-max);
+    margin: 0 auto;
+    padding: 28px;
   }
 }

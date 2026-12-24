@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 
-const SKIP = new Set(['sw.js', 'icons/og-v2.png']); // og-v2.png: the link-preview card, for crawlers only
+const SKIP = new Set(['sw.js', 'icons/og-v3.png']); // og-v3.png: the link-preview card, for crawlers only
 const SKIP_EXT = ['.txt', '.map'];
 /** the retired preview's address (public/next/): its own worker, never cached by this one */
 const SKIP_DIR = 'next/';

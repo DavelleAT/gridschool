@@ -1,12 +1,12 @@
 // The alive fixes: iPhone haptics (an invisible switch under the tap), springs that pick up where they are,
-// gentle motion that only fades, and tab slides that fall back to an instant switch.
+// gentle motion that only fades, and the tab bar's green square.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SLIDE_STALL_MS, canSlide, slideTab } from '../shell/slide';
 import { Button } from './Button';
 import { NumberPad } from './board/NumberPad';
 import { hapticWay, setHapticsEnabled } from './haptics';
 import { GENTLE, MOTIONS, play, setAppMotion } from './motion';
+import { TabBar } from './TabBar';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 Version/26.5 Mobile/15E148';
 
@@ -131,133 +131,23 @@ describe('motion: springs and gentle', () => {
   });
 });
 
-describe('tab slides', () => {
-  it('slide only between tabs, with view transitions and full motion; otherwise the switch is instant', () => {
-    media(false);
-    const go = vi.fn();
-    expect(canSlide('today', 'learn')).toBe(false); // jsdom has no view transitions
-    slideTab('today', 'learn', go);
-    expect(go).toHaveBeenCalledTimes(1);
-    const start = vi.fn((cb: () => Promise<void>) => {
-      void cb();
-      return { finished: Promise.resolve() };
-    });
-    Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
-    expect(canSlide('today', 'learn')).toBe(true);
-    expect(canSlide('learn', 'settings')).toBe(false);
-    expect(canSlide('play', 'play')).toBe(false);
-    slideTab('play', 'today', go);
-    expect(start).toHaveBeenCalledTimes(1);
-    expect(go).toHaveBeenCalledTimes(2);
-    expect(document.documentElement.dataset.slide).toBe('back');
-    setAppMotion(false);
-    expect(canSlide('today', 'learn')).toBe(false);
-    delete (document as { startViewTransition?: unknown }).startViewTransition;
+describe('the tab bar', () => {
+  const tab = (name: string) => screen.getByRole('link', { name });
+  it('marks where you are with one green square, and its squares arrive only when a tab is chosen', () => {
+    const { container, rerender } = render(<TabBar current="today" />);
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['Today', 'Learn', 'Play']);
+    expect(tab('Today').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelectorAll('.is-arriving')).toHaveLength(0);
+    const mark = () => container.querySelector<HTMLElement>('.tabbar-mark')?.style.getPropertyValue('--i');
+    expect(mark()).toBe('0');
+    rerender(<TabBar current="play" />);
+    expect(mark()).toBe('2');
+    expect(tab('Play').className).toContain('is-arriving');
+    expect(tab('Today').hasAttribute('aria-current')).toBe(false);
   });
-
-  // a slide that can't start (the browser throws) or a hidden page (no frames to slide with) still switches at once
-  it('a slide that throws, or a hidden page, still switches the tab, once', () => {
-    media(false);
-    setAppMotion(true);
-    try {
-      const go = vi.fn();
-      const start = vi.fn(() => {
-        throw new Error('InvalidStateError');
-      });
-      Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
-      slideTab('today', 'learn', go);
-      expect(start).toHaveBeenCalledTimes(1);
-      expect(go).toHaveBeenCalledTimes(1);
-      expect(document.documentElement.dataset.slide).toBeUndefined();
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
-      expect(canSlide('today', 'learn')).toBe(false);
-      slideTab('today', 'learn', go);
-      expect(start).toHaveBeenCalledTimes(1);
-      expect(go).toHaveBeenCalledTimes(2);
-    } finally {
-      setAppMotion(false);
-      delete (document as { visibilityState?: unknown }).visibilityState;
-      delete (document as { startViewTransition?: unknown }).startViewTransition;
-      delete document.documentElement.dataset.slide;
-    }
-  });
-
-  it('a stalled tab cannot replace a later tap or clear its direction', async () => {
-    vi.useFakeTimers();
-    try {
-      media(false);
-      setAppMotion(true);
-      const updates: (() => Promise<void>)[] = [];
-      const finishes: (() => void)[] = [];
-      const start = (cb: () => Promise<void>) => {
-        updates.push(cb);
-        return { finished: new Promise<void>((resolve) => finishes.push(resolve)), skipTransition: vi.fn() };
-      };
-      Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
-      const today = vi.fn();
-      const play = vi.fn();
-      slideTab('learn', 'today', today);
-      slideTab('learn', 'play', play);
-      void updates[1]?.();
-      vi.advanceTimersByTime(SLIDE_STALL_MS);
-      expect(today).not.toHaveBeenCalled();
-      void updates[0]?.();
-      finishes[0]?.();
-      await Promise.resolve();
-      expect(today).not.toHaveBeenCalled();
-      expect(play).toHaveBeenCalledTimes(1);
-      expect(document.documentElement.dataset.slide).toBe('forward');
-      finishes[1]?.();
-      await Promise.resolve();
-      expect(document.documentElement.dataset.slide).toBeUndefined();
-    } finally {
-      vi.useRealTimers();
-      setAppMotion(false);
-      delete (document as { startViewTransition?: unknown }).startViewTransition;
-      delete document.documentElement.dataset.slide;
-    }
-  });
-
-  // CI WebKit (main run 49953859916): the page drew no frame, so the slide's update never ran and a tab tap left the
-  // address on #/today for good. The tap goes through anyway, once, and the slide is skipped.
-  it('a slide whose update never runs (no frame drawn) still switches the tab, once', () => {
-    vi.useFakeTimers();
-    try {
-      media(false);
-      setAppMotion(true);
-      const go = vi.fn();
-      let update: (() => Promise<void>) | null = null;
-      const skip = vi.fn();
-      const start = vi.fn((cb: () => Promise<void>) => {
-        update = cb; // held: the browser hasn't drawn the old screen yet
-        return { finished: new Promise<void>(() => undefined), skipTransition: skip };
-      });
-      Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
-      slideTab('today', 'learn', go);
-      expect(go).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(SLIDE_STALL_MS);
-      expect(go).toHaveBeenCalledTimes(1);
-      expect(skip).toHaveBeenCalledTimes(1);
-      // the browser runs the update late: no second switch
-      void (update as (() => Promise<void>) | null)?.();
-      vi.advanceTimersByTime(1000);
-      expect(go).toHaveBeenCalledTimes(1);
-      // a normal frame: the update runs first, and the stall timer does nothing
-      const go2 = vi.fn();
-      start.mockImplementationOnce((cb: () => Promise<void>) => {
-        void cb();
-        return { finished: new Promise<void>(() => undefined), skipTransition: skip };
-      });
-      slideTab('learn', 'play', go2);
-      expect(go2).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(1000);
-      expect(go2).toHaveBeenCalledTimes(1);
-      expect(skip).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-      setAppMotion(false);
-      delete (document as { startViewTransition?: unknown }).startViewTransition;
-      delete document.documentElement.dataset.slide;
-    }
+  it('off the three tabs (Settings) nothing is marked', () => {
+    const { container } = render(<TabBar current="settings" />);
+    expect(container.querySelector('.tabbar-mark')).toBeNull();
+    expect(container.querySelector('[aria-current]')).toBeNull();
   });
 });

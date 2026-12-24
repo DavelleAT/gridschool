@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#e8f0ff" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="Learn sudoku one pattern at a time." />
     <title>Gridschool</title>
     <!-- link previews: the same card the old app had at this address -->
@@ -15,13 +15,13 @@
       content="Short lessons, quick drills and full puzzles. Learn sudoku one technique at a time. Free, no account."
     />
     <meta property="og:url" content="https://davelleat.github.io/gridschool/" />
-    <meta property="og:image" content="https://davelleat.github.io/gridschool/icons/og-v2.png" />
+    <meta property="og:image" content="https://davelleat.github.io/gridschool/icons/og-v3.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="The gridschool wordmark over Pip, a yellow robot, waving among number stickers, with the line Get better at sudoku, one pattern at a time."
+      content="The gridschool wordmark on green, beside its mark: a square whose row and column light up, and one open pink square."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Gridschool: learn sudoku techniques" />
@@ -29,10 +29,10 @@
       name="twitter:description"
       content="Short lessons, quick drills and full puzzles. Learn sudoku one technique at a time. Free, no account."
     />
-    <meta name="twitter:image" content="https://davelleat.github.io/gridschool/icons/og-v2.png" />
+    <meta name="twitter:image" content="https://davelleat.github.io/gridschool/icons/og-v3.png" />
     <meta
       name="twitter:image:alt"
-      content="The gridschool wordmark over Pip, a yellow robot, waving among number stickers, with the line Get better at sudoku, one pattern at a time."
+      content="The gridschool wordmark on green, beside its mark: a square whose row and column light up, and one open pink square."
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -41,9 +41,8 @@
     <link rel="icon" href="%BASE_URL%icons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="%BASE_URL%icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
-    <link rel="preload" href="%BASE_URL%fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="%BASE_URL%fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="%BASE_URL%fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="%BASE_URL%fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="%BASE_URL%fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       // Before first paint: pick the theme so the page never flashes the wrong one.
       // Same key and rules as src/shell/theme.ts (THEME_KEY, resolveTheme); keep the two in step.
@@ -59,7 +58,7 @@
         var root = document.documentElement;
         root.dataset.theme = dark ? 'dark' : 'light';
         root.dataset.themePref = pref;
-        document.querySelector('meta[name=theme-color]').content = dark ? '#10152a' : '#e8f0ff';
+        document.querySelector('meta[name=theme-color]').content = dark ? '#02352a' : '#ffffff';
       })();
     </script>
   </head>

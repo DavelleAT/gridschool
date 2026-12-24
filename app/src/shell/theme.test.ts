@@ -1,5 +1,17 @@
+import { renderHook } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { THEME_KEY, getThemeState, parsePref, resetThemeForTests, resolveTheme, setThemePref } from './theme';
+import {
+  FIELD_COLOR,
+  THEME_COLOR,
+  THEME_KEY,
+  getThemeState,
+  parsePref,
+  resetThemeForTests,
+  resolveTheme,
+  setThemePref,
+  useFieldTop,
+} from './theme';
 
 function fakeMatchMedia(dark: boolean) {
   const listeners = new Set<() => void>();
@@ -50,11 +62,39 @@ describe('theme store', () => {
     const phone = fakeMatchMedia(true);
     expect(getThemeState()).toEqual({ pref: 'auto', theme: 'dark' });
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.querySelector('meta')?.getAttribute('content')).toBe('#10152a');
+    expect(document.querySelector('meta')?.getAttribute('content')).toBe('#02352a');
     phone.flip(false);
     expect(getThemeState()).toEqual({ pref: 'auto', theme: 'light' });
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.querySelector('meta')?.getAttribute('content')).toBe('#e8f0ff');
+    expect(document.querySelector('meta')?.getAttribute('content')).toBe('#ffffff');
+  });
+
+  it('the browser bar is the page’s color, and the green top’s while a screen has one', () => {
+    fakeMatchMedia(false);
+    const bar = () => document.querySelector('meta')?.getAttribute('content');
+    getThemeState();
+    expect(bar()).toBe(THEME_COLOR.light);
+    const { unmount } = renderHook(() => {
+      useFieldTop();
+    });
+    expect(bar()).toBe(FIELD_COLOR.light);
+    setThemePref('dark');
+    expect(bar()).toBe(FIELD_COLOR.dark);
+    unmount();
+    expect(bar()).toBe(THEME_COLOR.dark);
+  });
+
+  it('the colors written outside tokens.css match it (theme.ts, index.html)', () => {
+    const css = readFileSync('src/styles/tokens.css', 'utf8');
+    const [light = '', dark = ''] = css.split("[data-theme='dark'] {");
+    for (const [name, colors] of [
+      ['paper', THEME_COLOR],
+      ['field', FIELD_COLOR],
+    ] as const) {
+      expect(light).toContain(`--${name}: ${colors.light};`);
+      expect(dark).toContain(`--${name}: ${colors.dark};`);
+    }
+    expect(readFileSync('index.html', 'utf8')).toContain(`dark ? '${THEME_COLOR.dark}' : '${THEME_COLOR.light}'`);
   });
 
   it('a chosen theme is saved and ignores the phone', () => {

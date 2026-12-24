@@ -4,55 +4,63 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { contrast, rate } from '../styles/contrast';
 import './TokensPage.css';
 
-type Check = { kind: 'text'; on: string } | { kind: 'fill' } | { kind: 'none' };
+type Check = { kind: 'text'; on: string } | { kind: 'fill'; ink: string } | { kind: 'none' };
 
 const COLORS: [token: string, label: string, check: Check][] = [
-  ['--paper', 'page', { kind: 'none' }],
-  ['--wash', 'surface', { kind: 'none' }],
-  ['--wash', 'surface 2', { kind: 'none' }],
-  ['--line', 'line', { kind: 'none' }],
-  ['--ink', 'ink (text)', { kind: 'text', on: '--paper' }],
-  ['--ink-2', 'muted text', { kind: 'text', on: '--paper' }],
-  ['--mine', 'violet text', { kind: 'text', on: '--paper' }],
-  ['--mine', 'mint text', { kind: 'text', on: '--wash' }],
-  ['--open', 'tomato (wrong digit)', { kind: 'text', on: '--wash' }],
-  ['--mine', 'grape (fills)', { kind: 'none' }],
-  ['--field', 'grape deep', { kind: 'none' }],
-  ['--open', 'sun, ink on it', { kind: 'fill' }],
-  ['--seen', 'mint, ink on it', { kind: 'fill' }],
-  ['--open', 'tang, ink on it', { kind: 'fill' }],
-  ['--pink', 'pink', { kind: 'none' }],
-  ['--mine', 'blue (focus)', { kind: 'text', on: '--paper' }],
-  ['--ink', 'current tab', { kind: 'none' }],
-  ['--paper', 'current tab text', { kind: 'text', on: '--ink' }],
-  ['--tab-ink', 'tab text', { kind: 'text', on: '--wash' }],
-  ['--ink', 'board box lines', { kind: 'text', on: '--cell' }],
-  ['--ink', 'given digit', { kind: 'text', on: '--cell' }],
-  ['--mine', 'your digit', { kind: 'text', on: '--cell' }],
-  ['--ink', 'notes on a peer', { kind: 'text', on: '--peer' }],
-  ['--open-soft', 'selected square', { kind: 'fill' }],
+  ['--paper', 'the page', { kind: 'none' }],
+  ['--wash', 'quiet buttons, keys', { kind: 'none' }],
+  ['--cell', 'a board square', { kind: 'none' }],
+  ['--ink', 'words, given numbers', { kind: 'text', on: '--paper' }],
+  ['--ink-2', 'second-level words', { kind: 'text', on: '--paper' }],
+  ['--line', 'thin lines', { kind: 'none' }],
+  ['--rule', 'box lines', { kind: 'none' }],
+  ['--seen', 'seen, done', { kind: 'fill', ink: '--seen-ink' }],
+  ['--beam', 'being looked along', { kind: 'fill', ink: '--ink' }],
+  ['--peer', 'its quiet version', { kind: 'fill', ink: '--ink' }],
+  ['--field', 'the large green area', { kind: 'fill', ink: '--field-ink' }],
+  ['--mine', 'numbers you placed', { kind: 'text', on: '--cell' }],
+  ['--open', 'open, next', { kind: 'fill', ink: '--open-ink' }],
+  ['--open-soft', 'the open square', { kind: 'fill', ink: '--ink' }],
+  ['--open-press', 'the main button, pressed', { kind: 'fill', ink: '--open-ink' }],
+  ['--bad', 'a wrong number', { kind: 'fill', ink: '--bad-ink' }],
+  ['--d1', 'Basics', { kind: 'fill', ink: '--d1i' }],
+  ['--d2', 'Intermediate', { kind: 'fill', ink: '--d2i' }],
+  ['--d3', 'Advanced', { kind: 'fill', ink: '--d3i' }],
+  ['--d4', 'Expert', { kind: 'fill', ink: '--d4i' }],
+  ['--d5', 'Final step', { kind: 'fill', ink: '--d5i' }],
 ];
 
-const TYPE: [token: string, label: string, sample: string][] = [
-  ['--type-welcome', 'Huge 900 (Welcome, Solved, Mastered)', 'Solved!'],
-  ['--type-sub', 'Title 28 / 800', 'Your path'],
-  ['--type-section', 'Section 21 / 800', 'Which digit goes here?'],
-  ['--type-h3', 'H3 17 / 800', 'Hidden single'],
-  ['--type-body', 'Body 17 / 400', 'Only one square in this box can hold a 7.'],
-  ['--type-small', 'Small 15 / 400', 'Two of three done today.'],
-  ['--type-label', 'Label 13 / 600', 'Skill 3'],
-  ['--type-button', 'Button 18 / 800', 'Start'],
+const TYPE: [token: string, use: string, sample: string][] = [
+  ['--type-welcome', 'Welcome', 'grid'],
+  ['--type-today', 'Today', 'Day 3'],
+  ['--type-page', 'Learn, Play', 'Learn'],
+  ['--type-sub', 'a page with Back', 'Settings'],
+  ['--type-time', 'the Solved time', '4:12'],
+  ['--type-next', 'the next skill', 'X-Wing'],
+  ['--type-sheet', 'a sheet', 'Leave puzzle?'],
+  ['--type-section', 'a section', 'Basics'],
+  ['--type-key', 'a pad number', '7'],
+  ['--type-body', 'reading', 'Only one square in this box can hold a 7.'],
+  ['--type-teach-line', 'under a lesson headline', 'Look along row 4.'],
+  ['--type-button', 'a button', 'Start puzzle'],
+  ['--type-word', 'a text button', 'Skip'],
+  ['--type-row', 'a settings row', 'Auto-notes'],
+  ['--type-voice', 'under the board', 'Row 4 already has a 7.'],
+  ['--type-skill', 'a skill’s tile', 'Hidden singles'],
+  ['--type-tab', 'a tab, a tool', 'Today'],
 ];
 
-const RADII = ['--r-board', '--r-key', '--r-btn', '--r-sheet', '--r-pill', '--r-btn'];
-const SPACE = ['--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--sp-8', '--sp-10', '--sp-8'];
+const RADII = ['--r-sheet', '--r-tabs', '--r-btn', '--r-key', '--r-box'];
+const SPACE = ['--gap', '--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--sp-8'];
 const MOTION: [token: string, use: string][] = [
-  ['--t-color', 'press'],
-  ['--t-fade', 'color and state'],
-  ['--t-fade', 'a digit pops in'],
-  ['--t-shake', 'a wrong digit shakes'],
-  ['--t-sheet', 'a panel rises'],
-  ['--t-slide', 'big moments'],
+  ['--t-press', 'a button goes down'],
+  ['--t-back', 'and springs back'],
+  ['--t-say', 'words change'],
+  ['--t-shake', 'a wrong square'],
+  ['--t-slide', 'a switch, the toast'],
+  ['--t-sheet', 'a sheet rises'],
+  ['--t-enter', 'a page arrives'],
+  ['--t-lit', 'a line is looked along'],
 ];
 
 type Values = Record<string, string>;
@@ -72,7 +80,7 @@ function useTokenValues(ref: React.RefObject<HTMLElement | null>, names: string[
   return values;
 }
 
-const ALL = [...COLORS.map(([t]) => t), '--seen-ink', '--paper', '--wash', '--cell', '--peer', '--ink'];
+const ALL = COLORS.flatMap(([t, , c]) => (c.kind === 'fill' ? [t, c.ink] : c.kind === 'text' ? [t, c.on] : [t]));
 
 function Ratio({ fg, bg }: { fg: string | undefined; bg: string | undefined }) {
   if (!fg || !bg) return null;
@@ -90,7 +98,7 @@ function ColorPane({ theme }: { theme: 'light' | 'dark' }) {
   const v = useTokenValues(ref, ALL);
   return (
     <div ref={ref} className="tokens-pane" data-theme={theme}>
-      <h3 className="tokens-pane-title">{theme === 'light' ? 'Light, on lilac' : 'Dark, ink night'}</h3>
+      <h3 className="tokens-pane-title">{theme === 'light' ? 'Light' : 'Dark'}</h3>
       <ul className="tokens-colors">
         {COLORS.map(([token, label, check]) => (
           <li key={token} className="tokens-color">
@@ -99,7 +107,7 @@ function ColorPane({ theme }: { theme: 'light' | 'dark' }) {
               <b>{label}</b> <code>{token}</code> <code>{v[token]}</code>
             </span>
             {check.kind === 'text' ? <Ratio fg={v[token]} bg={v[check.on]} /> : null}
-            {check.kind === 'fill' ? <Ratio fg={v['--seen-ink']} bg={v[token]} /> : null}
+            {check.kind === 'fill' ? <Ratio fg={v[check.ink]} bg={v[token]} /> : null}
           </li>
         ))}
       </ul>
@@ -128,20 +136,18 @@ function SamplePane({ theme }: { theme: 'light' | 'dark' }) {
           </div>
         ))}
       </div>
-      <h3 className="tokens-pane-title">Spacing (4px base)</h3>
+      <h3 className="tokens-pane-title">Spacing</h3>
       {SPACE.map((s) => (
         <div key={s} className="tokens-space">
           <code>{s}</code>
           <i style={{ width: `var(${s})` }} />
         </div>
       ))}
-      <h3 className="tokens-pane-title">Lips and surfaces</h3>
+      <h3 className="tokens-pane-title">Surfaces</h3>
       <div className="tokens-row">
         <button type="button" className="tokens-btn">
-          Sticker button
+          Start puzzle
         </button>
-        <span className="tokens-card">Card</span>
-        <span className="tokens-outline">Outlined row</span>
         <span className="tokens-key">7</span>
       </div>
       <h3 className="tokens-pane-title">Motion (tap to play)</h3>
@@ -162,9 +168,8 @@ function SamplePane({ theme }: { theme: 'light' | 'dark' }) {
         ))}
       </div>
       <p className="tokens-meta">
-        Easing: <code>--e-out</code> <code>--e-in</code>, and the springs <code>--e-pop</code> <code>--e-press</code>{' '}
-        <code>--e-rise</code> <code>--e-wobble</code> (celebrations only). With gentle motion (phone setting or
-        data-motion=&quot;off&quot;) nothing moves; colors and fades take 150-180ms.
+        Easing: <code>--spring</code> for things you touch, <code>--glide</code> for things that travel. With gentle
+        motion (the phone’s setting or data-motion=&quot;off&quot;) nothing moves; things only fade.
       </p>
     </div>
   );
@@ -178,8 +183,8 @@ export default function TokensPage() {
     <main className="tokens-page">
       <h1 className="tokens-title">Design tokens</h1>
       <p className="tokens-meta">
-        From direction D (the blend). Contrast is computed from the live CSS: text tokens on the page or the surface
-        they sit on, fills with ink text on them. AA needs 4.5:1 for text, 3:1 for large text and UI parts.
+        From src/styles/tokens.css. Contrast is computed from the live CSS: text tokens on the page or the surface they
+        sit on, fills with their own ink on them. AA needs 4.5:1 for text, 3:1 for large text and UI parts.
       </p>
       <div className="tokens-grid">
         <ColorPane theme="light" />

@@ -4,8 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCE_GAP_MS } from './announce';
 import { Dialog, GUARD_MS } from './Dialog';
 import { motionOn, setAppMotion } from './motion';
-import { Pip } from './pip/Pip';
-import { PIP_POSES } from './pip/pipRig';
 import { Segmented, Switch } from './Switch';
 import { ToastProvider, TOAST_MS } from './Toast';
 import { useToast } from './useToast';
@@ -189,9 +187,23 @@ describe('Dialog', () => {
       expect(lose).toHaveBeenCalledTimes(1);
     });
   });
-  it('has Pip perched on it', () => {
-    render(<Dialog open title="t" onClose={vi.fn()} actions={[{ label: 'OK', onClick: vi.fn() }]} pose="oops" />);
-    expect(screen.getByRole('dialog').querySelector('svg[data-pose="oops"]')).toBeTruthy();
+  it('the first answer is the main button, a losing one is outlined, and the way out stays quiet', () => {
+    render(
+      <Dialog
+        open
+        title="Start over?"
+        onClose={vi.fn()}
+        actions={[
+          { label: 'Keep it', onClick: vi.fn() },
+          { label: 'Yes, erase it all', destructive: true, onClick: vi.fn() },
+          { label: 'Not now', onClick: vi.fn() },
+        ]}
+      />,
+    );
+    const look = (name: string) => screen.getByRole('button', { name }).className;
+    expect(look('Keep it')).not.toMatch(/ui-btn-(line|quiet)/);
+    expect(look('Yes, erase it all')).toContain('ui-btn-line');
+    expect(look('Not now')).toContain('ui-btn-quiet');
   });
 });
 
@@ -231,40 +243,6 @@ describe('Toast', () => {
       vi.advanceTimersByTime(400);
     });
     expect(toast()).toBeNull();
-  });
-});
-
-describe('Pip', () => {
-  it('draws every pose with its named parts', () => {
-    for (const pose of PIP_POSES) {
-      const { container, unmount } = render(<Pip pose={pose} size={96} />);
-      const parts = [...container.querySelectorAll('[data-part]')].map((g) => g.getAttribute('data-part'));
-      for (const p of ['shadow', 'feet', 'arm-l', 'arm-r', 'nib', 'body', 'eyes', 'brows', 'mouth', 'cap', 'fx'])
-        expect(parts, pose).toContain(p);
-      unmount();
-    }
-  });
-  it('under 56px the brows go and the arms shorten', () => {
-    const { container: big } = render(<Pip pose="idle" size={56} />);
-    const { container: small } = render(<Pip pose="idle" size={44} />);
-    expect(big.querySelector('[data-part="brows"]')?.childNodes.length).toBeGreaterThan(0);
-    expect(small.querySelector('[data-part="brows"]')?.childNodes.length).toBe(0);
-    const armEnd = (c: HTMLElement) => c.querySelector('[data-part="arm-l"] circle')?.getAttribute('cx');
-    expect(armEnd(big)).toBe('28');
-    expect(Number(armEnd(small))).toBeCloseTo(31.6);
-  });
-  it('is decorative unless given a name', () => {
-    const { container } = render(<Pip />);
-    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    render(<Pip pose="cheering" label="Pip cheering" />);
-    expect(screen.getByRole('img', { name: 'Pip cheering' })).toBeTruthy();
-  });
-  it('stands on the line by default, sized by its prop', () => {
-    const { container } = render(<Pip size={64} />);
-    const wrap = container.firstElementChild as HTMLElement;
-    expect(wrap.className).toContain('pip-standing');
-    expect(wrap.style.getPropertyValue('--pip-size')).toBe('64px');
-    expect(container.querySelector('svg')?.getAttribute('width')).toBe('64');
   });
 });
 
