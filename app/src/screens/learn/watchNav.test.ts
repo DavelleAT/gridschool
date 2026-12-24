@@ -17,10 +17,11 @@ describe('Watch swipe', () => {
 // C39 (Review 4, fresh eyes #27): the "In short" chip, then "In short: …" in the caption under it.
 describe('the In short step says it once (C39)', () => {
   it('drops the caption’s prefix on the In short step only', async () => {
-    const frames = await walkthrough(S.NAKED_SUBSET);
+    // a lesson still in the old player: a step has no prefix to drop
+    const frames = await walkthrough(S.SWORDFISH);
     const short = frames.find((f) => f.short);
     expect(short && capText(short)).toBe(
-      'If {gold}two squares in an area hold just two numbers, {red}erase those numbers from every other square that sees both.',
+      'If a number’s {gold}places in three rows all fall in three columns, {red}erase it from the rest of those columns.',
     );
     for (const f of frames.filter((f) => !f.short)) expect(capText(f)).toBe(f.cap);
   });

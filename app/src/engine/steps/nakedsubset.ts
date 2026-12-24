@@ -238,7 +238,7 @@ export const lesson: StepLesson = {
       id: 'tip',
       part: 'tip',
       h: 'Where to start',
-      p: 'Start with squares that have just two notes. Look for another one like it in the same row, column or box. If there’s nothing to erase, move on.',
+      p: 'Start with squares that have just two notes. Look for another with the same two in its row, column or box. If there’s nothing to erase, move on.',
       keep: TWOS,
       open: PAIR,
     },

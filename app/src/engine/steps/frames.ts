@@ -18,8 +18,8 @@ const small = (notes: WatchStep['corner'], used: boolean) =>
   used ? Array.from({ length: 81 }, (_, i) => (notes?.[i] ?? []).reduce<number>((x, d) => x | bit(d), 0)) : null;
 
 export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
-  const corner = lesson.steps.some((s) => s.corner),
-    center = lesson.steps.some((s) => s.center);
+  // the lesson is about corner or center notes (one with full notes may show them in a step of its own)
+  const own = !lesson.m && lesson.steps.some((s) => s.corner ?? s.center);
   // a number that's there in every step is part of the board (Elimination starts just after one went in)
   const always = entries(lesson.steps[0]?.put).filter(([i]) => lesson.steps.every((s) => s.put?.[i]));
   let dropped = -1;
@@ -38,7 +38,6 @@ export function asFrames(lesson: StepLesson): WalkthroughFrame[] {
     const id = ([i, d]: readonly [number, number]) => `${String(i)}:${String(d)}`;
     // what a "say this were 1" rules out isn't erased
     const cut = whatIf(lesson, s) ? [] : notePairs(s.cut, n).map(id);
-    const own = corner || center; // the strikes are on corner or center notes
     // the numbers on the board that do the ruling out, and the squares each one sees
     const seers = [...new Set([...(s.lit ?? []), ...Object.keys(s.eyes ?? {}).map(Number)])].filter(on);
     const out = [...(s.out ?? []), ...(own ? cut.map((x) => Number(x.split(':')[0])) : [])];
