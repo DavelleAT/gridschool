@@ -287,12 +287,23 @@ function logMove(s: PlayData, mv: Pick<Move, 't'> & Partial<Move>) {
 /** Patterns whose reasons use their own words (pivot, wing, roof, strong link): plain words until they're learned. */
 const OWN_WORDS = new Set<Technique>([S.SKYSCRAPER, S.KITE, S.ER, S.COLORING, S.XYWING, S.WWING, S.XYZWING]);
 const knows = (t: Technique, prefs: PlayPreferences) => !prefs.learned || prefs.learned.includes(t);
+/** Coloring's two sets in a puzzle, as its board draws them: a green circle and a pink diamond. (The lessons still say
+ *  blue and orange, until their own round.) */
+const setWords = (text: string) =>
+  text
+    .replace(/\bblue square/g, 'green circle')
+    .replace(/\borange square/g, 'pink diamond')
+    .replace(/\bblue\b/g, 'green')
+    .replace(/\borange\b/g, 'pink');
 function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g.data.b) {
   // a pattern from a later lesson: what it does, on the board, without words the player hasn't met (C2)
   if (OWN_WORDS.has(mv.t) && !knows(mv.t, prefs)) {
     const ns = [...new Set(mv.cut.map((c) => c[1]))];
-    return 'The marked squares rule out the red ' + list(ns.map((n) => n + 's')) + '. A later lesson shows why.';
+    return (
+      'The marked squares rule out the crossed-out ' + list(ns.map((n) => n + 's')) + '. A later lesson shows why.'
+    );
   }
+  if (mv.t === S.COLORING) f = { ...f, why: setWords(f.why) };
   if (!prefs.marks && prefs.auto) return f.why;
   const m = logicalNotes(g, b),
     own = g.data.notes,
@@ -578,7 +589,7 @@ const CHECK_HELP = { t: S.SCAN, tier: 0 } as const;
 function wrongLine(g: PlayGame, wrong: number[]) {
   g.message = cap(
     (wrong.length === 1 ? 'One of your numbers isn’t right' : numWord(wrong.length) + ' of your numbers aren’t right') +
-      ' (red). Fix ' +
+      ' (crossed out). Fix ' +
       (wrong.length === 1 ? 'it' : 'them') +
       ' and the coach can help again.',
   );
@@ -608,7 +619,7 @@ export function playHint(game: PlayGame, prefs: PlayPreferences, now: number, hi
   return nextRung(g, prefs, now);
 }
 /**
- * Yes to "Check your numbers?": wrong ones show (red) and the coach waits for them; all right, and the hint goes on.
+ * Yes to "Check your numbers?": wrong ones show (crossed out) and the coach waits for them; all right, and the hint goes on.
  * Either way the check is help, so the solve sets no best (tier 0, as the Show mistakes warning).
  */
 export function playCheck(game: PlayGame, prefs: PlayPreferences, now: number) {
@@ -661,7 +672,7 @@ function nextRung(g: PlayGame, prefs: PlayPreferences, now: number) {
         g.selected = i;
         s.reasons[i] = { cell: i, text: why };
       }
-      // the ruled-out number goes from every kind of note: full notes, and corner and center marks (A8)
+      // the ruled-out number goes from every kind of note: full notes, and corner and center notes (A8)
       for (const [i, n] of mv.cut) {
         s.removed[i]! |= bit(n);
         s.notes[i]! &= ~bit(n);

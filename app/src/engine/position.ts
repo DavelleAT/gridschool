@@ -58,7 +58,7 @@ export function position(t: Technique, p: Puzzle, kind: PoolKind = 'drill'): Pos
     x.missing = digits.filter((d) => !x.notes!.includes(d) && blockersOf(b, p.i!, d).length === 1);
     x.move = { t: S.NOTES, key: [p.i!], put: null, cut: [] };
   } else if (t === S.CORNER) {
-    // Corner marks: the digit's spots in the box (going by the placed digits), and the digit that lands later and
+    // Corner notes: the digit's spots in the box (going by the placed digits), and the digit that lands later and
     // leaves one of them (cutAt: the spots it rules out)
     x.unit = p.u!;
     x.digit = p.n!;
@@ -70,7 +70,7 @@ export function position(t: Technique, p: Puzzle, kind: PoolKind = 'drill'): Pos
     x.move = left.length === 1 ? { t: S.CORNER, key: x.open, put: [left[0]!, p.n!], cut: [] } : null;
     x.evidence = scanEvidence(b, p.u!, p.n!);
   } else if (t === S.CENTER) {
-    // Center marks: every digit the square can be, and the digits that land later and leave just one
+    // Center notes: every digit the square can be, and the digits that land later and leave just one
     x.cell = p.i!;
     x.notes = values(candidates(b)[p.i!]!);
     x.land = p.j!;

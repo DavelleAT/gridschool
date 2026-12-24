@@ -724,7 +724,7 @@ export function explainSet(x: Position) {
       );
     }
     W(
-      'Every square that could be ' + aN(n) + ' gets a corner mark.',
+      'Every square that could be ' + aN(n) + ' gets a corner note.',
       'Only a box that’s down to two or three places gets marks. More than that is just clutter.',
       {},
     );
@@ -734,7 +734,7 @@ export function explainSet(x: Position) {
       ns = x.notes,
       D = list(ns!),
       missing = (u: number) => digits.filter((d) => !units[u]!.some((j) => b[j] === d));
-    q = 'Why are ' + D + ' the center marks here?';
+    q = 'Why are ' + D + ' the center notes here?';
     right = [
       'Every other number is already in its row, column or box.',
       'Its box, row and column hold every other number.',
@@ -761,8 +761,8 @@ export function explainSet(x: Position) {
       boxOnly.length > 0,
     );
     W(
-      'Center marks list every other number, not what fits.',
-      'It’s the other way round: center marks are what a square can still be.',
+      'Center notes list every other number, not what fits.',
+      'It’s the other way round: center notes are what a square can still be.',
       {},
     );
   }

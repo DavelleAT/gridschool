@@ -16,15 +16,18 @@ const files = [
   'walkthroughs',
 ];
 // the rebuild's intended differences (intended.json), applied as the parity suite applies them
-const { patches } = JSON.parse(readFileSync(new URL('./intended.json', import.meta.url), 'utf8'));
+const { patches, renames } = JSON.parse(readFileSync(new URL('./intended.json', import.meta.url), 'utf8'));
+const rename = (s) => renames.reduce((t, [from, to]) => t.split(from).join(to), s);
 const patch = (name, s) =>
-  patches
-    .filter((p) => p.file === name)
-    .reduce((acc, p) => {
-      const n = acc.split(p.from).length - 1;
-      if (p.all ? n < 1 : n !== 1) throw new Error('intended.json: stale patch: ' + p.why);
-      return p.all ? acc.split(p.from).join(p.to) : acc.replace(p.from, () => p.to);
-    }, s);
+  rename(
+    patches
+      .filter((p) => p.file === name)
+      .reduce((acc, p) => {
+        const n = acc.split(p.from).length - 1;
+        if (p.all ? n < 1 : n !== 1) throw new Error('intended.json: stale patch: ' + p.why);
+        return p.all ? acc.split(p.from).join(p.to) : acc.replace(p.from, () => p.to);
+      }, s),
+  );
 const src = files.map((name) => patch(name, readFileSync(new URL('js/' + name + '.js', root), 'utf8'))).join('\n');
 const build = `
 function snapshot(t,x,frames,index) {

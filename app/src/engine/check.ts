@@ -973,7 +973,7 @@ export function orderNudge(p: Technique, live: Technique[]) {
   if (sp === sf) return no + ' Something higher up the ' + sec(sp) + ' list works. Go top to bottom.';
   return no + ' Go in order, easiest first: something in ' + sec(sf) + ' works.';
 }
-// Placing the digit a landing leaves (Corner and Center marks). The digit is named in the corner question, so a wrong
+// Placing the digit a landing leaves (Corner and Center notes). The digit is named in the corner question, so a wrong
 // one is only a nudge; a wrong square says what rules it out. In the center question the square is given.
 export function marksCheck(task: Question): { ok: boolean; fb: FeedbackDetails } {
   const { x } = task,

@@ -124,13 +124,13 @@ export const T: Lesson[] = [
   // the notation many solvers use before full notes (shown in Basics, after Scanning)
   {
     id: 'corner',
-    name: 'Corner marks',
+    name: 'Corner notes',
     tag: 'Last places for a number',
-    tip: 'Take one number through every box. Each box where it’s down to two or three places gets its corner marks.',
+    tip: 'Take one number through every box. Each box where it’s down to two or three places gets its corner notes.',
   },
   {
     id: 'center',
-    name: 'Center marks',
+    name: 'Center notes',
     tag: 'A square’s last few numbers',
     tip: 'Start with squares in busy rows, columns and boxes. They’re the ones most likely to be down to two or three numbers.',
   },
@@ -350,7 +350,7 @@ export const LOOK = [
   'Pick a number with lots of two-note rows, columns or boxes. Follow its strong links, color them in two colors, then look for a square that sees both colors, or two squares of one color in the same row, column or box.',
   'Look for squares with exactly three notes. For each one, check the squares it sees for two with two notes each, both made from its three numbers and sharing one of them.',
   'Pick one number and one box. A square in the box that sees a copy of that number can’t take it; count the squares left.',
-  'For the marked square, go through 1 to 9 and drop any number already in its row, column or box. Every number left is a center mark.',
+  'For the marked square, go through 1 to 9 and drop any number already in its row, column or box. Every number left is a center note.',
   'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those numbers, with one end seeing each square.',
   'Pick a number and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that number, with one end in line with that row or column.',
 ];

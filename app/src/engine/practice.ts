@@ -108,7 +108,7 @@ export function newTask(
     example: 0,
     ...extra,
   };
-  // a guided place step has its square picked; Corner marks asks for the square, Center marks always has it
+  // a guided place step has its square picked; Corner notes asks for the square, Center notes always has it
   if (task.kind === 'place' && ((mode === 'learn' && x.t !== S.TOGETHER && x.t !== S.CORNER) || x.t === S.CENTER))
     task.cell = x.move!.put![0];
   if (task.kind === 'notes') task.cell = x.cell;
@@ -260,7 +260,7 @@ export function skillOpen(t: Technique, lessons: Partial<Record<Technique, Lesso
   const r = rank(t);
   return done(before) || (r > 0 && done(RANK_ORDER[r - 1]));
 }
-/** The skill that opens t: the one before it on the main path; for the side branch, Scanning, then Corner marks. */
+/** The skill that opens t: the one before it on the main path; for the side branch, Scanning, then Corner notes. */
 export function openAfter(t: Technique): Technique | undefined {
   if (isSide(t)) {
     const k = SIDE_BRANCH.skills.indexOf(t);

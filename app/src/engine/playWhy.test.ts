@@ -57,7 +57,7 @@ describe('A7: a Why never leans on a wrong number', () => {
   });
 });
 
-describe('A8: Do it rules a number out of corner and center marks too', () => {
+describe('A8: Do it rules a number out of corner and center notes too', () => {
   it('the cut number leaves both marks, after Redo as well', async () => {
     const prefs = { auto: false, marks: true };
     let g = await startPlay(1, 0, 'coach', prefs);

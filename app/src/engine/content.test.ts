@@ -332,8 +332,8 @@ describe('Reading rows in Watch (R4, R5, R10, R12-R15)', () => {
     expect(await cap(S.NOTES, 'placed-digits-only')).toMatch(/^When you first write notes/);
   });
   it('R12: links to the optional mark lessons say "If you use"', async () => {
-    expect(await cap(S.NAKED_SUBSET, 'center-marks-connection')).toMatch(/^If you use center marks/);
-    expect(await cap(S.POINTING, 'corner-marks-connection')).toMatch(/^If you use corner marks/);
+    expect(await cap(S.NAKED_SUBSET, 'center-marks-connection')).toMatch(/^If you use center notes/);
+    expect(await cap(S.POINTING, 'corner-marks-connection')).toMatch(/^If you use corner notes/);
     expect(await cap(S.CORNER, 'corner-marks-in-line')).toMatch(
       /So the \d for the \w+ (row|column) must be in this box\./,
     );

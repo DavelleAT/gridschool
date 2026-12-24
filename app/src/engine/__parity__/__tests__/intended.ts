@@ -9,8 +9,9 @@ interface Patch {
   /** Replace every occurrence (at least one) instead of exactly one. */
   all?: boolean;
 }
-const { patches } = JSON.parse(readFileSync(new URL('../intended.json', import.meta.url), 'utf8')) as {
+const { patches, renames } = JSON.parse(readFileSync(new URL('../intended.json', import.meta.url), 'utf8')) as {
   patches: Patch[];
+  renames: [from: string, to: string][];
 };
 export const intendedPatches: readonly Patch[] = patches;
 
@@ -23,5 +24,5 @@ export function patchLegacy(name: string, src: string): string {
       throw new Error(`intended.json: "${p.why}" matches ${String(n)} times in js/${name}.js`);
     s = p.all ? s.split(p.from).join(p.to) : s.replace(p.from, () => p.to);
   }
-  return s;
+  return renames.reduce((t, [from, to]) => t.split(from).join(to), s);
 }

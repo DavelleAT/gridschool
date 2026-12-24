@@ -467,7 +467,7 @@ export function promptFor(task: Question): Prompt {
   return { title: 'Find it', text: 'Tap every square in the pattern.' };
 }
 
-// Corner and center marks: two or three right ways to ask each question, picked per board.
+// Corner and center notes: two or three right ways to ask each question, picked per board.
 export function marksPrompt(task: Question): Prompt {
   const { kind, x, mode, example: e } = task,
     t = x.t,
@@ -503,7 +503,7 @@ export function marksPrompt(task: Question): Prompt {
           n +
           's in ' +
           U +
-          ' have corner marks. ' +
+          ' have corner notes. ' +
           N +
           ' just landed in ' +
           unitName(f!.line!) +
@@ -512,7 +512,7 @@ export function marksPrompt(task: Question): Prompt {
           '.',
         'The marked ' +
           n +
-          ' just landed and sees a corner mark. Where does the ' +
+          ' just landed and sees a corner note. Where does the ' +
           n +
           ' in ' +
           U +
@@ -520,7 +520,7 @@ export function marksPrompt(task: Question): Prompt {
           n +
           '.',
         N +
-          ' just landed (marked), and one corner mark is left standing. Place the ' +
+          ' just landed (marked), and one corner note is left standing. Place the ' +
           n +
           ' there: tap its square, then ' +
           n +
@@ -530,13 +530,13 @@ export function marksPrompt(task: Question): Prompt {
   }
   if (kind === 'notes')
     return {
-      title: 'Center marks',
+      title: 'Center notes',
       text:
         learn && e === 0
           ? 'Which numbers can go in the marked square? Tap them all, then Check. Its row, column and box are shaded to help.'
           : [
               'Which numbers can go in the marked square? Tap them all, then Check.',
-              'Write the center marks for the marked square: tap every number it can still be.',
+              'Write the center notes for the marked square: tap every number it can still be.',
               'What can the marked square still be? Tap every number that fits, then Check.',
             ][r]!,
     };
@@ -552,9 +552,9 @@ export function marksPrompt(task: Question): Prompt {
       came +
       ' ' +
       [
-        'Which number goes in the square with center marks now?',
-        'What’s left for the square with center marks? Tap it on the pad.',
-        'Place the last number in the square with center marks.',
+        'Which number goes in the square with center notes now?',
+        'What’s left for the square with center notes? Tap it on the pad.',
+        'Place the last number in the square with center notes.',
       ][learn ? 0 : r]!,
   };
 }

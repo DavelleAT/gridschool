@@ -129,7 +129,7 @@ function erRoles(v: QuestionBoardView, e: NonNullable<ReturnType<typeof erShape>
 // Board views for warm-up, Practice and Spot tasks.
 
 /* ---------------- what the board shows for a task ---------------- */
-// Corner and center marks lessons: the board shows marks (v.corner, v.center), never notes.
+// Corner and center notes lessons: the board shows marks (v.corner, v.center), never notes.
 function marksView(task: Question, o: { area?: boolean; one?: boolean } = {}): QuestionBoardView {
   const { kind, x, mode, state } = task,
     t = x.t,

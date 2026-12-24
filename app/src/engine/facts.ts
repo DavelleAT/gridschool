@@ -315,7 +315,7 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
     const u = x.unit,
       U = unitName(u!),
       k = key.length;
-    f.title = 'Corner marks';
+    f.title = 'Corner notes';
     f.focus = [u!];
     f.unit = u;
     f.why =
@@ -351,16 +351,16 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
   if (t === S.CENTER) {
     const i = key[0],
       ns = x.notes;
-    f.title = 'Center marks';
+    f.title = 'Center notes';
     f.focus = unitsOfCell(i!);
     f.why =
-      'Every other number is already in this square’s row, column or box. So ' + list(ns!) + ' are its center marks.';
+      'Every other number is already in this square’s row, column or box. So ' + list(ns!) + ' are its center notes.';
     if (x.land) {
       const ds = x.land.map((l) => l[1]);
       f.whyPlace =
         (ds.length === 1
           ? 'This square sees the new ' + ds[0] + ', so its center ' + ds[0] + ' goes'
-          : 'This square sees the new ' + list(ds) + ', so those center marks go') +
+          : 'This square sees the new ' + list(ds) + ', so those center notes go') +
         '. That leaves just the ' +
         n +
         ', so it goes in.';

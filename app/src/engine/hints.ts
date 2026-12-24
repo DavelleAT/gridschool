@@ -262,10 +262,10 @@ export function hintText(task: Question) {
     if (one && LOOK_ONE[x.t]) return LOOK_ONE[x.t]!(one, x);
     if (marks)
       return x.t === S.CORNER
-        ? 'Look at the new ' + x.digit + ' (marked). Which corner marks can it see?'
+        ? 'Look at the new ' + x.digit + ' (marked). Which corner notes can it see?'
         : 'Look at the new ' +
             (x.land!.length === 1 ? 'number' : 'numbers') +
-            ' (marked). Which center marks can ' +
+            ' (marked). Which center notes can ' +
             (x.land!.length === 1 ? 'it' : 'they') +
             ' see?';
     return (

@@ -117,12 +117,12 @@ export const GROUPS: [string, string, Technique[]][] = [
   ['Expert', 'Chains, fish and wings', [S.COLORING, S.SWORDFISH, S.XYWING, S.XYZWING, S.WWING]],
   ['Final step', 'Everything on one board', [S.TOGETHER]],
 ];
-// Corner and Center marks: "Another way to take notes", an optional side branch of Basics (owner, 12/9, audit E4).
+// Corner and Center notes: "Another way to take notes", an optional side branch of Basics (owner, 12/9, audit E4).
 // It opens after Scanning (Corner, then Center) and blocks nothing: no main skill, level or Up next waits on it.
 export const SIDE_BRANCH = {
   level: 0,
   // review 4 C14: named for what it teaches (was "Another way to take notes")
-  name: 'Corner and center marks',
+  name: 'Corner and center notes',
   after: S.SCAN as Technique,
   skills: [S.CORNER, S.CENTER] as Technique[],
 };
