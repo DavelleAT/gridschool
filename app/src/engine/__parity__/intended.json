@@ -2287,6 +2287,50 @@
       "file": "lessons",
       "from": "' from every '+colourName(c.clash.side)+' square.':'Any square that sees both",
       "to": "' from every '+colourName(c.clash.side)+' square.'+(c.outside.length?' Any other square that sees both colors can’t be '+n+' either.':''):'Any square that sees both"
+    },
+    {
+      "why": "T8 (owner, 12/25): a hint names the place and leaves out \"(outlined)\": you can see the outline",
+      "file": "teach/hints",
+      "from": "' (outlined). Which square",
+      "to": "'. Which square"
+    },
+    {
+      "why": "T8 (owner, 12/25): a hint names the place and leaves out \"(outlined)\": you can see the outline",
+      "file": "teach/hints",
+      "from": "' (outlined).'",
+      "to": "'.'",
+      "all": true
+    },
+    {
+      "why": "T8 (owner, 12/25): a hint names the place and leaves out \"(outlined)\": you can see the outline",
+      "file": "play",
+      "from": "areaList(f.focus)+' (outlined)",
+      "to": "areaList(f.focus)+'",
+      "all": true
+    },
+    {
+      "why": "T8 (owner, 12/25): a hint names the place and leaves out \"(outlined)\": you can see the outline",
+      "file": "model/use-it",
+      "from": "areaList(f.focus)+' (outlined).'",
+      "to": "areaList(f.focus)+'.'"
+    },
+    {
+      "why": "T10 (owner, 12/25): the second sentence said the first one again",
+      "file": "play",
+      "from": "'. Only one number fits: '+n+'.'",
+      "to": "'.'"
+    },
+    {
+      "why": "T11 (owner, 12/25): the second sentence said the first one again",
+      "file": "lessons",
+      "from": "except '+n+'. With only one note left, '+n+' is the only thing that fits.'",
+      "to": "except '+n+'.'"
+    },
+    {
+      "why": "T3 (owner, 12/25): one name for spotting a mastered skill",
+      "file": "spot",
+      "from": "Spot practice for them ends here",
+      "to": "spotting them ends here"
     }
   ]
 }

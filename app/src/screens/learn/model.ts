@@ -63,6 +63,11 @@ export const nameInText = (t: Technique): string => {
   const name = nameOf(t);
   return /-|^Simple|^Skys|^Sword|^Empty|Kite/.test(name) ? name : name.toLowerCase();
 };
+/** Finding a mastered skill on board after board, by one name everywhere: "Spot X-Wings", "Spot naked singles". */
+export const spotName = (t: Technique): string => {
+  const name = nameInText(t);
+  return 'Spot ' + name + (/(Wing|Skyscraper|Kite|Rectangle)$/.test(name) ? 's' : '');
+};
 
 export function lessonOf(s: SaveV1, t: Technique): LessonProgress {
   return s.learn.lessons[idOf(t)] ?? freshLessonFor();
@@ -236,7 +241,7 @@ export interface LessonPart {
 /**
  * A skill's parts in order (Watch, Practice and, where there are puzzles, Use it), each with its own state: done by
  * itself (A13: Watch and Use it can be done with Practice still to pass), and the first one left is next. Someone who
- * went past Watch (Go to Practice, on the skill's sheet) goes on from where they are, not back to Watch.
+ * went past Watch (Practice, on the skill's sheet) goes on from where they are, not back to Watch.
  */
 export function lessonParts(s: SaveV1, t: Technique): LessonPart[] {
   const L = lessonOf(s, t);

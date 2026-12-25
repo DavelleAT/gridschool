@@ -26,6 +26,7 @@ export function PlayPaused({
   const [asking, setAsking] = useState(false);
   const { canSave, takeOver } = useSaveStatus();
   const n = restingNumber(game.data.b);
+  const line = canSave ? doneWords(game.data.b, game.given) : RESTORE_MESSAGES.otherTab;
   const close = () => {
     setAsking(false);
   };
@@ -67,7 +68,7 @@ export function PlayPaused({
         <h1 id="screen-title" tabIndex={-1}>
           Paused
         </h1>
-        <p role="status">{canSave ? doneWords(game.data.b, game.given) : RESTORE_MESSAGES.otherTab}</p>
+        {line ? <p role="status">{line}</p> : null}
       </StageUnder>
       <Dialog
         open={asking}

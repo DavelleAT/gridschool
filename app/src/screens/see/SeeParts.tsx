@@ -156,7 +156,7 @@ export function SeeEnd({ got, onLong }: { got: readonly Got[]; onLong: (() => vo
             (onLong ?? toToday.onClick)();
           }}
         >
-          {onLong ? 'One long puzzle' : 'Done'}
+          {onLong ? 'Solve one long puzzle' : 'Done'}
         </Button>
       </div>
     </Stage>

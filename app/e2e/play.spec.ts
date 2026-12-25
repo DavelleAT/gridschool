@@ -144,12 +144,12 @@ for (const scheme of ['light', 'dark'] as const) {
       const t = (await at())?.elapsed;
       await page.waitForTimeout(1500);
       expect((await at())?.elapsed).toBe(t);
-      await expect(page.getByText('0% done')).toBeVisible();
+      await expect(page.getByText('% done')).toHaveCount(0);
       await noSideScroll(page);
       await contrastAA(page);
       await targets44(page);
       const stops = await focusRings(page);
-      expect(stops).toEqual(['Leave puzzle', 'Send', 'Keep playing', 'Start over']);
+      expect(stops).toEqual(['Leave puzzle', 'Send puzzle', 'Keep playing', 'Start over']);
       await noRunningAnimations(page);
       await page.locator('body').press('Escape');
       await expect(board(page)).toBeVisible();
@@ -1129,7 +1129,7 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
-    await expect(dlg).toContainText('Your Easy puzzle is 0% done. A new one ends it.');
+    await expect(dlg).toContainText('You left an Easy puzzle open. A new one ends it.');
     await dlg.getByRole('button', { name: 'Keep playing' }).click();
     await expect(board(page)).toBeVisible();
     await page.getByRole('button', { name: 'Leave puzzle' }).click();

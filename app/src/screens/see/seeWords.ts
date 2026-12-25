@@ -3,7 +3,7 @@ import type { Words } from '../../engine';
 import { closeTo } from '../../shell/router';
 
 /** The first board says what to do; from then on it only asks. */
-export const FIRST: Words = ['Cross out a note that can’t be right.'];
+export const FIRST: Words = ['Erase a note that can’t be right.'];
 export const ASK: Words = ['What do you see?'];
 export const NEXT: Words = ['And now?'];
 export const OPENED: Words = ['That opened it.'];

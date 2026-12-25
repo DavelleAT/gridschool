@@ -63,7 +63,8 @@ const ask = async () => {
   render(<Starter />);
   fireEvent.click(screen.getByRole('button', { name: 'Play' }));
   await wait();
-  expect(screen.getByRole('dialog').textContent).toContain('0% done');
+  // nothing in it yet, so not how far it is (T12)
+  expect(screen.getByRole('dialog').textContent).toContain('Starting this one ends the puzzle sent to you.');
 };
 const tapYes = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Yes, end it' }));
@@ -117,7 +118,7 @@ it('all played since, so it’s the same one, further on: it asks again, with ho
   await wait();
   expect(open()).toContain(names[0]);
   expect(open()).not.toContain(names[10]);
-  expect(screen.getByRole('dialog').textContent).not.toMatch(/\b0% done/);
+  expect(screen.getByRole('dialog').textContent).toMatch(/, \d+% done\./);
 });
 it('one ended since: there’s room, so nothing ends', async () => {
   await ask();

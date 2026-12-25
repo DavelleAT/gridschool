@@ -117,7 +117,7 @@ describe('Restore while a code is being read (A18)', () => {
         <RestoreSheet onClose={noop} />
       </ToastProvider>,
     );
-    const field = screen.getByLabelText('Paste your backup code.');
+    const field = screen.getByLabelText('Your backup code');
     fireEvent.change(field, { target: { value: code } });
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
     // locked while it is read
@@ -145,7 +145,7 @@ describe('Restore while a code is being read (A18)', () => {
         <RestoreSheet onClose={noop} />
       </ToastProvider>,
     );
-    const field = screen.getByLabelText('Paste your backup code.');
+    const field = screen.getByLabelText('Your backup code');
     fireEvent.change(field, { target: { value: good } });
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
     // an edit while it is read (a screen reader or a keyboard can still send one) makes that answer stale
@@ -186,4 +186,18 @@ describe('Sound', () => {
     );
     expect(screen.queryAllByText('Off in silent mode')).toHaveLength(lines);
   });
+});
+
+it('one group for how it looks and sounds, and Start over says device (T14, T15, T17)', () => {
+  render(
+    <ToastProvider>
+      <SettingsMain />
+    </ToastProvider>,
+  );
+  const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  expect(heads).toEqual(['Look and sound', 'Puzzle', 'Your progress', 'Help']);
+  fireEvent.click(screen.getByRole('button', { name: /^Erase all progress/ }));
+  const sheet = screen.getByRole('dialog').textContent;
+  expect(sheet).toContain('every lesson, streak and puzzle on this device.');
+  expect(sheet).not.toContain('phone');
 });

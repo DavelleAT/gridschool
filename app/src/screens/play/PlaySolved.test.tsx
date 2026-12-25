@@ -30,6 +30,6 @@ it('shows Solved without searching for the answer', () => {
       <PlaySolved game={{ ...g, data: { ...g.data, b: [...g.solution], finished: 1 } }} onNew={() => undefined} />
     </ToastProvider>,
   );
-  expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Send puzzle' })).toBeTruthy();
   expect(solutions).not.toHaveBeenCalled();
 });

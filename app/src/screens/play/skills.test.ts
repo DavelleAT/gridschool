@@ -34,7 +34,7 @@ describe('Solved’s one button', () => {
   it('practices the hardest skill they needed a hint for, whatever order the hints came in', async () => {
     const s = upTo(S.COLORING);
     const g = await solved(hint(S.XWING), hint(S.NAKED_SUBSET), hint(S.NAKED_SINGLE));
-    expect(offerAfter(s, g, uses(S.XWING))).toEqual({ label: 'Practice X-Wing', href: '#/learn/xwing/spot' });
+    expect(offerAfter(s, g, uses(S.XWING))).toEqual({ label: 'Spot X-Wings', href: '#/learn/xwing/spot' });
     // not mastered yet: its own Practice
     const half = upTo(S.XWING, { [S.XWING]: learned });
     expect(offerAfter(half, g, uses(S.XWING))).toEqual({ label: 'Practice X-Wing', href: '#/learn/xwing/practice' });

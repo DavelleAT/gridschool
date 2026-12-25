@@ -823,7 +823,7 @@ export default function UiGallery() {
                   <N ds={[4, 6]} />
                 </Square>
               </It>
-              <It label="Notes, green and struck">
+              <It label="Notes, green and crossed out">
                 <Square cls="">
                   <N ds={[2, 4, 6]} cls={{ 4: 'n-seen', 6: 'n-cut' }} />
                 </Square>

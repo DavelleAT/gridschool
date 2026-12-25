@@ -71,10 +71,15 @@ const nameOfPuzzle = (g: Game): string => {
 /** The line under the board, about the square or the hint you're on. */
 const wordsOf = (g: Game, { why, nudge }: PlayApi, showMistakes: boolean) =>
   why || nudge || g.message || whyWrong(g, g.selected, showMistakes)?.words || '';
-/** "Why is this number here?", for a number you placed. With Show mistakes off, offering it only under right numbers
- *  would give the answer away (Codex C2). */
+/** "Why is this number here?", for a number you placed, not one the coach put in: you've just read why. With Show
+ *  mistakes off, offering it only under right numbers would give the answer away (Codex C2). */
 const canAskWhy = (g: Game, showMistakes: boolean) =>
-  g.mode === 'coach' && showMistakes && g.selected >= 0 && !!g.data.b[g.selected] && !g.given[g.selected];
+  g.mode === 'coach' &&
+  showMistakes &&
+  g.selected >= 0 &&
+  !!g.data.b[g.selected] &&
+  !g.given[g.selected] &&
+  !g.data.reasons[g.selected]?.told;
 
 /** The square you picked, on the board as it was then: a number put in since makes it another one. */
 const pickOf = (b: readonly number[], i: number) => `${b.join('')}:${String(i)}`;

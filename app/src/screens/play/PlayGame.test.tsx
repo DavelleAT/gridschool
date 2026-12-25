@@ -626,3 +626,53 @@ describe('a finished number on the pad', () => {
     expect(key().className).toBe('number-pad-key');
   });
 });
+
+it('Why is this number here? is offered for a number you put in, not for one the coach just explained (T9)', async () => {
+  const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+  setSaveStoreForTests(store);
+  await flush();
+  store.update(startNewPuzzle(0, 'coach'));
+  const { given } = await playPuzzle(0, 0);
+  const solution = solutions(given, 1)[0] ?? [];
+  openPuzzle('resume');
+  const show = async () => {
+    cleanup();
+    render(
+      <ToastProvider>
+        <PlayGame />
+      </ToastProvider>,
+    );
+    await flush();
+  };
+  await show();
+  const why = () => screen.queryByRole('button', { name: 'Why is this number here?' });
+  const filled = () => readPlayGame(store.get(), 0)?.data.b.filter(Boolean).length;
+  const before = given.filter(Boolean).length;
+  for (let k = 0; k < 4; k++) {
+    fireEvent.keyDown(document.body, { key: 'h' });
+    await flush();
+  }
+  expect(filled()).toBe(before + 1);
+  expect(why()).toBeNull();
+  // your own next one has it
+  const b = readPlayGame(store.get(), 0)?.data.b ?? [];
+  const coach = b.findIndex((n, i) => n && !given[i]);
+  const mine = b.indexOf(0);
+  const square = (i: number) => document.querySelector(`.board-cell[data-i="${String(i)}"]`) ?? document.body;
+  fireEvent.click(square(mine));
+  await flush(1000);
+  fireEvent.keyDown(square(mine), { key: String(solution[mine]) });
+  await flush();
+  expect(filled()).toBe(before + 2);
+  expect(why()).not.toBeNull();
+  // the coach's own stays without it, after a reload too
+  fireEvent.click(square(coach));
+  await flush();
+  expect(why()).toBeNull();
+  cleanup();
+  openPuzzle('resume');
+  await show();
+  fireEvent.click(square(coach));
+  await flush();
+  expect(why()).toBeNull();
+});

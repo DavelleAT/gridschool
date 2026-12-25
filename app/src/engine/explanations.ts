@@ -1,7 +1,7 @@
 // "Explain a move": the question, one right sentence and three wrong ones, each with the reason it's wrong. Practice
 // shows the right one and two of the others (ask.ts). A reason is a headline and, often, a line under it; what it points
 // at is on the board: `outline` areas and `miss` squares are outlined, the pattern's squares are green, the notes that
-// go are struck.
+// go are crossed-out.
 import { S } from './curriculum';
 import {
   boxOf,
@@ -40,8 +40,8 @@ export function explainSet(x: Position) {
   const W = (text: string, say: Words, marks: FeedbackMarks = {}, valid = true) => {
     if (valid) opts.push({ text, say, marks });
   };
-  /** the struck notes the question is about */
-  const struck = move && move.cut.length > 1 ? `the struck ${N}s` : `the struck ${N}`;
+  /** the crossed-out notes the question is about */
+  const gone = move && move.cut.length > 1 ? `the crossed-out ${N}s` : `the crossed-out ${N}`;
   if (t === S.SCAN) {
     const u = x.unit,
       K = unitKind(u),
@@ -199,7 +199,7 @@ export function explainSet(x: Position) {
     );
   }
   if (t === S.ELIM) {
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = [
       'Each one shares a row, column or box with the new ' + n + '.',
       'They all see the new ' + n + ', and an area holds just one ' + n + '.',
@@ -217,13 +217,13 @@ export function explainSet(x: Position) {
     const at = move!.key[0]!;
     W(
       'Each one shares a box and a line with the new ' + n + '.',
-      ['Not all of them.', `Some of the struck ${N}s share only one of those with the new ${N}.`],
+      ['Not all of them.', `Some of the crossed-out ${N}s share only one of those with the new ${N}.`],
       {},
       move!.cut.some(([j]) => !(box(j) === box(at) && (row(j) === row(at) || col(j) === col(at)))),
     );
     W(
       'They’re all in the same box as the new ' + n + '.',
-      ['Not all of them.', `Some of the struck ${N}s are outside its box.`],
+      ['Not all of them.', `Some of the crossed-out ${N}s are outside its box.`],
       {},
       move!.cut.some(([j]) => box(j) !== box(at)),
     );
@@ -235,7 +235,7 @@ export function explainSet(x: Position) {
     // the areas the group erases in (a pair in one column and one box uses its digits up in both)
     const cutIn = commonUnits(move!.key).filter((u) => move!.cut.some(([j]) => units[u]!.includes(j))),
       KA = list((cutIn.length ? cutIn : [f!.unit!]).map(unitKind));
-    q = 'Why can the struck notes go?';
+    q = 'Why can the crossed-out notes go?';
     right = [
       'The pattern squares use up ' + list(D) + ' in the ' + KA + '.',
       cap(numWord(k)) + ' squares hold just ' + numWord(k) + ' numbers between them.',
@@ -262,14 +262,14 @@ export function explainSet(x: Position) {
   if (t === S.HIDDEN_SUBSET) {
     const D = f!.group,
       K = unitKind(f!.unit!);
-    q = 'Why can the struck notes go?';
+    q = 'Why can the crossed-out notes go?';
     right = [
       'No other square in the ' + K + ' can be ' + list(D, 'or') + '.',
       list(D) + ' need all the pattern squares.',
     ];
     W(
       'The pattern squares hold only ' + list(D) + '.',
-      ['They have other notes too.', `The struck ones aren’t ${list(D, 'or')}.`],
+      ['They have other notes too.', `The crossed-out ones aren’t ${list(D, 'or')}.`],
       {},
     );
     W(
@@ -296,7 +296,7 @@ export function explainSet(x: Position) {
       F = pointing ? 'box' : LK,
       TO = pointing ? LK : 'box',
       one = move!.cut.length === 1;
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = [
       'Every ' + n + ' note in the ' + F + ' is in one ' + TO + '.',
       'The ' + F + '’s ' + n + ' goes in the ' + TO + ', which gets one ' + n + '.',
@@ -327,7 +327,7 @@ export function explainSet(x: Position) {
       'They’re in the same ' + F + ' as the pattern squares.',
       [
         `Not in the same ${F}.`,
-        `${one ? 'The struck one is' : 'The struck ones are'} in the same ${TO}, outside the outlined ${F}.`,
+        `${one ? 'The crossed-out one is' : 'The crossed-out ones are'} in the same ${TO}, outside the outlined ${F}.`,
       ],
       { outline: [from] },
       move!.cut.some(([j]) => !units[from]!.includes(j)),
@@ -339,7 +339,7 @@ export function explainSet(x: Position) {
       BK = s!.baseKind + 's',
       CK = s!.crossKind + 's',
       cut = move!.cut.map(([j]) => j);
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = [
       'The ' + K + ' ' + BK + ' put their ' + n + 's in these ' + CK + ', one in each.',
       'Each of these ' + CK + ' gets its ' + n + ' from the ' + K + ' ' + BK + '.',
@@ -382,7 +382,7 @@ export function explainSet(x: Position) {
     );
   }
   if (t === S.KITE) {
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = ['At least one free end is ' + n + '.', 'The box holds just one ' + n + ', so a free end is ' + n + '.'];
     W(
       'Both knot squares must be ' + n + '.',
@@ -408,7 +408,7 @@ export function explainSet(x: Position) {
   }
   if (t === S.COLORING) {
     const c = f!.colour;
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     const both = 'Each strong link has ' + aN(n) + ' at both ends.',
       bothWhy: Words = ['Only at one end.', `One end of a strong link is ${N}. The other never is.`];
     if (c!.rule === 'wrap') {
@@ -451,7 +451,7 @@ export function explainSet(x: Position) {
   }
   if (t === S.SKYSCRAPER) {
     const sk = f!.sky;
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = ['At least one roof square is ' + n + '.', 'If one roof square isn’t ' + n + ', the other one is.'];
     W(
       'Each floor square is ' + n + '.',
@@ -476,7 +476,7 @@ export function explainSet(x: Position) {
   }
   if (t === S.XYWING) {
     const [px, py, z] = f!.xyz!;
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = [
       'The pivot is ' + px + ' or ' + py + '. Either way, one wing is ' + z + '.',
       'One of the wings has to be ' + z + '.',
@@ -504,7 +504,7 @@ export function explainSet(x: Position) {
   }
   if (t === S.XYZWING) {
     const [, , z] = f!.xyz!;
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = ['The ' + z + ' is in the pivot or in a wing.', 'One of the three squares has to be ' + z + '.'];
     W(
       'Seeing just the two wings would be enough.',
@@ -531,7 +531,7 @@ export function explainSet(x: Position) {
     const w = f!.ww,
       X = w!.x,
       Y = w!.y;
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = [
       'One of the wings has to be ' + X + '.',
       'If neither wing is ' + X + ', the link can’t have its ' + Y + '.',
@@ -560,7 +560,7 @@ export function explainSet(x: Position) {
   }
   if (t === S.ER) {
     const e = f!.er;
-    q = `Why can ${struck} go?`;
+    q = `Why can ${gone} go?`;
     right = [
       'If it were ' + n + ', the box’s ' + n + ' would have no place.',
       'Whichever end of the link is ' + n + ', this square sees ' + aN(n) + '.',

@@ -196,7 +196,7 @@ test('Send: the share sheet gets the link and nothing else; with none, the link 
   const code = puzzleCode(given.join(''));
   await open(page, '#/play/x/' + code, added(given, 'own', 5));
   const link = new RegExp(`/gridschool/#/from/${code}$`);
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Send puzzle' }).click();
   const sent = await page.evaluate(() => (window as unknown as { sent: { url: string }[] }).sent);
   expect(sent).toHaveLength(1);
   expect(Object.keys(sent[0] ?? {})).toEqual(['url']);
@@ -205,7 +205,7 @@ test('Send: the share sheet gets the link and nothing else; with none, the link 
   await page.evaluate(() => {
     (window as unknown as { noShare: boolean }).noShare = true;
   });
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Send puzzle' }).click();
   await expect(page.getByText('Link copied.')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(link);
 });
@@ -221,7 +221,8 @@ test('the puzzle of the day: one row, kept when left, done when solved, and a ne
   await page.getByRole('button', { name: 'Leave puzzle' }).click();
   await expect(page.locator('.play-resume h2')).toHaveText('Puzzle of the day');
   await page.goto('./#/today');
-  await expect(row).toHaveText(/0% done/);
+  // left with nothing in it: nothing to say yet
+  await expect(row).toHaveText('Puzzle of the day');
   await row.click();
   const answer = solutions(given, 1)[0] ?? [];
   for (const [i, n] of given.entries())
@@ -231,7 +232,7 @@ test('the puzzle of the day: one row, kept when left, done when solved, and a ne
         .click();
       await page.keyboard.press(String(answer[i]));
     }
-  await expect(page.locator('.stage').getByRole('button', { name: 'Send' })).toBeVisible();
+  await expect(page.locator('.stage').getByRole('button', { name: 'Send puzzle' })).toBeVisible();
   await page.goto('./#/today');
   await expect(row).toHaveText(/done today/);
   await page.clock.setSystemTime(new Date(2026, 11, 10, 9));
@@ -248,7 +249,7 @@ test('with ten open, starting another asks first and names what it ends', async 
     Object.keys((await stored(page)).learn.sessions).filter((k) => k.startsWith('play:x:')).length;
   await page.getByRole('button', { name: 'Play this puzzle' }).click();
   const ask = page.getByRole('dialog', { name: 'Too many puzzles are open' });
-  await expect(ask).toContainText('Starting this one ends your own puzzle, 0% done.');
+  await expect(ask).toContainText('Starting this one ends your own puzzle.');
   expect(await count()).toBe(10);
   await ask.getByRole('button', { name: 'Yes, end it' }).click();
   await expect(board(page)).toBeVisible();
@@ -359,7 +360,7 @@ for (const [w, h, safe] of [
       await page.goto('./#/from/abc');
       await check('a broken link');
       await page.goto('./#/play/x/' + code);
-      await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send puzzle' })).toBeVisible();
       await check('Paused');
       await page.goto('./#/play');
       await expect(page.locator('.play-resume').first()).toBeVisible();

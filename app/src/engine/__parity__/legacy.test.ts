@@ -138,7 +138,12 @@ export function comparable(value: unknown): unknown {
   ) as unknown;
 }
 // The new app keeps a hint's size (n) too, to name it on the Solved card (P2); the rest of a game matches.
-const legacyData = (g: PlayGame) => ({ ...g.data, hints: g.data.hints.map(({ t, tier }) => ({ t, tier })) });
+const legacyData = (g: PlayGame) => ({
+  ...g.data,
+  hints: g.data.hints.map(({ t, tier }) => ({ t, tier })),
+  // nor whether the coach put a number in (T9)
+  reasons: Object.fromEntries(Object.entries(g.data.reasons).map(([i, { cell, text }]) => [i, { cell, text }])),
+});
 const equal = (actual: unknown, expected: unknown, label?: string) => {
   expect(comparable(actual), label).toEqual(comparable(expected));
 };

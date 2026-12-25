@@ -60,7 +60,7 @@ export function StartOverRow() {
           },
         ]}
       >
-        <p>This erases every lesson, streak and puzzle on this phone. It can’t be undone.</p>
+        <p>This erases every lesson, streak and puzzle on this device. It can’t be undone.</p>
       </Dialog>
     </>
   );

@@ -159,7 +159,7 @@ export function namedLook(task: Question) {
     k = mv.key.length;
   if (e === 0) {
     if (t === S.HIDDEN_SINGLE)
-      return 'Look only inside ' + unitName(f!.unit!) + ' (outlined). Which square there still has ' + aN(n) + ' note?';
+      return 'Look only inside ' + unitName(f!.unit!) + '. Which square there still has ' + aN(n) + ' note?';
     if (t === S.POINTING)
       return 'Find the ' + n + ' notes inside ' + unitName(f!.box!) + '. Do they all sit on one row or one column?';
     if (t === S.BOXLINE)
@@ -245,9 +245,7 @@ export function hintText(task: Question) {
     if (r === 'look')
       return 'For the marked square, go through 1 to 9 and drop any number already in its row, column or box.';
     const i = notesMultiTarget(task);
-    return i < 0
-      ? 'All the notes are right. Check them.'
-      : 'Look in ' + list(cellUnits(i).map(unitName)) + ' (outlined).';
+    return i < 0 ? 'All the notes are right. Check them.' : 'Look in ' + list(cellUnits(i).map(unitName)) + '.';
   }
   const marks = task.kind === 'place' && (x.t === S.CORNER || x.t === S.CENTER);
   if (r === 'look') {
@@ -284,19 +282,18 @@ export function hintText(task: Question) {
         aN(x.digit) +
         '?'
       );
-    if (x.t === S.STRONG) return 'Count the ' + x.digit + ' notes in ' + unitName(x.unit) + ' (outlined).';
+    if (x.t === S.STRONG) return 'Count the ' + x.digit + ' notes in ' + unitName(x.unit) + '.';
     return x.t === S.COLORING
       ? 'Follow the chain’s strong links through the outlined areas.'
       : U.length > 3
         ? 'Look in the outlined areas.'
-        : 'Look in ' + list(U.map(unitName)) + ' (outlined).';
+        : 'Look in ' + list(U.map(unitName)) + '.';
   }
   if (r === 'area') {
-    if (marks)
-      return 'Look in ' + list([...f!.focus, ...(f!.line != null ? [f!.line] : [])].map(unitName)) + ' (outlined).';
+    if (marks) return 'Look in ' + list([...f!.focus, ...(f!.line != null ? [f!.line] : [])].map(unitName)) + '.';
     return x.t === S.COLORING
       ? 'Try the ' + f!.digit + 's. Follow their strong links through the outlined areas.'
-      : 'Look in ' + areaList(f!.focus) + ' (outlined).';
+      : 'Look in ' + areaList(f!.focus) + '.';
   }
   if (r === 'one') {
     if (task.kind === 'cut') return 'One square with a note to erase is marked. Find the rest.';

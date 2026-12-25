@@ -55,6 +55,7 @@ export function useStartExtra(): { start: (puzzle: Start) => void; asking: React
   };
   const over = ask?.over;
   const given = over ? Array.from(over.given, Number) : [];
+  const far = doneWords(over?.game?.data.b ?? given, given);
   return {
     start: (puzzle) => {
       start(puzzle, null);
@@ -83,9 +84,7 @@ export function useStartExtra(): { start: (puzzle: Start) => void; asking: React
           },
         ]}
       >
-        {over
-          ? `Starting this one ends ${extraInText(over)}, ${doneWords(over.game?.data.b ?? given, given).toLowerCase()}.`
-          : null}
+        {over ? `Starting this one ends ${[extraInText(over), far.toLowerCase()].filter(Boolean).join(', ')}.` : null}
       </Dialog>
     ),
   };

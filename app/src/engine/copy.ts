@@ -67,5 +67,5 @@ export const spotMovedWords = (t: Technique, lv: 2 | 3): Words => [
 /** Spot practice for a skill that ends (naked singles): the last board's words. */
 export const spotEndWords = (t: Technique): Words => [
   'Right.',
-  `You’ll use ${skillRef(t)} in every puzzle, so Spot practice for them ends here.`,
+  `You’ll use ${skillRef(t)} in every puzzle, so spotting them ends here.`,
 ];

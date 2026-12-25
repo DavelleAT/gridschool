@@ -223,9 +223,13 @@ export function percentDone(b: readonly number[], given: readonly number[]): num
   return total ? Math.floor((filled / total) * 100) : 0;
 }
 
-/** How far an open puzzle is, in words. Full but still open, it's never "100% done", and it doesn't say why. */
-export const doneWords = (b: readonly number[], given: readonly number[]): string =>
-  b.includes(0) ? `${String(percentDone(b, given))}% done` : 'Board full';
+/** How far an open puzzle is, in words: nothing at 0%. Full but still open, it's never "100% done", and it doesn't say
+ *  why. */
+export function doneWords(b: readonly number[], given: readonly number[]): string {
+  if (!b.includes(0)) return 'Board full';
+  const n = percentDone(b, given);
+  return n ? `${String(n)}% done` : '';
+}
 
 /** The same puzzle again from its first numbers (Paused, Start over): its saved game goes. */
 export const restartPuzzle =

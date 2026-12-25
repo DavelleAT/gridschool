@@ -123,7 +123,7 @@ test('a skill’s puzzle is kept like any other: leave, reload, Play, Today, pau
   await start(page).click();
   await page.getByRole('button', { name: 'Leave puzzle' }).click();
   await expect(page.locator('.play-resume h2')).toHaveText(['Medium', 'X-Wing']);
-  await expect(page.locator('.play-resume').nth(1)).toContainText('0% done');
+  await expect(page.locator('.play-resume').nth(1)).not.toContainText('% done');
   await page.goto('./#/today');
   await expect(page.locator('.today-list')).toContainText('Medium puzzle');
 });
@@ -134,7 +134,7 @@ test('a new one asks before it ends the one open', async ({ page }) => {
   await page.getByRole('button', { name: 'Leave puzzle' }).click();
   await start(page).click();
   const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
-  await expect(dlg).toContainText('Your X-Wing puzzle is 0% done. A new one ends it.');
+  await expect(dlg).toContainText('You left an X-Wing puzzle open. A new one ends it.');
   await dlg.getByRole('button', { name: 'Yes, new puzzle' }).click();
   await expect(board(page)).toBeVisible();
   const second = await skillPuzzle(S.XWING, 1);

@@ -57,7 +57,7 @@ function Resume({ at, onOpen }: { at: Place; onOpen: () => void }) {
             {name}
           </h2>
           <div className="play-resume-facts">
-            <p>{done}</p>
+            {done || !showTimer ? <p>{done}</p> : null}
             {showTimer ? (
               <p>
                 <span aria-hidden="true">{clock(elapsed)}</span>

@@ -59,7 +59,7 @@ const stays = (at: SeeBoard): [number, number] => {
 };
 const strike = async (page: Page, [i, n]: readonly [number, number]) => {
   if (!(await page.locator('.see-open').count())) await cell(page, i).click();
-  await button(page, `Cross out ${String(n)}`).click();
+  await button(page, `Erase ${String(n)}`).click();
 };
 const headline = (page: Page) => page.locator('.ask-said h2');
 /** Finds each board's move, up to the end. */
@@ -80,7 +80,7 @@ test('Today offers it in the mix’s place; three boards fill the day, and Close
   await expect.poll(async () => (await had()).length).toBe(1);
   await page.goto('./#/today');
   await page.getByRole('link', { name: 'What do you see?' }).click();
-  await expect(headline(page)).toHaveText('Cross out a note that can’t be right.');
+  await expect(headline(page)).toHaveText('Erase a note that can’t be right.');
   await threeBoards(page);
   await expect(page.getByRole('heading', { name: 'You saw' })).toBeVisible();
   await expect(page.locator('.see-end li')).toHaveCount(3);
@@ -149,7 +149,7 @@ for (const [w, h] of [...SIZES, [844, 390] as const])
       await threeBoardsFrom(page, still);
       const end = page.locator('.see-end .teach-field');
       expect(await end.evaluate((e) => e.scrollHeight - e.clientHeight), 'the end fits').toBeLessThanOrEqual(0);
-      await button(page, 'One long puzzle').click();
+      await button(page, 'Solve one long puzzle').click();
       await expect(headline(page)).toHaveText('What do you see?');
       await still('the long puzzle');
     });
@@ -215,7 +215,7 @@ test('the whole round and a long puzzle, by keyboard alone', async ({ page }) =>
     await page.keyboard.press('Enter');
   };
   for (let k = 0; k < 3; k++) await find();
-  await expect(button(page, 'One long puzzle')).toBeVisible();
+  await expect(button(page, 'Solve one long puzzle')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(headline(page)).toHaveText('What do you see?');
   for (let k = 0; k < 20 && !(await button(page, 'Another').count()); k++) await find();

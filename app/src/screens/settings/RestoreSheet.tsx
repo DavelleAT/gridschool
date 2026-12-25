@@ -142,7 +142,7 @@ export function RestoreSheet({ onClose }: { onClose: () => void }) {
       ]}
     >
       <div className="restore-head">
-        <label htmlFor="restore-code">Paste your backup code.</label>
+        <label htmlFor="restore-code">Your backup code</label>
         {canPaste ? (
           <button
             type="button"

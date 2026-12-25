@@ -10,7 +10,17 @@ import {
   type Technique,
 } from '../../engine';
 import type { SaveV1 } from '../../save';
-import { checkedLevel, idOf, isOpen, lessonNext, lessonOf, levelOf, nameInText, spotEnded } from '../learn/model';
+import {
+  checkedLevel,
+  idOf,
+  isOpen,
+  lessonNext,
+  lessonOf,
+  levelOf,
+  nameInText,
+  spotEnded,
+  spotName,
+} from '../learn/model';
 import { lessonStepHref, spotHref } from '../links';
 import { learnedSkills } from './model';
 import type { Route } from './route';
@@ -31,11 +41,13 @@ export interface Offer {
 }
 const NEW_PUZZLE: Offer = { label: 'New puzzle' };
 
-/** Practice for a skill whose lesson they've had: its Spot practice once it's mastered, else its Practice. */
+/** The way back to a skill whose lesson they've had: spotting it once it's mastered, else its Practice. */
 function practiceOf(s: SaveV1, t: Technique): Offer {
   const id = idOf(t);
   const spot = lessonOf(s, t).mastered && hasSpot(t) && !spotEnded(s, t);
-  return { label: `Practice ${nameInText(t)}`, href: spot ? spotHref(id) : lessonStepHref(id, 'drill') };
+  return spot
+    ? { label: spotName(t), href: spotHref(id) }
+    : { label: `Practice ${nameInText(t)}`, href: lessonStepHref(id, 'drill') };
 }
 
 /** The lesson to open for a skill: its own, or while that isn't open yet, the next open one on the way to it. */

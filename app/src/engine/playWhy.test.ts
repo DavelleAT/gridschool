@@ -1,6 +1,6 @@
 // Play's "Why is this number here?": one short reason a player can follow, never a proof built on a mistake.
 import { describe, expect, it } from 'vitest';
-import { available, bit, longWhy, playEnter, playHint, playHistory, playWhy, savePlay, startPlay } from '.';
+import { S, available, bit, longWhy, playEnter, playHint, playHistory, playWhy, savePlay, startPlay } from '.';
 
 const P = { auto: false, marks: false };
 
@@ -104,6 +104,28 @@ describe('Codex #3: a reason saved by an older version is never shown', () => {
       const redone = { ...playHistory(undone, 'redo'), selected: i };
       expect(playWhy(redone, { ...P, learned: [] })?.text).not.toBe(old);
     }
+  });
+});
+
+describe('T9, T10: said once', () => {
+  it('a naked single’s reason ends where it’s made, and a number the coach put in is marked as told', async () => {
+    let g = await startPlay(0, 0, 'coach', P);
+    const said: string[] = [];
+    for (let k = 0; k < 60 && !g.data.finished; k++) {
+      const mv = playHint(g, P, 1).shown;
+      for (let r = 0; r < 3; r++) g = playHint(g, P, 1);
+      if (mv?.t === S.NAKED_SINGLE) said.push(g.message);
+      const at = mv?.put?.[0] ?? -1;
+      g = playHint(g, P, 1);
+      if (at >= 0) expect(g.data.reasons[at]?.told).toBe(true);
+    }
+    const plain = said.filter((t) => t.startsWith('This square’s row, column and box already use'));
+    expect(plain.length).toBeGreaterThan(0);
+    for (const t of plain) expect(t).toMatch(/every number except \d\.$/);
+    // one they put in themselves isn't
+    const fresh = await startPlay(0, 0, 'coach', P);
+    const i = fresh.given.indexOf(0);
+    expect(playEnter({ ...fresh, selected: i }, fresh.solution[i] ?? 0, P, 1).data.reasons[i]?.told).toBeUndefined();
   });
 });
 

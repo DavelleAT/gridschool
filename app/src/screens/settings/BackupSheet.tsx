@@ -50,7 +50,7 @@ export function BackupSheet({ onClose }: { onClose: () => void }) {
         { label: 'Close', onClick: onClose },
       ]}
     >
-      <p id="backup-line">Copy it and keep it safe.</p>
+      <p id="backup-line">Keep it somewhere safe.</p>
       <textarea
         ref={box}
         className="restore-box"

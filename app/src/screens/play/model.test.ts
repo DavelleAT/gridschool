@@ -193,7 +193,8 @@ describe('Paused', () => {
   it('a full board says only that: not 100% done, and not which number is one short', async () => {
     const g = await startPlay(0, 0, 'coach', prefs);
     const at = g.given.indexOf(0);
-    expect(doneWords(g.given, g.given)).toBe('0% done');
+    // nothing in yet: nothing to say (T12)
+    expect(doneWords(g.given, g.given)).toBe('');
     expect(
       doneWords(
         g.solution.map((n, i) => (i === at ? 0 : n)),

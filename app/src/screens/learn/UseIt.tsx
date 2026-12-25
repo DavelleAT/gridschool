@@ -70,7 +70,7 @@ import { useShapesTip } from '../shapesTip';
 import { SoundOnce } from '../SoundOnce';
 import { AskStage } from './AskStage';
 import type { StageProps } from './Lesson';
-import { changeLesson, idOf, lessonHref, lessonOf, nameOf, setSession, spotOf } from './model';
+import { changeLesson, idOf, lessonHref, lessonOf, nameOf, setSession, spotName, spotOf } from './model';
 import { RestPage } from './RestPage';
 import { CloseLesson, StageTitle } from './TeachParts';
 import {
@@ -544,7 +544,7 @@ function Solved(props: PuzzleProps & { session: UseItBoard; given: readonly bool
         spot && counts && !L.cheer ? (
           <a className="stage-practice" href={lessonHref(t, 'spot')}>
             <SkillPic t={t} />
-            Spot practice
+            {spotName(t)}
             <IconChevron />
           </a>
         ) : null

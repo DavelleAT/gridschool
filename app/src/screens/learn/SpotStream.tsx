@@ -37,7 +37,7 @@ import type { StepState } from '../../ui/Progress';
 import { SkillPic } from '../../ui/SkillPic';
 import { AskStage, type AskSpot } from './AskStage';
 import { speedUpView } from './askView';
-import { logAttempt, nameOf } from './model';
+import { logAttempt, spotName } from './model';
 import { SpotClock, SpotPace } from './SpotClock';
 import { keepOf, keepOpenSkills, putSpotChanges, spotResumed, spotSettingsOf } from './spotSettings';
 import { hasClock, secsSay } from './spotTime';
@@ -226,7 +226,7 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
     <AskStage
       task={task}
       id={`${String(run.t)}:${String(progress.n)}:${String(state.keep.n)}`}
-      name={mixed ? 'Spot a mix of skills' : `${nameOf(run.t)}: Spot practice`}
+      name={mixed ? 'Spot a mix of skills' : spotName(run.t)}
       steps={markers(count, counted)}
       count={counted ? `${String(count)} right${enough ? '' : ' in a row'}` : ''}
       readOnly={readOnly}

@@ -56,7 +56,7 @@ export function SettingsMain() {
         }
       />
 
-      <h2 className="settings-h">Look</h2>
+      <h2 className="settings-h">Look and sound</h2>
       <div className="settings-theme">
         <Segmented choices={THEME_CHOICES} value={pref} onChange={setPref} label="Theme" />
       </div>
@@ -70,10 +70,6 @@ export function SettingsMain() {
           }}
         />
         <SwitchRow title="Color-blind shapes" {...sw('colorBlindShapes')} />
-      </OutlineList>
-
-      <h2 className="settings-h">Sound</h2>
-      <OutlineList>
         <SwitchRow
           title="Sound"
           {...(hasSilentMode(navigator) ? { sub: 'Off in silent mode' } : {})}

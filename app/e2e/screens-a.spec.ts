@@ -783,7 +783,7 @@ test('Today: the puzzle item opens the puzzle itself, and picks it up again late
   await expect(page.locator('.play-paused')).toHaveCount(0);
   await expect(page.locator('.play-column')).toHaveCount(0);
   await page.goto('./#/today');
-  await list.getByRole('button', { name: 'Easy puzzle 0% done' }).click();
+  await list.getByRole('button', { name: 'Easy puzzle', exact: true }).click();
   await expect(page).toHaveURL(/#\/play\/game$/);
   await expect(page.locator('.play-paused')).toHaveCount(0);
 });

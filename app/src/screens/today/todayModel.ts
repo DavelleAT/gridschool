@@ -29,8 +29,8 @@ import {
   lessonNext,
   lessonOf,
   lessonParts,
-  nameInText,
   nameOf,
+  spotName,
   stageFor,
   techOf,
   upNext,
@@ -191,12 +191,6 @@ export interface TodayList {
 }
 
 export const SEE_NAME = 'What do you see?';
-
-/** "Spot X-Wings", "Spot naked singles". */
-export const spotName = (t: Technique): string => {
-  const name = nameInText(t);
-  return 'Spot ' + name + (/(Wing|Skyscraper|Kite|Rectangle)$/.test(name) ? 's' : '');
-};
 
 /** How long ago a day was, in whole days, weeks, months or years: never more than it's been. */
 export function agoSay(time: number, now: Date): string {

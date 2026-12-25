@@ -60,7 +60,7 @@ export interface OpenPuzzle {
   board: readonly number[];
   /** null until its first numbers are here */
   given: readonly number[] | null;
-  /** "40% done" or "Board full"; '' until its first numbers are here */
+  /** "40% done" or "Board full"; '' with nothing in it yet, and until its first numbers are here */
   done: string;
   /** ms played */
   elapsed: number;

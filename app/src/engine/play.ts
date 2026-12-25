@@ -43,6 +43,8 @@ export type PlayUse = [name: string, technique: Technique, steps: number];
 export interface PlayReason {
   cell: number;
   text: string;
+  /** the coach put this number in, and had just said why */
+  told?: true;
 }
 export interface PlayData {
   b: Board;
@@ -376,10 +378,7 @@ function coachWhy(g: PlayGame, mv: Move, f: Facts, prefs: PlayPreferences, b = g
   if (full) return f.why;
   const n = f.digit;
   if (mv.t === S.NAKED_SINGLE)
-    return (
-      f.whyDigits ??
-      'This square’s row, column and box already use every number except ' + n + '. Only one number fits: ' + n + '.'
-    );
+    return f.whyDigits ?? 'This square’s row, column and box already use every number except ' + n + '.';
   if (mv.t === S.HIDDEN_SINGLE)
     return (
       cap(unitName(f.focus[0]!)) +
@@ -627,7 +626,7 @@ export const coachLook = (mv: Move) =>
  * where (outlined on the board).
  */
 function coachWhere(mv: Move, f: Facts, prefs: PlayPreferences) {
-  const where = 'Look in ' + areaList(f.focus) + ' (outlined)';
+  const where = 'Look in ' + areaList(f.focus);
   if (knows(mv.t, prefs))
     return (
       'It’s ' +
@@ -772,7 +771,7 @@ function nextRung(g: PlayGame, prefs: PlayPreferences, now: number) {
       if (mv.put) {
         const [i, n] = mv.put;
         writeIn(s, i, n);
-        s.reasons[i] = { cell: i, text: why };
+        s.reasons[i] = { cell: i, text: why, told: true };
       }
       // the ruled-out number goes from every kind of note: full notes, and corner and center notes (A8)
       for (const [i, n] of mv.cut) {

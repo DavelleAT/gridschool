@@ -72,7 +72,7 @@ test('tap a skill: the board goes back to it and plays it, a tap hurries it, and
   await expect(tiles(page)).toHaveCount(r.uses.length);
   expect((await tiles(page).allInnerTexts()).map((t) => t.split('\n')[0])).toEqual(r.uses.map((u) => u.name));
   const main = page.locator('.play-won-go .ui-btn');
-  await expect(main).toHaveText('Practice X-Wing');
+  await expect(main).toHaveText('Spot X-Wings');
   const [box, go] = [await page.locator('.board').boundingBox(), await main.boundingBox()];
 
   const use = r.uses.find((u) => u.t === S.XWING);
@@ -134,7 +134,7 @@ test('a skill new to them goes to its lesson, or to the next open one on the way
   ).toBeVisible();
   await expect(tiles(page).filter({ hasText: 'X-Wing' })).toContainText('New');
   await tiles(page).filter({ hasText: 'Naked single' }).click();
-  await expect(page.locator('.play-won-go').getByRole('link', { name: 'Practice naked singles' })).toBeVisible();
+  await expect(page.locator('.play-won-go').getByRole('link', { name: 'Spot naked singles' })).toBeVisible();
   await page.reload();
   await expect(tiles(page).first()).toBeVisible();
 });

@@ -645,7 +645,7 @@ function showSolveHint(s: UseItBoard, mv: Move, f: Facts) {
         : s.hint === 2
           ? mv.t === S.COLORING
             ? 'Try the ' + f.digit + 's. Follow their strong links through the outlined areas.'
-            : 'Look in ' + areaList(f.focus) + ' (outlined).'
+            : 'Look in ' + areaList(f.focus) + '.'
           : setWords(f.why),
     marks:
       s.hint === 1

@@ -447,7 +447,7 @@ function yesNoWhy(q: Question): { has: boolean; no: string; yes: string; line: s
       yes: 'Yes, you can.',
       no: 'No, not here.',
       line: has
-        ? `The struck ones share a row, column or box with the new ${n}.`
+        ? `The crossed-out ones share a row, column or box with the new ${n}.`
         : `No square that sees the new ${n} still has ${aN(x.digit)} note.`,
       show: {},
     };

@@ -384,12 +384,7 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
     const i = put![0];
     f.title = 'Naked single';
     f.focus = [boxOf(i)];
-    f.why =
-      'This square’s row, column and box already use every number except ' +
-      n +
-      '. With only one note left, ' +
-      n +
-      ' is the only thing that fits.';
+    f.why = 'This square’s row, column and box already use every number except ' + n + '.';
     // in a puzzle, earlier moves may have ruled out digits its row, column and box still allow: say so
     const raw = values(candidates(b)[i]!),
       gone = raw.filter((d) => d !== n);

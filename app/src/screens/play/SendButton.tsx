@@ -54,7 +54,7 @@ export function SendButton({ given }: { given: readonly number[] }) {
         void send();
       }}
     >
-      Send
+      Send puzzle
     </button>
   );
 }

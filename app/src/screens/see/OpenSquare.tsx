@@ -74,7 +74,7 @@ export function OpenSquare({
           key={n}
           type="button"
           className={'see-open-note' + (cut === n ? ' is-cut' : no?.n === n ? ' is-no' : '')}
-          aria-label={`Cross out ${String(n)}`}
+          aria-label={`Erase ${String(n)}`}
           onClick={() => {
             onPick(n);
           }}

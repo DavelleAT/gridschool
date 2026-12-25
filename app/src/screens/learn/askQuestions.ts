@@ -70,6 +70,9 @@ export const answered = (q: Question): Question => {
   return submitQuestion(filled).question;
 };
 
+/** A note is erased, and one that's gone looks crossed out; an outline is there to see, so it isn't said (T4, T8). */
+const OLD = /\bstruck\b|\bcross(es)? out\b|\(outlined\)/;
+
 /** `part`: only the questions of this turn, [0, 3] being the first, fourth, seventh… (hidden groups have far more wrong
  *  answers to check than the rest). */
 export function wordsMatchBoards(skills: readonly Technique[], [turn, of]: readonly [number, number] = [0, 1]) {
@@ -82,9 +85,12 @@ export function wordsMatchBoards(skills: readonly Technique[], [turn, of]: reado
           const text = w.join(' ');
           const v = askView(q);
           for (const m of missing(text, v, v.wrong?.size)) wrongs.add(`${at} (${q.kind}), ${m}: ${text}`);
+          const old = OLD.exec(text)?.[0];
+          if (old) wrongs.add(`${at} (${q.kind}), said another way now, ${old}: ${text}`);
         };
         for (const [at, q] of [...questions(t), ...spotQuestions(t)].filter((_q, k) => k % of === turn)) {
           check(at, askWords(q), q);
+          for (const o of q.opts?.all ?? []) check(`${at} answer`, [o.text], q);
           const shown = questionAnswer(q);
           check(`${at} shown`, shownWords(shown), shown);
           const right = answered(q);

@@ -27,8 +27,9 @@ import type { LessonProgress, PlayGameSave, SaveV1 } from '../../save';
 import { markPractice } from '../../save/actions';
 import { startNewPuzzle } from '../play/model';
 import { freshSave } from '../../save/model';
+import { spotName } from '../learn/model';
 import { keepOf, spotSettingsOf } from '../learn/spotSettings';
-import { agoSay, dayBoards, dayCounts, dayRun, firstRun, heroOf, listOf, openPuzzles, spotName } from './todayModel';
+import { agoSay, dayBoards, dayCounts, dayRun, firstRun, heroOf, listOf, openPuzzles } from './todayModel';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 9, 12);

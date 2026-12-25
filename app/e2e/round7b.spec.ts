@@ -60,7 +60,7 @@ test('E5, D25: About’s row says Why I made this, once', async ({ page }) => {
 test('E3, E4: Settings says Sound, and Haptics only where something can buzz', async ({ page }) => {
   await open(page, 'settings');
   await expect(page.getByRole('radio', { name: 'Auto' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sound', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Look and sound', exact: true })).toBeVisible();
   const buzzes = await page.evaluate(() => 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches);
   await expect(page.getByRole('switch', { name: 'Haptics' })).toHaveCount(buzzes ? 1 : 0);
 });

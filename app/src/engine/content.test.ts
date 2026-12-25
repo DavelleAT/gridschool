@@ -109,7 +109,7 @@ describe('C17: the Play coach starts in plain words', () => {
       expect(g.message).toMatch(/Find it\?$/);
       expect(g.message).not.toMatch(/single|pair|pointing|wing/i);
       g = playHint(g, prefs, 2);
-      expect(g.message).toMatch(/^It’s an? (naked|hidden) single\. Look in .+ \(outlined\)\.$/);
+      expect(g.message).toMatch(/^It’s an? (naked|hidden) single\. Look in [^()]+\.$/);
     }
     // a pattern move (not a single) says notes can go
     expect(coachLook({ t: S.POINTING, key: [0, 1], put: null, cut: [[2, 5]] })).toBe(

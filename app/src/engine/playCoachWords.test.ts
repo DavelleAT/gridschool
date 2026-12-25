@@ -58,7 +58,7 @@ describe('C2: the coach uses plain words until a skill is learned', () => {
       g = playHint(g, prefs, 1);
     }
     g = playHint(g, prefs, 1);
-    expect(g.message).toMatch(/^Look in .+ \(outlined\)\. One square there has only one number left that fits\.$/);
+    expect(g.message).toMatch(/^Look in [^()]+\. One square there has only one number left that fits\.$/);
   });
   it(
     'Why says "a pattern in the notes" for a move first, until that pattern is learned',
