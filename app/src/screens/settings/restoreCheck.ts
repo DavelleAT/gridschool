@@ -7,19 +7,30 @@ import {
   boardHash,
   buildLearnTask,
   lessonSteps,
+  oneAnswer,
   playPuzzle,
   pool,
+  readBoard,
   readSkillGiven,
   resumePractice,
   resumesUseIt,
   resumeWarmStep,
+  runSliced,
   tIndex,
   type SavedPracticeRound,
   type Question,
   type SavedWarmStep,
   type Technique,
 } from '../../engine';
-import { readPlayGame, readSkillPuzzle, withoutSkillPuzzle, type RestoreVerify, type SaveV1 } from '../../save';
+import {
+  openExtras,
+  readPlayGame,
+  readSkillPuzzle,
+  withoutExtras,
+  withoutSkillPuzzle,
+  type RestoreVerify,
+  type SaveV1,
+} from '../../save';
 import { lessonOf } from '../learn/model';
 
 export const gamesOpen: RestoreVerify = async (pending) => {
@@ -136,9 +147,19 @@ export function skillOpens(pending: SaveV1): SaveV1 {
   return !p || readSkillGiven(tIndex(p.id) as Technique, p.given) ? pending : withoutSkillPuzzle(pending);
 }
 
+/** Milliseconds for one puzzle's check. A real one takes a few; past this it counts as one that can't be checked. */
+const CHECK_MS = 1000;
+/** Puzzles typed in, sent or a day's: any without exactly one answer is left out, and the rest still comes back. */
+export async function extrasOpen(pending: SaveV1): Promise<SaveV1> {
+  const out: string[] = [];
+  for (const p of openExtras(pending))
+    if (!(await runSliced(oneAnswer(readBoard(p.given)), { most: CHECK_MS }))) out.push(p.name);
+  return out.length ? withoutExtras(pending, out) : pending;
+}
+
 /**
  * Everything Restore checks with the engine before it offers a code: the open Play puzzles, the Use it boards, the
  * warm-ups and the Practice rounds. The save to restore, or false to refuse the code.
  */
 export const restoreOpens: RestoreVerify = async (pending) =>
-  (await gamesOpen(pending)) && (await lessonsOpen(pending)) && roundsOpen(skillOpens(pending));
+  (await gamesOpen(pending)) && (await lessonsOpen(pending)) && roundsOpen(await extrasOpen(skillOpens(pending)));

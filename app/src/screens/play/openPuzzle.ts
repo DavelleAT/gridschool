@@ -2,14 +2,33 @@
 // arrive a moment after the page (the puzzles are their own download), so everything here can be missing at first.
 import { useEffect, useState } from 'react';
 import { playPuzzle } from '../../engine';
-import { readPlayGame, skillPlaying, useSave, useSaveActions, type Recipe } from '../../save';
+import { readPlayGame, setExtraPlaying, useSave, useSaveActions, type Recipe, type SaveV1 } from '../../save';
 import { navigate } from '../../shell/router';
+import { nameOf } from '../learn/model';
+import { extraTitle, savedExtra } from './extraPuzzle';
 import { openPuzzle } from './intent';
-import { chooseLevel, doneWords, type LevelIndex } from './model';
-import { openSkill } from './skillPuzzle';
+import { chooseLevel, doneWords, levelName, type LevelIndex } from './model';
+import { chooseSkill, openSkill } from './skillPuzzle';
 
-/** Where a puzzle can be left open: one at each level, and one for a skill. */
-export type Place = LevelIndex | 'skill';
+/** A puzzle typed in, sent or a day's, by its name in the save. */
+export interface ExtraPlace {
+  x: string;
+}
+/** Where a puzzle can be left open: one at each level, one for a skill, and each one that came from elsewhere. */
+export type Place = LevelIndex | 'skill' | ExtraPlace;
+export const isExtra = (at: Place): at is ExtraPlace => typeof at === 'object';
+export const placeKey = (at: Place): string => (isExtra(at) ? at.x : String(at));
+
+/** What a puzzle left open is called: its level, the skill it's for, or where it came from. */
+export function nameOfPlace(s: SaveV1, at: Place): string {
+  if (isExtra(at)) {
+    const p = savedExtra(s, at.x);
+    return p ? extraTitle(p) : '';
+  }
+  if (at !== 'skill') return levelName(at);
+  const t = openSkill(s)?.t;
+  return t === undefined ? '' : nameOf(t);
+}
 
 /**
  * The first numbers of puzzle n at a difficulty; null until they're here, or when they can't be fetched. `board`: the
@@ -49,15 +68,16 @@ export interface OpenPuzzle {
 /** The puzzle left open in a place; null when there's none. */
 export function useOpenPuzzle(at: Place): OpenPuzzle | null {
   const save = useSave((s) => s);
-  const L = at === 'skill' ? 0 : at;
-  const g = at === 'skill' ? null : readPlayGame(save, L);
+  const L = typeof at === 'number' ? at : 0;
+  const g = typeof at === 'number' ? readPlayGame(save, L) : null;
   const open = !!g && !g.data.finished;
   const given = useGiven(L, open ? (save.play.cur[L] ?? -1) : -1, g?.data.b);
-  if (at === 'skill') {
-    const p = openSkill(save);
+  if (typeof at !== 'number') {
+    const p = isExtra(at) ? savedExtra(save, at.x) : openSkill(save);
     if (!p) return null;
-    const board = p.game?.data.b ?? p.given;
-    return { board, given: p.given, done: doneWords(board, p.given), elapsed: p.game?.elapsed ?? 0 };
+    const first = 'board' in p ? p.board : p.given;
+    const board = p.game?.data.b ?? first;
+    return { board, given: first, done: doneWords(board, first), elapsed: p.game?.elapsed ?? 0 };
   }
   if (!g || !open) return null;
   return {
@@ -71,10 +91,11 @@ export function useOpenPuzzle(at: Place): OpenPuzzle | null {
 /** Opens the puzzle in a place with its clock running, once `change` is saved: by default, it's the one played last. */
 export function useOpen(): (at: Place, change?: Recipe) => boolean {
   const { update } = useSaveActions();
-  return (at, change = at === 'skill' ? skillPlaying(true) : chooseLevel(at)) => {
+  return (at, change = isExtra(at) ? setExtraPlaying(at.x) : at === 'skill' ? chooseSkill : chooseLevel(at)) => {
     if (!update(change)) return false;
     openPuzzle('resume');
-    navigate('play', at === 'skill' ? 'skill' : 'game');
+    if (isExtra(at)) navigate('play', 'x', at.x);
+    else navigate('play', at === 'skill' ? 'skill' : 'game');
     return true;
   };
 }

@@ -337,6 +337,10 @@ export function importedPlayGame(q: unknown, mode: PlayMode, now = Date.now()): 
   };
 }
 
+/** A board that still has its puzzle's first numbers (81 characters, 0 for empty). */
+export const keeps = (given: string, b: readonly number[]): boolean =>
+  b.every((v, i) => given[i] === '0' || String(v) === given[i]);
+
 /** A saved game as Play reads it, whichever puzzle it's for; null when its board can't be read. */
 export function readGame(q: unknown, playMode: PlayMode, now = Date.now()): PlayGameSave | null {
   if (!isPlain(q)) return null;

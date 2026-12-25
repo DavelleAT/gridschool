@@ -238,9 +238,9 @@ for (const theme of ['light', 'dark'] as const)
       await expect(page.getByRole('grid', { name: 'Sudoku board' })).toBeVisible();
     }
     await page.goto('./#/play');
-    await expect(page.locator('.play-others .ui-item')).toHaveCount(1);
+    await expect(page.locator('.play-resume')).toHaveCount(2);
     const top = await barTop(page);
-    expect((await box(page, '.play-resume .ui-btn')).bottom).toBeLessThanOrEqual(top);
+    expect((await box(page, '.play-resume:first-child .ui-btn')).bottom).toBeLessThanOrEqual(top);
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
@@ -281,7 +281,7 @@ for (const theme of ['light', 'dark'] as const)
 test('402x874: every Today row reached with the keyboard is clear of the tab pill (B11)', async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await open(page, 'today', 'light', learned);
-  await expect(page.locator('.today-list .ui-item')).toHaveCount(3);
+  await expect(page.locator('.today-list .ui-item')).toHaveCount(4);
   // a shorter window, so the last rows start under the pill
   await page.setViewportSize({ width: 402, height: 640 });
   await page.evaluate(() => {

@@ -33,8 +33,19 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
   },
   play: {
     title: 'Play',
-    nav: (rest) => rest[0] !== 'game' && rest[0] !== 'skill',
+    nav: (rest) => rest[0] !== 'game' && rest[0] !== 'skill' && !(rest[0] === 'x' && rest[1]),
     Component: lazyScreen(() => import('../screens/PlayScreen')),
+  },
+  type: {
+    title: 'Type in a puzzle',
+    nav: false,
+    Component: lazyScreen(() => import('../screens/TypeScreen')),
+  },
+  // a puzzle's link: #/from/<code>
+  from: {
+    title: 'A puzzle sent to you',
+    nav: false,
+    Component: lazyScreen(() => import('../screens/FromScreen')),
   },
   settings: {
     title: 'Settings',

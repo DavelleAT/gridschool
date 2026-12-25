@@ -2275,6 +2275,18 @@
       "file": "core/engine",
       "from": "const k=JSON.stringify([mv.key,mv.put]),e=map.get(k);",
       "to": "const k=JSON.stringify([mv.key,mv.put,SUBSET_SKILLS.has(t)?null:mv.cut[0]?.[1]]),e=map.get(k);"
+    },
+    {
+      "why": "Simple Coloring can strike squares outside the chain in the same move as one color's: the words say so",
+      "file": "lessons",
+      "from": " return {...ch,rule,clash,tree,extra,start:ch.links[0][0]};",
+      "to": " return {...ch,rule,clash,outside:[...new Set(move.cut.map(([i])=>i))].filter(i=>!ch.cells.includes(i)),tree,extra,start:ch.links[0][0]};"
+    },
+    {
+      "why": "Simple Coloring can strike squares outside the chain in the same move as one color's: the words say so",
+      "file": "lessons",
+      "from": "' from every '+colourName(c.clash.side)+' square.':'Any square that sees both",
+      "to": "' from every '+colourName(c.clash.side)+' square.'+(c.outside.length?' Any other square that sees both colors can’t be '+n+' either.':''):'Any square that sees both"
     }
   ]
 }

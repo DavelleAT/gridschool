@@ -9,6 +9,7 @@
 // history, so those always come from `app`. The other side's own copy stays parked on disk by the caller.
 // A "Start over" on one side doesn't erase the other side's progress: keeping progress wins.
 import { localDay } from './legacy';
+import { mergedExtras } from './extraPuzzles';
 import { parseSave } from './model';
 import { mergedSkill } from './skillPuzzle';
 import type { Attempt, KeepProgress, LessonProgress, LessonStage, SaveV1, SpotProgress, StreakKind } from './types';
@@ -108,8 +109,8 @@ export function mergeSaves(app: SaveV1, live: SaveV1, recent: Recent, now: numbe
         drill: Math.max(R.learn.how.drill, O.learn.how.drill),
       },
       // unfinished Practice rounds, warm-ups and Use it puzzles: both sides' (the recent one's on the same key); and the
-      // puzzle for a skill, whose counts take the higher
-      sessions: { ...O.learn.sessions, ...R.learn.sessions, ...mergedSkill(R, O) },
+      // puzzle for a skill, whose counts take the higher; and every puzzle typed in, sent or a day's
+      sessions: { ...O.learn.sessions, ...R.learn.sessions, ...mergedSkill(R, O), ...mergedExtras(R, O) },
     },
     today: {
       days: union(R.today.days, O.today.days).sort(),

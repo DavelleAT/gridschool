@@ -15,6 +15,7 @@ import {
 } from '../../engine';
 import {
   playGameKey,
+  setExtraPlaying,
   skillPlaying,
   type PlayGameSave,
   type PlayMode,
@@ -61,14 +62,17 @@ export const startNewPuzzle =
     if (open >= 0) Reflect.deleteProperty(games, playGameKey(L, open));
     cur[L] = n[L] ?? 0;
     n[L] = (n[L] ?? 0) + 1;
-    return skillPlaying(false)({ ...s, play: { ...s.play, level: L, mode, cur, n, games } });
+    return levelPlaying({ ...s, play: { ...s.play, level: L, mode, cur, n, games } });
   };
 
-/** Open the puzzle already started at L (the live play-go): only the difficulty changes, and a skill's puzzle steps aside. */
+/** A level's puzzle is the one played last: the others left open come after it. */
+const levelPlaying: Recipe = (s) => setExtraPlaying(null)(skillPlaying(false)(s));
+
+/** Open the puzzle already started at L (the live play-go): only the difficulty changes, and the others step aside. */
 export const chooseLevel =
   (L: LevelIndex): Recipe =>
   (s) =>
-    skillPlaying(false)(s.play.level === L ? s : { ...s, play: { ...s.play, level: L } });
+    levelPlaying(s.play.level === L ? s : { ...s, play: { ...s.play, level: L } });
 
 /** The press-and-hold tip has done its job (used once, or a puzzle solved). */
 export const tipSeen: Recipe = (s) => (s.play.tip ? s : { ...s, play: { ...s.play, tip: true } });

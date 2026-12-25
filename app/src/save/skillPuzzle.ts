@@ -5,7 +5,7 @@
 // A record this version can't read isn't shown and isn't deleted; only starting a new puzzle for a skill replaces it, and
 // its counts carry on if they can be read.
 import { LESSON_IDS } from './ids';
-import { isPlain, importedPlayGame, readGame, repairBoard } from './model';
+import { isPlain, importedPlayGame, keeps, readGame, repairBoard } from './model';
 import type { Recipe } from './store';
 import type { PlayGameSave, PlayMode, SaveV1 } from './types';
 
@@ -43,9 +43,6 @@ function countsOf(raw: unknown): SkillCounts {
   return { n, solved: isCount(r.solved) ? r.solved : 0 };
 }
 export const skillCounts = (s: SaveV1): SkillCounts => countsOf(recordOf(s));
-
-const keeps = (given: string, b: readonly number[]): boolean =>
-  b.every((v, i) => given[i] === '0' || String(v) === given[i]);
 
 /** The record's puzzle as far as the save module can check it; the engine still checks its numbers (readSkillGiven). */
 export function readSkillPuzzle(s: SaveV1): SkillPuzzleSave | null {

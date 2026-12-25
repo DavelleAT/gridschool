@@ -161,7 +161,9 @@ export function colourShape(move: Move, b: Board, m: Notes, n: number) {
     tree.push([p, q, u]);
     painted.add(q);
   }
-  return { ...ch!, rule, clash, tree, extra, start: ch!.links[0]![0] };
+  // the same chain can also rule out squares outside it, and one hint strikes both
+  const outside = [...new Set(move.cut.map(([i]) => i))].filter((i) => !ch!.cells.includes(i));
+  return { ...ch!, rule, clash, outside, tree, extra, start: ch!.links[0]![0] };
 }
 /** Coloring's two sets by the colors the board shows: green circles and pink diamonds. */
 export const setName = (sd: number | undefined) => (sd ? 'pink' : 'green');
@@ -602,7 +604,8 @@ export function facts(move: Move, b: Board, m: Notes | null, x: Partial<Position
           n +
           ' from every ' +
           colourName(c.clash!.side) +
-          ' square.'
+          ' square.' +
+          (c.outside.length ? ' Any other square that sees both colors can’t be ' + n + ' either.' : '')
         : 'Any square that sees both colors can’t be ' + n + '.');
   }
   if (t === S.SKYSCRAPER) {

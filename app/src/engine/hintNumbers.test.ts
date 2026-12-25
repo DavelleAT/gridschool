@@ -30,7 +30,15 @@ function namesWhatItStrikes(mv: Move, b: Board, m: Notes) {
   // a naked group's words list its numbers; a hidden group's say every other number goes from its squares
   if (mv.t === S.NAKED_SUBSET) return mv.cut.every(([, n]) => f.group.includes(n));
   if (mv.t === S.HIDDEN_SUBSET) return mv.cut.every(([i, n]) => mv.key.includes(i) && !f.group.includes(n));
-  return mv.cut.every(([, n]) => n === f.digit) && f.why.includes(String(f.digit));
+  return mv.cut.every(([, n]) => n === f.digit) && f.why.includes(String(f.digit)) && coloringSaysWhere(mv, f);
+}
+/** Simple Coloring can strike one color's squares and squares outside the chain at once: the words say both. */
+function coloringSaysWhere(mv: Move, f: ReturnType<typeof facts>) {
+  if (mv.t !== S.COLORING) return true;
+  const struck = new Set(mv.cut.map(([i]) => i)),
+    inside = [...struck].some((i) => mv.key.includes(i)),
+    outside = [...struck].some((i) => !mv.key.includes(i));
+  return inside === f.why.includes('from every') && outside === f.why.includes('that sees both colors');
 }
 
 /** Solves as Play's coach does, and where it needs a pattern, checks every pattern move there is. */

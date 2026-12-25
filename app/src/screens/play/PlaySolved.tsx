@@ -22,6 +22,7 @@ import { todayHref } from '../links';
 import { clock, clockWords } from './model';
 import { heard, useReplay } from './replay';
 import { opens, places, routeOf, why, type Route, type Use } from './route';
+import { SendButton } from './SendButton';
 import { hintedSkills, knownSkills, markOf, offerAfter, offerFor, toneOf, type Offer } from './skills';
 
 interface Props {
@@ -109,6 +110,7 @@ export function PlaySolved({ game, onNew }: Props) {
         <div className="ui-stage-top-mid">
           {step && showTimer ? <span className="play-won-top-time">{clock(game.elapsed)}</span> : null}
         </div>
+        <SendButton given={given} />
         {main.href === undefined ? null : (
           <button type="button" className="ui-word-btn" onClick={onNew}>
             New puzzle
@@ -172,7 +174,8 @@ export function PlaySolved({ game, onNew }: Props) {
                   Solved
                 </h1>
               )}
-              <h2 className="play-won-can">This puzzle can use</h2>
+              {/* the coach may not know a step of a puzzle typed in or sent */}
+              {route.uses.length ? <h2 className="play-won-can">This puzzle can use</h2> : null}
             </>
           )}
         </div>
@@ -218,8 +221,8 @@ function Time({ game }: { game: PlayGame }) {
         {clock(game.elapsed)}
         {best ? <span className="stage-time-old">{old}</span> : null}
       </h1>
-      {/* a skill's own puzzle has no best times */}
-      {game.skill !== undefined ? null : helped ? (
+      {/* only a level's puzzle has best times */}
+      {game.skill !== undefined || game.extra !== undefined ? null : helped ? (
         <p>No best time with a hint.</p>
       ) : best ? (
         <p>New best</p>

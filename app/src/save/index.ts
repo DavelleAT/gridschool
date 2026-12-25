@@ -38,6 +38,24 @@ export {
   withoutSkillPuzzle,
 } from './skillPuzzle';
 export type { SkillPuzzleSave } from './skillPuzzle';
+export {
+  MOST_OPEN,
+  extraName,
+  extraPlaying,
+  extraToEnd,
+  extrasSolved,
+  openExtras,
+  readExtra,
+  readExtraName,
+  readTyped,
+  recordExtraSolve,
+  setExtraGame,
+  setExtraPlaying,
+  setTyped,
+  startExtra,
+  withoutExtras,
+} from './extraPuzzles';
+export type { ExtraKind, ExtraPuzzle, NewExtra, TypedPuzzle } from './extraPuzzles';
 export { LESSON_IDS } from './ids';
 export { localDay } from './legacy';
 export type * from './types';

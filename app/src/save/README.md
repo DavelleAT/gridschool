@@ -69,6 +69,9 @@ return new objects for what changed and keep the rest (that's what makes section
 | writer.ts            | which tab saves: handoff, Web Locks, fencing token (and the live tab claim after the switch)    |
 | switch.ts, config.ts | the switch migration, the reconcile after a rollback, and the flag (on)                         |
 | merge.ts             | two saves of one player merged (the switch, a rollback and back): nothing either side made goes |
+| skillPuzzle.ts       | the puzzle for a skill, one record among the lesson sessions                                    |
+| extraPuzzles.ts      | puzzles typed in, sent or a day's, one record each, and the one being typed                     |
+| undoSteps.ts         | a game's undo steps as only what changed, so ten open puzzles fit                               |
 | actions.ts           | common recipes (markPractice, recordSolve, setPlayGame, updateLesson) and selectors             |
 | hooks.ts             | useSave, useSettings, useSaveActions, useSaveStatus                                             |
 | \_\_tests\_\_/       | the live app's code in a sandbox (oldApp.ts), the save shapes (shapes.ts), fixtures             |

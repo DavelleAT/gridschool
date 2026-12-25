@@ -154,7 +154,9 @@ export function patternWhy(x: Position): string {
       if (c.rule !== 'wrap') return `One of the two colors is ${n}. A square that sees both can’t be.`;
       const side = c.clash!.side;
       const shapes = side ? 'pink diamonds' : 'green circles';
-      return `Two ${shapes} share ${aN(unitKind(c.clash!.u))}, so ${setName(side)} can’t be ${n}.`;
+      return `Two ${shapes} share ${aN(unitKind(c.clash!.u))}, so ${setName(side)} can’t be ${n}.${
+        c.outside.length ? ' Nor can a square that sees both colors.' : ''
+      }`;
     }
     case S.STRONG:
       return `This ${unitKind(x.unit)} has exactly two places for ${n}. One of them has to be it.`;

@@ -1,0 +1,42 @@
+/* A puzzle typed in (the mock's .own-*) */
+.own-title {
+  font: 700 17px/1.2 var(--text);
+}
+.own-pad {
+  gap: var(--pad-gap);
+}
+.own-bar {
+  position: relative;
+  flex: 1 1 48px;
+  min-height: 48px;
+  max-height: 72px;
+  border-radius: var(--r-pad);
+  background: var(--wash);
+  color: var(--ink);
+  font: var(--type-button);
+  transition:
+    transform var(--t-back) var(--spring),
+    background-color var(--t-color);
+}
+.own-bar:active {
+  transform: scale(0.965);
+  background: var(--beam);
+  transition-duration: var(--t-press);
+}
+.own-bar:disabled {
+  opacity: 0.4;
+}
+/* squares not typed yet: quieter, so the paper and the screen are easy to match */
+.own-rest {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: var(--wash);
+  opacity: 0.8;
+}
+.own-ready {
+  font: var(--type-rest);
+  letter-spacing: var(--ls-title);
+}

@@ -3,7 +3,7 @@
 // To add a screen: add its id to SCREENS, a component in src/screens/, and a row in src/shell/screens.ts.
 import { useSyncExternalStore } from 'react';
 
-export const SCREENS = ['today', 'learn', 'play', 'settings', 'keep', 'welcome', 'intro'] as const;
+export const SCREENS = ['today', 'learn', 'play', 'settings', 'keep', 'welcome', 'intro', 'type', 'from'] as const;
 export type ScreenId = (typeof SCREENS)[number];
 export const DEFAULT_SCREEN: ScreenId = 'today';
 
@@ -23,8 +23,9 @@ export function parseHash(hash: string): Route {
       .filter(Boolean)
       .map((p) => decodeURIComponent(p));
   } catch {
-    // a broken escape ('#%', from an old bookmark: the old app's addresses could carry any fragment): unknown
-    return { screen: DEFAULT_SCREEN, rest: [] };
+    // a broken escape ('#%', from an old bookmark: the old app's addresses could carry any fragment): unknown,
+    // but a puzzle's link that got mangled says it doesn't work
+    return { screen: hash.startsWith('#/from/') ? 'from' : DEFAULT_SCREEN, rest: [] };
   }
   const [first, ...rest] = parts;
   return isScreen(first) ? { screen: first, rest } : { screen: DEFAULT_SCREEN, rest: [] };

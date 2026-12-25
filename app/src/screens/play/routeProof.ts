@@ -16,6 +16,13 @@ export function faults(id: string, r: Route): string[] {
     const words = `${why(s)} ${opens(r, s)}`;
     if (/undefined|NaN|null|\[object/.test(words) || !why(s)) bad(`words: ${words}`);
     if (places(s)) continue;
+    // Coloring that also strikes squares outside the chain says so, and each of them sees the color that's right
+    if (f.colour?.clash) {
+      const { side, clash, outside } = f.colour;
+      const right = mv.key.filter((i) => side.get(i) !== clash.side);
+      if (outside.some((c) => !right.some((i) => sees(i, c)))) bad('a square outside sees no right one');
+      if (!!outside.length !== /, and the pink squares? sees? one\.$/.test(why(s))) bad(`words: ${why(s)}`);
+    }
     if (!proves(s)) bad(`a way it can go doesn’t rule the notes out: ${JSON.stringify(allWays(s).slice(0, 3))}`);
     const shown = waysToShow(s);
     if (!shown.length) bad('no way to show');
