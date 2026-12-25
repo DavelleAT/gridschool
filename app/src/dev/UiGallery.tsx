@@ -727,7 +727,7 @@ export default function UiGallery() {
                         hint: { onClick: noop },
                       })}
                     >
-                      <NumberPad onDigit={noop} onErase={noop} mode={mode} finished={new Set([7])} />
+                      <NumberPad onDigit={noop} onErase={noop} mode={mode} finished={new Set([7])} dimFinished />
                     </PuzzlePad>
                   </div>
                 </It>

@@ -148,6 +148,19 @@ describe('a code from here restores in the live app', () => {
   });
 });
 
+describe('Dim finished numbers in a code', () => {
+  it('comes back on; a code from before it has it off; the old app opens a code with it', async () => {
+    const save = freshSave();
+    const on = { ...save, settings: { ...save.settings, dimFinished: true } };
+    const code = await makeBackupCode(on);
+    expect(restoredSave(save, await readBackupCode(code)).settings).toEqual(on.settings);
+    expect(restoredSave(on, await readBackupCode(await makeBackupCode(save))).settings.dimFinished).toBeUndefined();
+    expect(viaJSON(await old.readBackupCode(code))).toEqual(
+      viaJSON(await old.readBackupCode(await makeBackupCode(save))),
+    );
+  });
+});
+
 describe('the restore guard (the live app refuses the same codes, with the same messages)', () => {
   const enc = (raw: unknown, prefix = 'GS0.') => prefix + Buffer.from(JSON.stringify(raw)).toString('base64url');
   const cases: [string, string, 'newer' | 'bad' | 'ok'][] = [

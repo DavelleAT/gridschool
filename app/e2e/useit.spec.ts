@@ -480,3 +480,31 @@ test.describe('a mastered skill’s sheet fits with Use it on it', () => {
       }
     });
 });
+
+// the owner, 12/24: "don't grey out a number if it's done (put that in settings so users can choose)"
+for (const [name, route] of [
+  ['Use it', 'learn/hiddensingle/useit'],
+  ['the first sudoku', 'intro/10'],
+] as const)
+  test(`${name}: a finished number stays on the pad and can be tapped, unless Dim finished numbers is on`, async ({
+    page,
+  }) => {
+    const last = lastNumber();
+    const finished = button(page, /^\d, finished$/).first();
+    const go = async (on: boolean) => {
+      await open(page, route, 'light', (s) => {
+        last.seed(s);
+        s.settings.dimFinished = on;
+      });
+      await page.locator('.board-cell[aria-label*="empty"]').first().click();
+    };
+    await go(true);
+    await expect(finished).toHaveClass(/is-spent/);
+    await expect(finished).toHaveAttribute('aria-disabled', 'true');
+    await go(false);
+    await expect(finished).toBeEnabled();
+    await expect(finished).not.toHaveClass(/is-spent/);
+    // tapped, it goes in like any number, and it's wrong
+    await finished.click();
+    await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
+  });

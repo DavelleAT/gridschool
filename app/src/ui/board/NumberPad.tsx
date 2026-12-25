@@ -1,5 +1,5 @@
-// Number keys: 1 to 5, then 6 to 9 and Erase, in two rows of five. A finished number loses its key: no fill, faint, and it
-// can't be pressed. With notes on, the numbers shrink and their keys become outlines; with corner notes on, they shrink
+// Number keys: 1 to 5, then 6 to 9 and Erase, in two rows of five. A finished number looks and works like any other, unless
+// Dim finished numbers (a Setting) is on: then it loses its key (no fill, faint) and can't be pressed. With notes on, the numbers shrink and their keys become outlines; with corner notes on, they shrink
 // into the top left of their keys, so a key shows what it will write.
 import type { ReactNode } from 'react';
 import { HapticTick } from '../HapticTick';
@@ -21,8 +21,10 @@ export interface NumberPadProps {
   onDigit: (d: number) => void;
   onErase: () => void;
   mode?: PadMode;
-  /** The numbers with all nine on the board (finishedNumbers). */
+  /** The numbers with all nine on the board (finishedNumbers): a screen reader hears it. */
   finished?: ReadonlySet<number>;
+  /** They're dimmed, and can't be pressed (a Setting). */
+  dimFinished?: boolean;
   /** Erase has nothing to erase. */
   eraseDisabled?: boolean;
   /** Keys shown pressed (a lesson's notes: the digits written so far). */
@@ -47,6 +49,7 @@ export function NumberPad({
   onErase,
   mode = 'off',
   finished,
+  dimFinished = false,
   eraseDisabled,
   on,
   enabled,
@@ -69,7 +72,8 @@ export function NumberPad({
       aria-label={label ?? SAY[mode].group}
     >
       {DIGITS.map((d) => {
-        const spent = !!finished?.has(d);
+        const done = !!finished?.has(d);
+        const spent = done && dimFinished;
         const off = spent || (enabled != null && !enabled.has(d));
         const pressed = on ? on.has(d) : undefined;
         return (
@@ -77,7 +81,7 @@ export function NumberPad({
             key={d}
             type="button"
             className={'number-pad-key' + (spent ? ' is-spent' : off ? ' is-off' : '') + (pressed ? ' is-on' : '')}
-            aria-label={spent ? `${String(d)}, finished` : say + String(d)}
+            aria-label={done ? `${String(d)}, finished` : say + String(d)}
             aria-pressed={pressed}
             aria-disabled={off || inert ? true : undefined}
             onClick={() => {

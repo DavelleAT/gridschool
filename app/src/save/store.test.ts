@@ -4,6 +4,7 @@ import { canon, loadOldApp, viaJSON } from './__tests__/oldApp';
 import { SHAPES } from './__tests__/shapes';
 import { markPractice, recordSolve, setPlayGame, updateLesson } from './actions';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
+import { sanitizeLegacy } from './legacy';
 import { fingerprint } from './live';
 import {
   DEFAULT_SETTINGS,
@@ -475,6 +476,27 @@ describe('settings', () => {
       textSize: 'bigger',
     });
     expect(legacyPrefsOf(s)).toEqual(prefs);
+  });
+
+  it('Dim finished numbers: off in an old save, kept in a new one, and written nowhere while off', () => {
+    const read = (s: unknown) => {
+      const p = parseSave(JSON.stringify(s));
+      if (p.kind !== 'ok') throw new Error('not read');
+      return p.save;
+    };
+    // off, it's in neither the save nor the old app's key, so both stay as the version before writes them
+    const s = freshSave();
+    expect(JSON.stringify(s)).not.toContain('dimFinished');
+    const off = read({ ...s, settings: { ...s.settings, dimFinished: false } });
+    expect(JSON.stringify([off, toLegacy(off)])).not.toContain('dimFinished');
+    const on = read({ ...s, settings: { ...s.settings, dimFinished: true } });
+    expect(on.settings.dimFinished).toBe(true);
+    // the old app's key carries it, and the old app opens that save as it opens any
+    const live = viaJSON(toLegacy(on));
+    expect(settingsFromLegacy('auto', sanitizeLegacy(live).prefs).dimFinished).toBe(true);
+    expect(viaJSON(old.toStored(old.sanitize(live)))).toEqual(
+      viaJSON(old.toStored(old.sanitize(viaJSON(toLegacy(s))))),
+    );
   });
 
   it('junk settings fall back one by one', () => {

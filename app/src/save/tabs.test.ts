@@ -17,6 +17,23 @@ const kept = (s: SaveV1): boolean => (Object.values(s.today.streak.did)[0] ?? []
 const mastered = (s: SaveV1): boolean => !!s.learn.lessons.scan?.mastered;
 
 describe('two tabs never lose each other’s progress', () => {
+  it('Dim finished numbers, turned on in one tab, is on in the other, and stays on when that one saves', async () => {
+    const tabs = memoryTabs();
+    const a = new SaveStore({ adapter: tabs.tab() });
+    await settle();
+    const b = new SaveStore({ adapter: tabs.tab() });
+    await settle(300);
+    b.setSettings({ dimFinished: true });
+    b.flush();
+    await settle();
+    expect(a.get().settings.dimFinished).toBe(true);
+    a.takeOver();
+    await settle(300);
+    a.update(markPractice('keep'));
+    a.flush();
+    expect(stored(tabs.data).settings.dimFinished).toBe(true);
+  });
+
   it('blocker 1: a write in one tab during another tab’s commit', async () => {
     const tabs = memoryTabs();
     const a = new SaveStore({ adapter: tabs.tab() });

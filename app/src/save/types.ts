@@ -175,6 +175,8 @@ export interface LegacyPrefs {
   sound: boolean;
   bigText: boolean;
   shapes: boolean;
+  /** Dim finished numbers, only when it's on: the old app never had it, and drops it when it saves */
+  dimFinished?: true;
 }
 
 /** The live app's save as stored (localStorage 'stillgrid-training', version 7) and as its sanitize() leaves it. */
@@ -219,6 +221,8 @@ export interface Settings {
   highlightPeers: boolean;
   noteStyle: NoteStyle;
   textSize: TextSize;
+  /** a number with all nine on the board is dimmed on the pad, and can't be pressed. Left out of the save: off */
+  dimFinished?: boolean;
 }
 
 /** Play results the new app keeps (the live app kept none): per difficulty, puzzles solved and the best time. */

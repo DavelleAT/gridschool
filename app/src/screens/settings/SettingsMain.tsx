@@ -24,6 +24,7 @@ type Flag =
   | 'showMistakes'
   | 'highlightMatching'
   | 'highlightPeers'
+  | 'dimFinished'
   | 'autoNotes';
 
 export function SettingsMain() {
@@ -31,7 +32,7 @@ export function SettingsMain() {
   const [settings, setSettings] = useSettings();
   const backUp = useBackUp();
   const sw = (key: Flag) => ({
-    checked: settings[key],
+    checked: !!settings[key],
     onChange: (on: boolean) => {
       const patch: Partial<Settings> = {};
       patch[key] = on;
@@ -84,6 +85,7 @@ export function SettingsMain() {
         <SwitchRow title="Show mistakes" {...sw('showMistakes')} />
         <SwitchRow title="Highlight matching numbers" {...sw('highlightMatching')} />
         <SwitchRow title="Highlight row, column and box" {...sw('highlightPeers')} />
+        <SwitchRow title="Dim finished numbers" {...sw('dimFinished')} />
       </OutlineList>
       <NoteStylePick
         value={settings.noteStyle}

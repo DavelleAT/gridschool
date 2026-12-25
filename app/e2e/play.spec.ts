@@ -214,7 +214,7 @@ test.describe('behavior', () => {
     await expect(sq).toHaveAttribute('aria-label', /empty, notes 1 2$/);
     await page.keyboard.press('n');
     await expect(page.getByRole('group', { name: 'Number keys', exact: true })).toBeVisible();
-    // nothing counts what's left; a number with all nine on the board loses its key
+    // nothing counts what's left; a number with all nine on the board keeps its key, unless Settings dims it
     await expect(page.locator('.number-pad')).not.toContainText('left');
     const g = await startPlay(0, 0, 'coach');
     await page.keyboard.press('Backspace');
@@ -227,7 +227,34 @@ test.describe('behavior', () => {
           .click();
         await page.keyboard.press(String(n));
       }
-    await expect(page.getByRole('button', { name: `${String(n)}, finished` })).toHaveAttribute('aria-disabled', 'true');
+    const key = page.getByRole('button', { name: `${String(n)}, finished` });
+    const other = page.locator('.number-pad-key:not(.number-pad-erase)').filter({ hasNotText: String(n) });
+    const look = (el: Element) => {
+      const c = getComputedStyle(el),
+        num = getComputedStyle(el.firstElementChild ?? el);
+      return [c.backgroundColor, c.opacity, c.boxShadow, num.color, num.opacity].join();
+    };
+    const plain = await other.first().evaluate(look);
+    expect(await key.evaluate(look)).toBe(plain);
+    await expect(key).toBeEnabled();
+    // Dim finished numbers, turned on with the puzzle open, and off again
+    const dim = async (on: boolean) => {
+      await page.goto('./#/settings');
+      const sw = page.getByRole('switch', { name: 'Dim finished numbers' });
+      await expect(sw).toHaveAttribute('aria-checked', String(!on));
+      await sw.click();
+      await expect(sw).toHaveAttribute('aria-checked', String(on));
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await page.getByRole('button', { name: 'Keep playing' }).first().click();
+      await expect(board(page)).toBeVisible();
+    };
+    await dim(true);
+    await expect(key).toHaveAttribute('aria-disabled', 'true');
+    await expect(key).toHaveClass(/is-spent/);
+    expect(await key.evaluate(look)).not.toBe(plain);
+    await dim(false);
+    await expect(key).toBeEnabled();
+    expect(await key.evaluate(look)).toBe(plain);
   });
 
   test('the coach ladder: Hint, Where?, Show me, Do it, and a wrong digit first', async ({ page }) => {

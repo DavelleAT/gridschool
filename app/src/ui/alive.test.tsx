@@ -49,7 +49,7 @@ describe('haptics: the invisible switch on iPhone', () => {
   it('sits in each number key, hidden from screen readers and the tab order; a tap on it still presses the key', () => {
     asIPhone();
     const onDigit = vi.fn();
-    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} finished={new Set([5])} />);
+    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} finished={new Set([5])} dimFinished />);
     const key = screen.getByRole('button', { name: '3' });
     const tick = key.querySelector('input.haptic-tick');
     expect(tick).not.toBeNull();
@@ -60,7 +60,7 @@ describe('haptics: the invisible switch on iPhone', () => {
     if (!tick) throw new Error('no switch');
     fireEvent.click(tick);
     expect(onDigit).toHaveBeenCalledWith(3);
-    // a finished number's key can't be pressed, and doesn't tick
+    // a finished number's key, dimmed, can't be pressed, and doesn't tick
     const none = screen.getByRole('button', { name: '5, finished' });
     expect(none.querySelector<HTMLInputElement>('input.haptic-tick')?.disabled).toBe(true);
   });

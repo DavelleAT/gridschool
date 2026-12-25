@@ -60,6 +60,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   }
   if (raw.noteStyle === 'marks') s.noteStyle = 'marks';
   if (raw.textSize === 'bigger') s.textSize = 'bigger';
+  if (raw.dimFinished === true) s.dimFinished = true;
   return s;
 }
 
@@ -77,6 +78,7 @@ export function settingsFromLegacy(theme: ThemePref, prefs: LegacyPrefs): Settin
     highlightPeers: prefs.peers,
     noteStyle: prefs.marks ? 'marks' : 'full',
     textSize: prefs.bigText ? 'bigger' : 'default',
+    ...(prefs.dimFinished ? { dimFinished: true } : {}),
   };
 }
 
@@ -93,6 +95,7 @@ export function legacyPrefsOf(s: Settings): LegacyPrefs {
     sound: s.sound,
     bigText: s.textSize === 'bigger',
     shapes: s.colorBlindShapes,
+    ...(s.dimFinished ? { dimFinished: true as const } : {}),
   };
 }
 

@@ -470,7 +470,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
           <NumberPad
             mode={erase ? 'notes' : 'off'}
             {...(erase ? { label: 'Number keys, erasing notes', say: 'Erase note ' } : {})}
-            {...(erase ? {} : { finished: finishedNumbers(s.b) })}
+            {...(erase ? {} : { finished: finishedNumbers(s.b), dimFinished: !!settings.dimFinished })}
             on={erase && sel ? new Set(values(s.m[s.sel] ?? 0)) : undefined}
             enabled={erase && !sel ? new Set() : null}
             eraseDisabled={!canErase}

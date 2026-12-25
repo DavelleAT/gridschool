@@ -1,6 +1,7 @@
 // The first sudoku, at the end of How sudoku works: a real puzzle's screen, with a few squares to go.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { crossedOut } from '../../engine';
+import { useSettings } from '../../save';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { announce, placedLine } from '../../ui/announce';
@@ -54,6 +55,7 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
   const [future, setFuture] = useState<FirstState[]>([]);
   const [sel, setSel] = useState(-1);
   const [notesOn, setNotesOn] = useState(false);
+  const [settings] = useSettings();
   const [flash, setFlash] = useState<BoardFlash | null>(null);
   // the row, column or box a hint points at, and how many times it was asked since the board changed: the first press
   // points, the second says the number (R2)
@@ -233,6 +235,7 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
           <NumberPad
             mode={notesOn ? 'notes' : 'off'}
             finished={finishedNumbers(st.values, wrong)}
+            dimFinished={!!settings.dimFinished}
             onDigit={digit}
             onErase={erase}
             eraseDisabled={sel < 0 || !!start.given[sel] || !(st.values[sel] || st.notes[sel]?.length)}

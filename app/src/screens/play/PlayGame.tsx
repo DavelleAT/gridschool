@@ -280,6 +280,7 @@ export function PlayGame() {
           <NumberPad
             mode={mode}
             finished={finishedNumbers(b, wrong)}
+            dimFinished={!!settings.dimFinished}
             onDigit={api.digit}
             onErase={api.erase}
             eraseDisabled={!canAct || !canErase(g, prefs)}

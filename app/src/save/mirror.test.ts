@@ -218,3 +218,36 @@ describe('a cached /next/ preview (the flag off) moves gsnext.save on after the 
     expect(oldShows(tabs).lessons.swordfish?.mastered).toBe(true);
   });
 });
+
+describe('Dim finished numbers, which the old app doesn’t know', () => {
+  it('stays on after a rollback, a Sound change there, and back', async () => {
+    const tabs = memoryTabs({ [LIVE_KEYS.store]: v7 });
+    const { store } = openNew(tabs);
+    await settle(60);
+    store.setSettings({ dimFinished: true });
+    expect(store.flush()).toBe(true);
+    const sound = !store.get().settings.sound;
+    await rollbackAndPlay(tabs, (p) => {
+      p.prefs.sound = sound;
+    });
+    store.dispose(false);
+    const { store: again } = openNew(tabs);
+    await settle(60);
+    expect(again.get().settings).toMatchObject({ sound, dimFinished: true });
+    expect(primary(tabs).settings.dimFinished).toBe(true);
+  });
+  it('comes back from the old app’s key when the save and its spare are gone', async () => {
+    const tabs = memoryTabs({ [LIVE_KEYS.store]: v7 });
+    const { store } = openNew(tabs);
+    await settle(60);
+    store.setSettings({ dimFinished: true });
+    store.flush();
+    store.pause();
+    store.dispose(false);
+    tabs.data.delete(NEXT_KEYS.save);
+    tabs.data.delete(NEXT_KEYS.lastGood);
+    const { store: again } = openNew(tabs);
+    await settle(60);
+    expect(again.get().settings.dimFinished).toBe(true);
+  });
+});

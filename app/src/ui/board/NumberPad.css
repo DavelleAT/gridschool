@@ -28,7 +28,7 @@
 .number-pad-num {
   transition: transform var(--t-slide) var(--spring);
 }
-/* all nine are on the board: the number loses its key */
+/* all nine are on the board, with Dim finished numbers on: the number loses its key */
 .number-pad-key.is-spent {
   background: none;
   cursor: default;

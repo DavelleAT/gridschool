@@ -184,10 +184,24 @@ describe('Board look', () => {
 });
 
 describe('NumberPad', () => {
-  it('a finished number says so and can’t be pressed; nothing counts what’s left', () => {
+  it.each(['off', 'notes', 'corner', 'center'] as const)(
+    'a finished number says so, and looks and works like any other (keys: %s)',
+    (mode) => {
+      const onDigit = vi.fn();
+      render(<NumberPad onDigit={onDigit} onErase={vi.fn()} mode={mode} finished={new Set([9])} />);
+      const nine = screen.getByRole('button', { name: '9, finished' });
+      const three = screen.getByRole('button', { name: /3$/ });
+      expect(nine.className).toBe(three.className);
+      expect(nine.getAttribute('aria-disabled')).toBeNull();
+      fireEvent.click(nine);
+      expect(onDigit).toHaveBeenCalledWith(9);
+    },
+  );
+  it('dimmed (a Setting), a finished number can’t be pressed; nothing counts what’s left', () => {
     const onDigit = vi.fn();
-    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} finished={new Set([9])} />);
+    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} finished={new Set([9])} dimFinished />);
     const nine = screen.getByRole('button', { name: '9, finished' });
+    expect(nine.className).toContain('is-spent');
     expect(nine.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(nine);
     expect(onDigit).not.toHaveBeenCalled();
@@ -204,6 +218,14 @@ describe('NumberPad', () => {
     render(<NumberPad onDigit={vi.fn()} onErase={vi.fn()} mode={mode} />);
     expect(screen.getByRole('group', { name: group }).className).toContain('number-pad-notes');
     expect(screen.getByRole('button', { name: key })).toBeTruthy();
+  });
+  it('a key a lesson has ruled out stays off, dimmed finished numbers or not', () => {
+    const onDigit = vi.fn();
+    render(<NumberPad onDigit={onDigit} onErase={vi.fn()} enabled={new Set([1])} finished={new Set([2])} />);
+    const two = screen.getByRole('button', { name: '2, finished' });
+    expect(two.className).toContain('is-off');
+    fireEvent.click(two);
+    expect(onDigit).not.toHaveBeenCalled();
   });
   it('Erase', () => {
     const onErase = vi.fn();

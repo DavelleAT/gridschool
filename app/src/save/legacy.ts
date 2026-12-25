@@ -366,8 +366,10 @@ function sanitizeInner(raw: unknown): LegacyStored {
     p.theme = raw.theme;
   const prefs = raw.prefs;
   if (isObj(prefs))
-    for (const k of Object.keys(p.prefs) as (keyof LegacyPrefs)[])
+    for (const k of Object.keys(p.prefs) as Exclude<keyof LegacyPrefs, 'dimFinished'>[])
       if (typeof prefs[k] === 'boolean') p.prefs[k] = prefs[k];
+  // the new app's own, which rides along (the old app leaves it out)
+  if (isObj(prefs) && prefs.dimFinished === true) p.prefs.dimFinished = true;
   p.play = sanitizePlay(raw.play);
   if (includes(WHERES, raw.where)) p.where = raw.where as Where;
   if (Array.isArray(raw.folded))

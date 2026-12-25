@@ -454,3 +454,80 @@ describe('a wrong number: crossed out both ways, explained only with a coach', (
     expect(store.get().app.shapesTip).toBe(true);
   });
 });
+
+// The owner, 12/24: "don't grey out a number if it's done (put that in settings so users can choose)."
+describe('a finished number on the pad', () => {
+  /** The first Easy puzzle, solved but for its first two gaps; `n` has all nine placed. */
+  async function nearlyDone(noteStyle: 'full' | 'marks' = 'full') {
+    const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+    setSaveStoreForTests(store);
+    await flush();
+    store.setSettings({ noteStyle });
+    store.update(startNewPuzzle(0, 'free'));
+    const g = await startPlay(0, 0, 'free', { auto: false, marks: noteStyle === 'marks' });
+    const [i = 0, j = 0] = g.given.flatMap((n, k) => (n ? [] : [k]));
+    g.data.b = g.solution.map((n, k) => (k === i || k === j ? 0 : n));
+    const n = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((d) => d !== g.solution[i] && d !== g.solution[j]) ?? 0;
+    store.update(setPlayGame(0, 0, toSave(savePlay({ ...g, selected: -1 }))));
+    openPuzzle('resume');
+    render(
+      <ToastProvider>
+        <PlayGame />
+      </ToastProvider>,
+    );
+    for (let k = 0; k < 50 && !document.querySelector('.board'); k++) await flush(100);
+    fireEvent.click(document.querySelector(`.board [data-i="${String(i)}"]`) as HTMLElement);
+    await flush();
+    const key = () => screen.getByRole('button', { name: `${String(n)}, finished` });
+    const square = () => document.querySelector(`.board [data-i="${String(i)}"]`)?.getAttribute('aria-label') ?? '';
+    return { store, n, key, square };
+  }
+  it('looks and works like any other: a tap puts it in, and it’s one of the wrong ones', async () => {
+    const { n, key, square } = await nearlyDone();
+    expect(key().className).toBe('number-pad-key');
+    fireEvent.click(key());
+    await flush();
+    expect(square()).toMatch(new RegExp(`, ${String(n)}, yours, mistake$`));
+  });
+  it.each(['full', 'marks'] as const)(
+    'with notes on it writes a note, and held down the other kind (%s)',
+    async (style) => {
+      const { n, key, square } = await nearlyDone(style);
+      const hold = async () => {
+        const at = key();
+        fireEvent.pointerDown(at, { button: 0 });
+        await flush(450);
+        fireEvent.pointerUp(at);
+        fireEvent.click(at);
+        await flush();
+      };
+      // held with notes off: a note
+      await hold();
+      expect(square()).toMatch(new RegExp(`empty, .*notes? ${String(n)}$`));
+      fireEvent.keyDown(document.body, { key: 'n' });
+      await flush();
+      // tapped with notes on: that note goes again
+      fireEvent.click(key());
+      await flush();
+      expect(square()).toMatch(/empty$/);
+      // held with notes on: the number
+      await hold();
+      expect(square()).toMatch(new RegExp(`, ${String(n)}, yours, mistake$`));
+    },
+  );
+  it('Dim finished numbers changes the open puzzle right away: dimmed and off, and back', async () => {
+    const { store, key, square } = await nearlyDone();
+    act(() => {
+      store.setSettings({ dimFinished: true });
+    });
+    expect(key().className).toContain('is-spent');
+    expect(key().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(key());
+    await flush();
+    expect(square()).toMatch(/empty$/);
+    act(() => {
+      store.setSettings({ dimFinished: false });
+    });
+    expect(key().className).toBe('number-pad-key');
+  });
+});
