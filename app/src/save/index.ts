@@ -28,6 +28,16 @@ export {
   updateLesson,
   markShapesTip,
 } from './actions';
+export {
+  readSkillPuzzle,
+  recordSkillSolve,
+  setSkillGame,
+  skillCounts,
+  skillPlaying,
+  startSkillPuzzle,
+  withoutSkillPuzzle,
+} from './skillPuzzle';
+export type { SkillPuzzleSave } from './skillPuzzle';
 export { LESSON_IDS } from './ids';
 export { localDay } from './legacy';
 export type * from './types';

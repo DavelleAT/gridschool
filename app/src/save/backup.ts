@@ -18,7 +18,8 @@ import {
   startedCount,
   toLegacy,
 } from './model';
-import type { LegacyStored, SaveV1, Stats } from './types';
+import { SKILL_KEY, carriedSkill, importedSkill, readSkillPuzzle, skillCounts } from './skillPuzzle';
+import type { LegacyStored, PlayMode, SaveV1, Stats } from './types';
 
 /** What a player reads, word for word as the live app says it. */
 export const RESTORE_MESSAGES = {
@@ -78,6 +79,7 @@ async function pipe(
 /** The fields a code carries (the live app's list), in the live app's stored shape. */
 export function backupPayload(s: SaveV1): Record<string, unknown> {
   const { v, theme, prefs, play, lessons, days, last, welcomed, keep, how, streak } = toLegacy(s);
+  const skill = carriedSkill(s);
   return {
     v,
     theme,
@@ -92,7 +94,7 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
     streak,
     stats: s.stats,
     games: openGames(s),
-    learnSessions: carriedSessions(s.learn.sessions),
+    learnSessions: { ...carriedSessions(s.learn.sessions), ...(skill ? { [SKILL_KEY]: skill } : {}) },
   };
 }
 
@@ -212,7 +214,7 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
     progress,
     stats: typeof r.stats === 'object' && r.stats !== null ? sanitizeStats(r.stats) : null,
     games: codeGames(r.games, progress),
-    sessions: codeSessions(r.learnSessions),
+    sessions: codeSessions(r.learnSessions, progress.play.mode),
   };
 }
 
@@ -301,9 +303,12 @@ const SESSION_KINDS: [RegExp, (v: Record<string, unknown>) => boolean][] = [
  * The code's lesson sessions (A3). Kinds this version doesn't know are left out; a known one that the screens couldn't
  * read refuses the code, as a broken Play puzzle does (A10).
  */
-function codeSessions(raw: unknown): Record<string, unknown> {
+function codeSessions(raw: unknown, mode: PlayMode): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (!isObj(raw)) return out;
+  // the puzzle for a skill: a broken one is left out, and the rest still comes back
+  const skill = importedSkill(raw[SKILL_KEY], mode);
+  if (skill) out[SKILL_KEY] = skill;
   for (const [k, v] of Object.entries(raw)) {
     const kind = SESSION_KINDS.find(([re]) => re.test(k));
     if (!kind) continue;
@@ -392,12 +397,16 @@ export function summaryOf(s: SaveV1, now = new Date()): ProgressSummary {
     const g = readPlayGame(s, L);
     return !!g && !g.data.finished;
   }).length;
+  const skill = readSkillPuzzle(s);
   return {
     learned: masteredCount(s.learn.lessons),
     started: startedCount(s.learn.lessons),
-    solved: s.stats.solved.reduce((a, b) => a + b, 0),
+    solved: s.stats.solved.reduce((a, b) => a + b, 0) + skillCounts(s).solved,
     streak: kindStreakOf(s.today, now),
-    open: puzzles + Object.keys(s.learn.sessions).filter((k) => UNFINISHED_LESSON.test(k)).length,
+    open:
+      puzzles +
+      (skill && !skill.game?.data.finished ? 1 : 0) +
+      Object.keys(s.learn.sessions).filter((k) => UNFINISHED_LESSON.test(k)).length,
     empty: hasNoProgress(s),
   };
 }

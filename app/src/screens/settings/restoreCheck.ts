@@ -9,6 +9,7 @@ import {
   lessonSteps,
   playPuzzle,
   pool,
+  readSkillGiven,
   resumePractice,
   resumesUseIt,
   resumeWarmStep,
@@ -18,7 +19,7 @@ import {
   type SavedWarmStep,
   type Technique,
 } from '../../engine';
-import { readPlayGame, type RestoreVerify } from '../../save';
+import { readPlayGame, readSkillPuzzle, withoutSkillPuzzle, type RestoreVerify, type SaveV1 } from '../../save';
 import { lessonOf } from '../learn/model';
 
 export const gamesOpen: RestoreVerify = async (pending) => {
@@ -129,9 +130,15 @@ export const roundsOpen: RestoreVerify = (pending) => {
   return Promise.resolve({ ...pending, learn: { ...pending.learn, sessions } });
 };
 
+/** The puzzle for a skill: one the coach couldn't play is left out, and the rest of the code still restores. */
+export function skillOpens(pending: SaveV1): SaveV1 {
+  const p = readSkillPuzzle(pending);
+  return !p || readSkillGiven(tIndex(p.id) as Technique, p.given) ? pending : withoutSkillPuzzle(pending);
+}
+
 /**
  * Everything Restore checks with the engine before it offers a code: the open Play puzzles, the Use it boards, the
  * warm-ups and the Practice rounds. The save to restore, or false to refuse the code.
  */
 export const restoreOpens: RestoreVerify = async (pending) =>
-  (await gamesOpen(pending)) && (await lessonsOpen(pending)) && roundsOpen(pending);
+  (await gamesOpen(pending)) && (await lessonsOpen(pending)) && roundsOpen(skillOpens(pending));
