@@ -38,8 +38,22 @@
 }
 /* tall phones: the mark stands large over the name instead of beside the small one */
 @media (min-height: 800px) and (max-width: 699px) {
+  /* the mark gives way when there's less room, as on an iPhone's Home Screen: iOS keeps the clock's strip there, and the
+     two buttons need the bottom */
+  .welcome-name {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: flex-start;
+  }
   .welcome-name > svg {
     display: block;
+    flex: 0 1 104px;
+    width: auto;
+    min-height: 0;
+    aspect-ratio: 1;
+  }
+  .welcome-name h1 {
+    flex: none;
   }
   .welcome .ui-brand {
     visibility: hidden;
