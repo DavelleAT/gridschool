@@ -66,7 +66,9 @@ const dayOf = (key: string): Date => {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
 };
-const weekday = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long' });
+// by hand: asking the browser for the name loads its whole language kit, 40 ms on an old phone
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+const weekday = (d: Date) => WEEKDAYS[d.getDay()] ?? '';
 
 /** Today counts toward the run: something was done today (a lesson step too, not only a whole round or puzzle). */
 export const dayCounts = (s: SaveV1, now = new Date()): boolean => s.today.streak.days.includes(localDay(now));
