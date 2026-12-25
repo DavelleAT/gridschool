@@ -10,7 +10,7 @@ import {
   type SpotSettings,
   type Technique,
 } from '../../engine';
-import { didToday, type Recipe, type SaveV1, type SpotProgress } from '../../save';
+import { didToday, readMixHad, setMixHad, type Recipe, type SaveV1, type SpotProgress } from '../../save';
 import { changeLesson, lessonOf } from './model';
 
 export function spotSettingsOf(s: SaveV1): SpotSettings {
@@ -23,13 +23,14 @@ export function spotSettingsOf(s: SaveV1): SpotSettings {
     skills,
     how: { keep: s.learn.how.keep, spot: s.learn.how.spot },
     keep: structuredClone(s.learn.keep) as unknown as SpotSettings['keep'],
+    had: readMixHad(s).map((id) => tIndex(id) as Technique),
   };
 }
 
 export const putSpotSettings =
   (st: SpotSettings): Recipe =>
   (s) => {
-    let next = s;
+    let next = st.had ? setMixHad(st.had.map((t) => IDS[t] ?? ''))(s) : s;
     for (const t of ORDER) {
       const sp = st.skills[t];
       if (!sp) continue;
@@ -65,6 +66,7 @@ export const putSpotChanges =
         spot: next.how.spot !== prev.how.spot ? next.how.spot : now.how.spot,
       },
       keep: same(prev.keep, next.keep) ? now.keep : next.keep,
+      had: (same(prev.had, next.had) ? now.had : next.had) ?? [],
     })(s);
   };
 

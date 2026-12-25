@@ -55,6 +55,8 @@ export interface SpotSettings {
   skills: Partial<Record<Technique, SpotProgress>>;
   how: { keep: number; spot: number };
   keep: KeepProgress;
+  /** the mix's skills that have had their turn in this round of it */
+  had?: Technique[];
 }
 export interface SpotRun {
   t: Technique;
@@ -100,15 +102,19 @@ export function spotDone(t: Technique, s?: SpotProgress) {
 export const keepSkills = (lessons: Partial<Record<Technique, LessonProgress>>, spots: SpotSettings['skills']) =>
   ORDER.filter((t) => hasSpot(t) && !!lessons[t]?.mastered && !spotDone(t, spots[t]));
 export const keepOpen = (skills: readonly Technique[]) => skills.length >= 2;
+/** `had`: the skills that have had their turn. Every skill gets one before any comes again. */
 export function keepDeal(
   skills: readonly Technique[],
   due: ReadonlySet<Technique>,
   n: number,
   prev: Technique | -1,
+  had: readonly Technique[] = [],
 ): Technique | -1 {
   if (!skills.length) return -1;
-  const ks = skills.length > 1 ? skills.filter((t) => t !== prev) : skills;
-  // a due skill first, in the order Today's preview names them (fix T7: "Due: X-Wing" opens X-Wing)
+  const others = skills.length > 1 ? skills.filter((t) => t !== prev) : skills;
+  const left = others.filter((t) => !had.includes(t));
+  const ks = left.length ? left : others;
+  // of those, a due skill first, in the order Today's preview names them (fix T7: "Due: X-Wing" opens X-Wing)
   const first = ks.find((t) => due.has(t));
   if (first !== undefined) return first;
   const w = ks.map((t) => (due.has(t) ? 3 : 1));
@@ -125,6 +131,11 @@ export function spotQuestion(board: SpotBoard): Question {
   return { ...newTask('spot', position(t, { b: b.join(''), d: encodeNotes(b, m) }, 'drill'), 'spot'), only };
 }
 
+/** A skill has had its turn in the mix; the last of them starts a new round. */
+function hadTurn(state: SpotSettings, t: Technique, skills: readonly Technique[]) {
+  const had = [...(state.had ?? []).filter((k) => k !== t && skills.includes(k)), t];
+  state.had = skills.every((k) => had.includes(k)) ? [] : had;
+}
 function progressFor(state: SpotSettings, t: Technique) {
   return (state.skills[t] ??= freshSpot());
 }
@@ -177,7 +188,8 @@ function deal(
     }
     K.n++;
     delete K.ans;
-    const next = keepDeal(skills, due, K.n, t);
+    hadTurn(state, t, skills);
+    const next = keepDeal(skills, due, K.n, t, state.had);
     const picked = next === -1 ? t : next;
     K.id = IDS[picked] ?? '';
     K.sn = progressFor(state, picked).n;
@@ -220,10 +232,12 @@ export function startKeep(
   const state = structuredClone(settings),
     K = state.keep,
     t = tIndex(K.id) as Technique;
-  // a board dealt before stays, unless a skill is due and it isn't one (nothing answered on it yet)
-  const stale = due.size > 0 && !due.has(t) && !K.ans;
+  const had = state.had ?? [];
+  // a board dealt before stays, unless a skill still to have its turn is due and it isn't one (nothing answered on it
+  // yet)
+  const stale = !due.has(t) && !K.ans && skills.some((k) => due.has(k) && !had.includes(k));
   if (stale || !(t >= 0 && skills.includes(t) && K.sn === progressFor(state, t).n)) {
-    const next = keepDeal(skills, due, K.n, t);
+    const next = keepDeal(skills, due, K.n, t, had);
     if (next === -1) return { state, run: null };
     K.id = IDS[next] ?? '';
     K.sn = progressFor(state, next).n;
@@ -249,7 +263,8 @@ export function nextSpot(
     const K = state.keep;
     K.n++;
     delete K.ans;
-    const t = keepDeal(skills, due, K.n, run.t);
+    hadTurn(state, run.t, skills);
+    const t = keepDeal(skills, due, K.n, run.t, state.had);
     K.id = IDS[t < 0 ? run.t : t] ?? '';
     K.sn = progressFor(state, tIndex(K.id) as Technique).n;
     return { state, run: deal(tIndex(K.id) as Technique, state, true, now, skills, due) };
