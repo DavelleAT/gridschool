@@ -588,6 +588,12 @@
     grid-column: 2;
   }
 }
+/* held sideways the top bar is 44px high, at the very top: New puzzle's tap area stays inside it */
+@media (orientation: landscape) and (max-height: 599px) {
+  .play-won .ui-stage-top > .ui-word-btn {
+    min-height: 44px;
+  }
+}
 @media (min-width: 1000px) and (min-height: 600px) {
   .play-won-under {
     justify-content: center;
