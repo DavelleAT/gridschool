@@ -5,7 +5,7 @@
 # limit, then goes on from Ubuntu's own servers. Nothing is installed until it's all here.
 set -euo pipefail
 browser=$1
-limit=${2:-60}
+limit=${2:-30}
 
 npx playwright install "$browser" &
 browser_download=$!

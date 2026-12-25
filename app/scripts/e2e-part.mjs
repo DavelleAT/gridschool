@@ -54,7 +54,9 @@ writeFileSync(join(dir, 'list.txt'), mine.join('\n'));
 console.log(`part ${part} of ${parts}: ${mine.length} of ${every.length} tests`);
 
 const ran = join(dir, 'ran.json');
-const { status } = playwright(['--test-list', join(dir, 'list.txt')], ran, 'inherit');
+// a WebKit page is several busy processes: with four at once on GitHub's four cores, 5 tests in 750 needed a second try
+const workers = projects.some((p) => p.startsWith('webkit')) ? ['--workers=3'] : [];
+const { status } = playwright(['--test-list', join(dir, 'list.txt'), ...workers], ran, 'inherit');
 if (status !== 0) process.exit(status ?? 1);
 const missing = new Set(mine);
 for (const t of tests(ran)) missing.delete(t);
