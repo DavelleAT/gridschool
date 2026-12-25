@@ -1,30 +1,20 @@
-// The Sound switch at the top of Solved, once ever, so people find it; after that it's only in Settings. Everyone meets
+// The Sound switch on Solved, once ever, so people find it; after that it's only in Settings. Everyone meets
 // it on their next Solved, except with Sound on, or if they've used the switch before (the save's `soundMet`).
-import { useEffect, useId, useState } from 'react';
-import { getSaveStore, markSoundMet, useSettings } from '../save';
+import { useId } from 'react';
+import { getSaveStore, useSettings } from '../save';
 import { playSolved } from '../ui/sound';
 import { Switch } from '../ui/Switch';
+import { useSoundOnce } from './useSoundOnce';
 import './SoundOnce.css';
 
-const due = () => {
-  const store = getSaveStore(),
-    { app, settings } = store.get();
-  return !app.soundMet && !settings.sound && store.getStatus().canSave;
-};
+/** `n`: the last number in, which the win plays. */
+export function SoundOnce({ n }: { n: number | undefined }) {
+  return useSoundOnce() ? <SoundSwitch n={n} /> : null;
+}
 
-/** `n`: the last number in, which the win plays. `hidden`: something else has its place just now. */
-export function SoundOnce({ n, hidden = false }: { n: number | undefined; hidden?: boolean }) {
+export function SoundSwitch({ n }: { n: number | undefined }) {
   const id = useId();
   const [{ sound }, setSettings] = useSettings();
-  const [show] = useState(due);
-  useEffect(() => {
-    if (!show) return;
-    // written now: a reload or another tab knows at once
-    const store = getSaveStore();
-    store.update(markSoundMet);
-    store.flush();
-  }, [show]);
-  if (!show || hidden) return null;
   return (
     <div className="sound-once">
       <label htmlFor={id}>Sound</label>

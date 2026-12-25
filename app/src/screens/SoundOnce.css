@@ -1,8 +1,7 @@
-/* The Sound switch on Solved: ink on the green, filled when on. Out of the bar's flow, so its buttons stay put */
+/* The Sound switch on Solved: ink on the green, filled when on. Out of the flow, so nothing moves */
 .ui-stage-top-mid:has(> .sound-once) {
   position: relative;
   align-self: stretch;
-  container-type: inline-size;
 }
 .ui-stage-top-mid:has(> .sound-once):only-child {
   margin-right: 0;
@@ -37,33 +36,11 @@
 .sound-once .ui-switch[aria-checked='true']::after {
   background: var(--field);
 }
-/* the narrowest phones: the word over the switch, both in its tap area */
-@container (max-width: 120px) {
-  .sound-once {
-    display: grid;
-    height: 100%;
-    justify-items: center;
-  }
-  .sound-once > * {
-    grid-area: 1 / 1;
-  }
-  .sound-once label {
-    align-self: start;
-    padding: 0;
-    font-size: 13px;
-    line-height: 12px;
-    pointer-events: none;
-  }
-  .sound-once .ui-switch {
-    height: 100%;
-  }
-  .sound-once .ui-switch::before {
-    top: auto;
-    bottom: 0;
-    height: 30px;
-  }
-  .sound-once .ui-switch::after {
-    top: auto;
-    bottom: 5px;
-  }
+/* Play's Solved on a phone: its bar has two buttons, so the switch is on the line of "This puzzle can use" (F10) */
+.play-won-say {
+  position: relative;
+}
+.play-won-say > .sound-once {
+  inset: auto 20px 0 auto;
+  min-height: 0;
 }

@@ -82,10 +82,3 @@ it('a tab that can’t save doesn’t show it, so it isn’t spent there', () =>
   expect(shown()).toBeNull();
   expect(store.get().app.soundMet).toBeUndefined();
 });
-it('gives way to a replay, and is still there after it', () => {
-  const { rerender } = solved();
-  rerender(<SoundOnce n={7} hidden />);
-  expect(shown()).toBeNull();
-  rerender(<SoundOnce n={7} />);
-  expect(shown()).not.toBeNull();
-});

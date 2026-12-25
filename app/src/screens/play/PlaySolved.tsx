@@ -15,11 +15,13 @@ import { IconButton } from '../../ui/IconButton';
 import { IconBack, IconChevron, IconClose } from '../../ui/icons';
 import { motionOn } from '../../ui/motion';
 import { SkillPic } from '../../ui/SkillPic';
+import { useMedia } from '../../ui/useMedia';
 import { Stage, StageButtons } from '../../ui/stage/Stage';
 import { useWin } from '../../ui/stage/useWin';
 import { StepLines } from '../learn/StepLines';
 import { todayHref } from '../links';
-import { SoundOnce } from '../SoundOnce';
+import { SoundSwitch } from '../SoundOnce';
+import { useSoundOnce } from '../useSoundOnce';
 import { clock, clockWords } from './model';
 import { heard, useReplay } from './replay';
 import { opens, places, routeOf, why, type Route, type Use } from './route';
@@ -97,6 +99,10 @@ export function PlaySolved({ game, onNew }: Props) {
 
   const main: Offer = pick ? offerFor(save, pick.use.t) : offerAfter(save, game, route);
   const { view } = replay;
+  const met = useSoundOnce();
+  // a phone's bar has no room for it beside Send puzzle and New puzzle
+  const under = useMedia('(max-width: 480px) and (orientation: portrait)');
+  const sound = met && !step ? <SoundSwitch n={data.b[last]} /> : null;
   return (
     <Stage className={'play-won' + (step ? '' : ' is-solved')}>
       {step ? null : <FieldTop />}
@@ -112,7 +118,7 @@ export function PlaySolved({ game, onNew }: Props) {
           </IconButton>
         )}
         <div className="ui-stage-top-mid">
-          <SoundOnce n={data.b[last]} hidden={!!step} />
+          {under ? null : sound}
           {step && showTimer ? <span className="play-won-top-time">{clock(game.elapsed)}</span> : null}
         </div>
         <SendButton given={given} />
@@ -181,6 +187,7 @@ export function PlaySolved({ game, onNew }: Props) {
               )}
               {/* the coach may not know a step of a puzzle typed in or sent */}
               {route.uses.length ? <h2 className="play-won-can">This puzzle can use</h2> : null}
+              {under ? sound : null}
             </>
           )}
         </div>

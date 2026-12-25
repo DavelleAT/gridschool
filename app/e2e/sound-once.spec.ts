@@ -102,6 +102,18 @@ for (const [w, h] of [
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/solved-${name}-${String(w)}-${theme}.png` });
       };
       await shot('off');
+      // on a phone it's under the board, on the line of "This puzzle can use"; its word is never on the switch (F10)
+      const at = await page.evaluate(() => {
+        const r = (q: string) => (document.querySelector(q) as Element).getBoundingClientRect();
+        const word = r('.sound-once label'),
+          knob = r('.sound-once .ui-switch'),
+          can = r('.play-won-can');
+        return {
+          below: knob.top >= r('.board').bottom && knob.bottom <= can.bottom + 0.5,
+          apart: word.right <= knob.left,
+        };
+      });
+      expect(at).toEqual({ below: w < 480, apart: true });
       expect(await clear(page)).toEqual({ words: 2, over: [], out: 0 });
       await contrastAA(page);
       await targets44(page);
