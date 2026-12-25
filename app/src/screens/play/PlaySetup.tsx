@@ -79,11 +79,12 @@ function Deal({ L }: { L: LevelIndex }) {
 function Levels({ value, onChange }: { value: LevelIndex; onChange: (L: LevelIndex) => void }) {
   // best times come from solves without a hint (P3, P4)
   const best = useSave((s) => s.stats.best);
+  const [{ showTimer }] = useSettings();
   const { onKeyDown, bind } = useRadio(ALL, value, onChange);
   return (
     <div className="play-column" role="radiogroup" aria-label="Level" onKeyDown={onKeyDown}>
       {ALL.map((L) => {
-        const time = best[L] ?? null;
+        const time = showTimer ? (best[L] ?? null) : null;
         const name = levelName(L);
         return (
           <button

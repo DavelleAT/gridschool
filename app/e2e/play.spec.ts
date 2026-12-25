@@ -554,6 +554,42 @@ test.describe('behavior', () => {
     await quiet();
   });
 
+  test('Show timer off: no time on Solved or beside a level, and both are back when it’s on', async ({ page }) => {
+    const g = await startPlay(0, 0, 'free');
+    const last = g.given.findIndex((n) => !n);
+    await openSetup(page);
+    await page.getByRole('radio', { name: 'On my own' }).click();
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
+    const b = g.solution.map((n, i) => (i === last ? 0 : n));
+    await patchSave(
+      page,
+      `s.settings.showTimer = false; s.play.games['play:0:0'].data.b = ${JSON.stringify(b)};
+       s.play.games['play:0:0'].elapsed = 250000; s.stats = { solved: [1, 0, 0, 0], best: [303, null, null, null] };`,
+    );
+    const noTime = async () => {
+      await expect(page.locator('#main').getByText(/\d:\d\d/)).toHaveCount(0);
+      await expect(page.locator('#main').getByLabel(/minute|second/)).toHaveCount(0);
+    };
+    await expect(page.getByRole('radio', { name: 'Easy', exact: true })).toBeVisible();
+    await page.getByRole('radio', { name: 'Medium' }).click();
+    await noTime();
+    await page.getByRole('button', { name: 'Keep playing' }).click();
+    await board(page)
+      .locator(`[data-i="${String(last)}"]`)
+      .click();
+    await page.keyboard.press(String(g.solution[last]));
+    await expect(page.getByRole('heading', { level: 1, name: 'Solved', exact: true })).toBeVisible();
+    await noTime();
+    await expect(page.getByText(/best/i)).toHaveCount(0);
+    // still kept: the timer on again, the new best is there
+    await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
+    await page.goto('./#/play');
+    await patchSave(page, 's.settings.showTimer = true;');
+    await page.getByRole('radio', { name: 'Medium' }).click();
+    await expect(page.getByRole('radio', { name: /^Easy, best time 4 minutes/ })).toContainText(/04:1\d$/);
+  });
+
   // the owner, 12/24: on your own a wrong number is shown as wrong, but not explained
   for (const [w, h] of [
     [320, 568],
