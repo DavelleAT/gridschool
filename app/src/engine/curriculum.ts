@@ -56,16 +56,6 @@ export const ERASE_ZONE_SKILLS = new Set<Technique>([
   S.WWING,
   S.ER,
 ]);
-export const ONE_DIGIT_IDLE_SHAPES = new Set<Technique>([
-  S.POINTING,
-  S.BOXLINE,
-  S.XWING,
-  S.SWORDFISH,
-  S.SKYSCRAPER,
-  S.KITE,
-  S.COLORING,
-  S.ER,
-]);
 export const AREA_SINGLES = new Set<Technique>([S.SCAN, S.HIDDEN_SINGLE]);
 export const FOUR_SPOT_TAPS = new Set<Technique>([S.XWING, S.SKYSCRAPER, S.KITE, S.WWING]);
 

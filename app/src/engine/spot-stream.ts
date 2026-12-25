@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Board indices and legacy message interpolation follow the engine contracts. */
-import { S, logicOrder, SPOT_ONE_DIGIT } from './curriculum';
+import { logicOrder, SPOT_ONE_DIGIT } from './curriculum';
 import type { Technique } from './curriculum';
 import { bit, candidates, cells, col, decodeNotes, digits, movesFor, peers, row, solutions, values } from './solver';
 import type { Board, Catalog, Move, Notes, PoolKind, SpotLevel } from './types';
@@ -86,25 +86,12 @@ export const symMove = (S: Symmetry, mv: Move): Move => ({
   cut: mv.cut.map(([i, n]) => [S.cell[i]!, S.digit[n]!]),
 });
 export const spotEmpty = (b: Board) => b.filter((x) => !x).length;
-export const spotSingles = (b: Board, m: Notes) =>
-  movesFor(b, m, S.NAKED_SINGLE).length + movesFor(b, m, S.HIDDEN_SINGLE).length;
 // The one digit a level-1 board shows: the pattern's digit.
 export const spotDigitOf = (mv: Move) => (mv.put ? mv.put[1] : mv.cut[0]![1]);
 // An Empty Rectangle worth teaching: three or more box notes, so the row and column show as an L or a cross
-// (its key is the box's notes and the link's two ends).
+// (its key is the box's notes and the link's two ends). The catalog check (legacy/tests/verify-drills.mjs) holds every
+// Empty Rectangle board to it.
 export const erWide = (mv: Pick<Move, 'key'> | null | undefined) => !!mv && mv.key.length >= 5;
-// Is this position a fair spot-practice board for skill t? It has exactly one move of the skill and it erases
-// one digit (as the drill boards do); before level 3 it also needs no single first.
-export function spotFair(t: Technique, b: Board, m: Notes, early = false) {
-  const mv = movesFor(b, m, t);
-  if (mv.length !== 1) return false;
-  if (t === S.NAKED_SINGLE) return true;
-  if (t === S.HIDDEN_SINGLE) return !movesFor(b, m, S.NAKED_SINGLE).length;
-  // an Empty Rectangle box with just two notes (one in its row, one in its column) is too thin to read as a shape
-  if (t === S.ER && !erWide(mv[0])) return false;
-  if (!early && spotSingles(b, m)) return false;
-  return t === S.NAKED_SUBSET || t === S.HIDDEN_SUBSET || new Set(mv[0]!.cut.map((c) => c[1])).size === 1;
-}
 // Moving a board through time. Fill squares f with their answer (later in the game: the digit leaves the notes of
 // the squares it sees), or blank solved squares z (earlier in the game: they get plain notes back, and their digit
 // returns to the notes of the empty squares they see, where it is still possible). The squares are stored one

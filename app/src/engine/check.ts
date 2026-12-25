@@ -1,21 +1,5 @@
 import { skillName, techLabel } from './lessons';
-import {
-  bit,
-  box,
-  candidates,
-  cells,
-  col,
-  colourChains,
-  digits,
-  findMoves,
-  movesFor,
-  peers,
-  row,
-  sameSet,
-  size,
-  units,
-  values,
-} from './solver';
+import { bit, box, candidates, digits, findMoves, movesFor, peers, sameSet, size, units, values } from './solver';
 import {
   aN,
   boxOf,
@@ -31,23 +15,14 @@ import {
   unitKind,
   unitName,
 } from './words';
-import { ONE_DIGIT_IDLE_SHAPES, S, SUBSET_SKILLS, logicOrder } from './curriculum';
-import { colourName, commonUnits, erShape, kiteShape, lineList, skyShape, wwShape } from './facts';
-import { erWide } from './spot-stream';
+import { S, SUBSET_SKILLS, logicOrder } from './curriculum';
+import { colourName, commonUnits } from './facts';
 import { blockersOf } from './position';
 import { namedDigit, findAdopt, findTarget, spotTaps } from './prompts';
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Question invariants and legacy message interpolation. */
 import type { Technique } from './curriculum';
 import type { Position, Question, FeedbackMarks } from './question';
 type PositionShape = Pick<Position, 't' | 'b' | 'm'>;
-interface LookAlike {
-  cap: string;
-  empty?: boolean;
-  units: number[];
-  shade: number[];
-  circle: string[];
-  only: number;
-}
 interface FeedbackDetails {
   text?: string | undefined;
   marks: FeedbackMarks;
@@ -66,196 +41,6 @@ export function idleShapes(x: PositionShape) {
   for (const mv of findMoves(x.b, x.m, x.t, true))
     if (!mv.put && !mv.cut.length && !real.has(mv.key.join(','))) out.set(mv.key.join(','), mv.key);
   return [...out.values()];
-}
-// Look-alikes by size: the most compact shape first, so it's easy to see on the board.
-export const spanOf = (k: number[]) =>
-  (Math.max(...k.map(row)) - Math.min(...k.map(row)) + 1) * (Math.max(...k.map(col)) - Math.min(...k.map(col)) + 1);
-export const compactFirst = (a: number[], b: number[]) => a.length - b.length || spanOf(a) - spanOf(b);
-// What a look-alike is made of and where it would erase: its caption, the areas to outline, the squares to
-// shade (for shapes that erase from squares seeing several others), the notes to circle, the one digit to show.
-export function alikeParts(x: PositionShape, k: number[]): LookAlike | null {
-  const t = x.t,
-    m = x.m,
-    d = idleDigit(x, k),
-    has = (i: number, n: number) => !!(m![i]! & bit(n)),
-    name = 'Careful: these squares make ' + aN(skillName(t, 'shape', k.length));
-  const circle = (D: number[]) => k.flatMap((i) => D.filter((n) => has(i, n)).map((n) => i + ':' + n));
-  const seeAll = (cs: number[]) =>
-    cells.filter((i) => !x.b[i] && !k.includes(i) && cs.every((c) => peers[c]!.includes(i)));
-  // shapes that erase from squares seeing two or three of their squares: shade those squares
-  const seeing = (
-    cap: string,
-    what: string,
-    sh: number[],
-    n: number,
-    units: number[],
-    end = ', so it erases nothing',
-  ) => ({
-    cap:
-      cap +
-      ', but ' +
-      (sh.length
-        ? 'squares that see ' + what + ' (shaded) have no ' + n + 's.'
-        : 'no empty square sees ' + what + end + '.'),
-    empty: !sh.length,
-    units,
-    shade: sh,
-    circle: circle([n]),
-    only: d,
-  });
-  if (t === S.NAKED_SUBSET) {
-    const D = values(k.reduce((a, i) => a | m![i]!, 0)),
-      us = commonUnits(k);
-    return {
-      cap:
-        name +
-        ' on ' +
-        list(D) +
-        ' in ' +
-        list(us.map(unitName)) +
-        ' too, but no other square there has ' +
-        list(D, 'or') +
-        ' notes to erase.',
-      units: us,
-      shade: [],
-      circle: circle(D),
-      only: 0,
-    };
-  }
-  if (t === S.HIDDEN_SUBSET) {
-    for (const u of commonUnits(k)) {
-      const D = digits.filter((n) => k.some((i) => has(i, n)) && units[u]!.every((i) => k.includes(i) || !has(i, n)));
-      if (D.length === k.length)
-        return {
-          cap: name + ' on ' + list(D) + ' in ' + unitName(u) + ' too, but they have no other notes to erase.',
-          units: [u],
-          shade: [],
-          circle: circle(D),
-          only: 0,
-        };
-    }
-    return null;
-  }
-  if (t === S.XYWING || t === S.XYZWING)
-    for (const P of k) {
-      const W = k.filter((i) => i !== P),
-        z = digits.find((n) => W.every((i) => has(i, n)) && has(P, n) === (t === S.XYZWING));
-      if (!z || size(m![P]!) !== (t === S.XYZWING ? 3 : 2)) continue;
-      const pd = values(m![P]!).filter((n) => n !== z);
-      return {
-        ...seeing(
-          name +
-            ' too (pivot ' +
-            list((t === S.XYZWING ? [...pd, z] : pd).sort((a, b) => a - b)) +
-            ', wings share ' +
-            z +
-            ')',
-          t === S.XYZWING ? 'all three' : 'both wings',
-          seeAll(t === S.XYZWING ? k : W),
-          z,
-          [],
-          '',
-        ),
-        only: 0,
-        circle: circle(values(k.reduce((a, i) => a | m![i]!, 0))),
-      };
-    }
-  if (t === S.WWING) {
-    const w = wwShape({ key: k }, m!);
-    if (!w) return null;
-    return {
-      ...seeing(name + ' too', 'both wings', seeAll(w.wings), w.x!, [w.linkU]),
-      only: 0,
-      circle: [
-        ...circle(w.pair).filter((id) => w.wings.includes(+id.split(':')[0]!)),
-        ...w.ends.map((i) => i + ':' + w.y),
-      ],
-    };
-  }
-  if (!d) return null;
-  const on = name + ' on ' + d;
-  if (t === S.POINTING || t === S.BOXLINE) {
-    const line = k.every((i) => row(i) === row(k[0]!)) ? rowOf(k[0]!) : colOf(k[0]!),
-      bx = boxOf(k[0]!);
-    return {
-      cap: on + ' too, but the rest of ' + unitName(t === S.POINTING ? line : bx) + ' has no ' + d + 's to erase.',
-      units: [bx, line],
-      shade: [],
-      circle: circle([d]),
-      only: d,
-    };
-  }
-  if (t === S.XWING || t === S.SWORDFISH) {
-    const fish = (
-      [
-        [row, col, 'column', (c: number) => 9 + c],
-        [col, row, 'row', (r: number) => r],
-      ] as const
-    ).find(([B]) => {
-      const bs = new Set(k.map(B));
-      return cells.every((i) => !bs.has(B(i)) || !has(i, d) || k.includes(i));
-    });
-    if (!fish) return null;
-    const [, C, ck, U] = fish,
-      cs = [...new Set(k.map(C))].sort((a, b) => a - b);
-    return {
-      cap: on + ' too, but ' + lineList(ck, cs) + ' have no other ' + d + 's to erase.',
-      units: cs.map(U),
-      shade: [],
-      circle: circle([d]),
-      only: d,
-    };
-  }
-  if (t === S.SKYSCRAPER) {
-    const sk = skyShape({ key: k });
-    return seeing(on + ' too', 'both its roof squares', seeAll(sk.roof), d, [...sk.baseU]);
-  }
-  if (t === S.KITE) {
-    const kt = kiteShape({ key: k });
-    return seeing(on + ' too', 'both its free ends', seeAll(kt.ends.map((i) => i!)), d, [kt.rowU!, kt.colU]);
-  }
-  if (t === S.ER) {
-    const e = erShape({ key: k }, m!, d);
-    if (!e || !erWide({ key: k })) return null;
-    const target = e.target;
-    return {
-      cap:
-        on +
-        ' too, but the square it would erase from (shaded) ' +
-        (x.b[target] ? 'is already filled.' : 'has no ' + d + '.'),
-      empty: !!x.b[target],
-      units: [e.boxU, e.linkU],
-      shade: [target],
-      circle: circle([d]),
-      only: d,
-    };
-  }
-  if (t === S.COLORING) {
-    const ch = colourChains(x.b, m!, d).find((c) => c.cells.length === k.length && c.cells.every((i) => k.includes(i)));
-    if (!ch) return null;
-    const sh = cells.filter(
-      (i) => !x.b[i] && !k.includes(i) && ch.sides.every((s) => s.some((c) => peers[c]!.includes(i))),
-    );
-    return seeing(on + ' too', 'both of its colors', sh, d, []);
-  }
-  return null;
-}
-// The digit a single-digit look-alike is made of (0 for shapes made of several digits).
-export function idleDigit(x: PositionShape, key: number[]) {
-  if (!ONE_DIGIT_IDLE_SHAPES.has(x.t)) return 0;
-  const k = key.join(',');
-  return (
-    digits.find(
-      (d) =>
-        key.every((i) => x.m![i]! & bit(d)) &&
-        findMoves(
-          x.b,
-          x.m!.map((v) => v & bit(d)),
-          x.t,
-          true,
-        ).some((mv) => mv.key.join(',') === k),
-    ) ?? 0
-  );
 }
 export const idleText = (t: Technique, key: number[], whole: boolean) =>
   (whole ? 'Those squares do make ' : 'That square is part of ') +
