@@ -32,7 +32,7 @@
 /* ---- a square opened over the board ---- */
 .see-open {
   position: absolute;
-  z-index: 4;
+  z-index: 3;
   display: grid;
   gap: 2px;
   padding: 3px;
