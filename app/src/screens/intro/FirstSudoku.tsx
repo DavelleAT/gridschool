@@ -17,6 +17,7 @@ import { Stage } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
 import { StageTitle } from '../learn/TeachParts';
 import { lessonHref, todayHref } from '../links';
+import { SoundOnce } from '../SoundOnce';
 import { useNumberKeys } from './useNumberKeys';
 import { isGrid, keep, kept } from './introKeep';
 import { FIRST_GAPS, SOLUTION, firstSudoku, oneGapArea, sees } from './introLogic';
@@ -180,6 +181,7 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
         values={st.values}
         given={start.given}
         last={last}
+        sound={<SoundOnce n={st.values[last]} />}
         main={{ label: 'Learn to scan', href: lessonHref('scan') }}
         other={{ label: 'Today', href: todayHref() }}
       >

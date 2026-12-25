@@ -19,6 +19,7 @@ import { Stage, StageButtons } from '../../ui/stage/Stage';
 import { useWin } from '../../ui/stage/useWin';
 import { StepLines } from '../learn/StepLines';
 import { todayHref } from '../links';
+import { SoundOnce } from '../SoundOnce';
 import { clock, clockWords } from './model';
 import { heard, useReplay } from './replay';
 import { opens, places, routeOf, why, type Route, type Use } from './route';
@@ -111,6 +112,7 @@ export function PlaySolved({ game, onNew }: Props) {
           </IconButton>
         )}
         <div className="ui-stage-top-mid">
+          <SoundOnce n={data.b[last]} hidden={!!step} />
           {step && showTimer ? <span className="play-won-top-time">{clock(game.elapsed)}</span> : null}
         </div>
         <SendButton given={given} />

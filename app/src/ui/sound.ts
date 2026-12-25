@@ -144,18 +144,23 @@ export function playSound(name: SoundName, of: SoundOf = {}): void {
   ask([{ name, ...of }], isWin(name) ? 1500 : 400);
 }
 
-/** Sound just went on in Settings: two right numbers and a finished row. The code may still be on its way. */
-export function playSample(): void {
+/** Sound just went on: this is what it's like. The code may still be on its way. */
+function first(cues: readonly Cue[]): void {
   player?.hush();
   setSoundEnabled(true);
-  ask(
-    [
-      { name: 'right', n: 3, step: 0, at: 0.01 },
-      { name: 'right', n: 5, step: 1, at: 0.31 },
-      { name: 'unit', at: 0.61 },
-    ],
-    5000,
-  );
+  ask(cues, 5000);
+}
+/** In Settings: two right numbers and a finished row. */
+export function playSample(): void {
+  first([
+    { name: 'right', n: 3, step: 0, at: 0.01 },
+    { name: 'right', n: 5, step: 1, at: 0.31 },
+    { name: 'unit', at: 0.61 },
+  ]);
+}
+/** On Solved: the win they just missed. `n`: the last number. */
+export function playSolved(n: number | undefined): void {
+  first([{ name: 'solved', n }]);
 }
 
 /** The solved board has gone: its sound goes too. */

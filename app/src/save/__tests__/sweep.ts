@@ -258,10 +258,11 @@ async function healthy(spare: Spare): Promise<Built> {
   s.dispose(false);
   const data = new Map(a.data);
   // main's save still had the "Numbers left" setting, so this one does too: the sweep runs on a save as main left it,
-  // the same cases in the same order, and the setting this build no longer knows changes nothing
+  // the same cases in the same order, and the setting this build no longer knows changes nothing.
+  // Nor did main know the Sound switch had been used
   for (const key of [NEXT_KEYS.save, NEXT_KEYS.lastGood]) {
     const text = data.get(key) ?? '';
-    const old = text.replace(/("autoNotes":(?:true|false),)/, '$1"numbersLeft":true,');
+    const old = text.replace(/("autoNotes":(?:true|false),)/, '$1"numbersLeft":true,').replace(',"soundMet":true', '');
     expect(old).not.toBe(text);
     data.set(key, old);
   }

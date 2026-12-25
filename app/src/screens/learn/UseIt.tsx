@@ -67,6 +67,7 @@ import { Stage, StageMeter, type StageButton } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
 import { useWakeLock } from '../../ui/useWakeLock';
 import { useShapesTip } from '../shapesTip';
+import { SoundOnce } from '../SoundOnce';
 import { AskStage } from './AskStage';
 import type { StageProps } from './Lesson';
 import { changeLesson, idOf, lessonHref, lessonOf, nameOf, setSession, spotOf } from './model';
@@ -536,6 +537,7 @@ function Solved(props: PuzzleProps & { session: UseItBoard; given: readonly bool
       given={given}
       last={lastOf(s)}
       close={<CloseLesson />}
+      sound={<SoundOnce n={s.b[lastOf(s)]} />}
       main={main}
       other={other}
       practice={

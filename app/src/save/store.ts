@@ -15,7 +15,7 @@ import type { RestorePreview } from './backup';
 import { OWN_LIVE_KEYS, WRITE_DELAY_MS } from './config';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive } from './live';
-import { startOver } from './actions';
+import { markSoundMet, startOver } from './actions';
 import { mergeSaves } from './merge';
 import { hasNoProgress, parseSave, playGameKey, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
@@ -450,7 +450,8 @@ export class SaveStore {
     this.update((s) => {
       const keys = Object.keys(patch) as (keyof Settings)[];
       if (keys.every((k) => s.settings[k] === patch[k])) return s;
-      return { ...s, settings: { ...s.settings, ...patch } };
+      const next = { ...s, settings: { ...s.settings, ...patch } };
+      return next.settings.sound === s.settings.sound ? next : markSoundMet(next);
     });
 
   private schedule(): void {

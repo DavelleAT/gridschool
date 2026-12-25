@@ -242,6 +242,7 @@ export function parseSave(text: string | null, now = Date.now()): ParseResult {
   save.settings = settings;
   if (app.intro === 'done' || app.intro === 'skipped') save.app.intro = app.intro;
   if (app.shapesTip === true) save.app.shapesTip = true;
+  if (app.soundMet === true) save.app.soundMet = true;
   return { kind: 'ok', save };
 }
 

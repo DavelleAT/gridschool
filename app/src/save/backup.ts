@@ -94,6 +94,7 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
     how,
     streak,
     stats: s.stats,
+    ...(s.app.soundMet ? { soundMet: true } : {}),
     games: openGames(s),
     learnSessions: {
       ...carriedSessions(s.learn.sessions),
@@ -145,6 +146,8 @@ export interface DecodedCode {
   progress: LegacyStored;
   /** the new app's extras, when the code came from the new app */
   stats: Stats | null;
+  /** the Sound switch was used, or shown on Solved */
+  soundMet: boolean;
   /** unfinished Play puzzles, when the code carries them ('play:<level>:<n>' -> the saved game) */
   games: Record<string, unknown>;
   /**
@@ -218,6 +221,7 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
   return {
     progress,
     stats: typeof r.stats === 'object' && r.stats !== null ? sanitizeStats(r.stats) : null,
+    soundMet: r.soundMet === true,
     games: codeGames(r.games, progress),
     sessions: codeSessions(r.learnSessions, progress.play.mode),
   };
@@ -379,6 +383,7 @@ export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'p
   );
   if (current.app.intro) next.app.intro = current.app.intro;
   if (current.app.shapesTip) next.app.shapesTip = true;
+  if (d.soundMet || current.app.soundMet || current.settings.sound) next.app.soundMet = true;
   return next;
 }
 

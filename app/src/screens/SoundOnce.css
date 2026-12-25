@@ -1,0 +1,69 @@
+/* The Sound switch on Solved: ink on the green, filled when on. Out of the bar's flow, so its buttons stay put */
+.ui-stage-top-mid:has(> .sound-once) {
+  position: relative;
+  align-self: stretch;
+  container-type: inline-size;
+}
+.ui-stage-top-mid:has(> .sound-once):only-child {
+  margin-right: 0;
+}
+/* a laptop's bar with nothing else in it is thin: the switch hangs below it, over the words' empty top */
+.stage.is-solved > .ui-stage-top:has(.sound-once) {
+  z-index: 2;
+}
+.sound-once {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: 700 16px/1 var(--text);
+}
+.sound-once label {
+  padding: 14px 0;
+  cursor: pointer;
+}
+.sound-once .ui-switch::before {
+  box-shadow: inset 0 0 0 2px var(--field-ink);
+}
+.sound-once .ui-switch::after {
+  background: var(--field-ink);
+}
+.sound-once .ui-switch[aria-checked='true']::before {
+  background: var(--field-ink);
+}
+.sound-once .ui-switch[aria-checked='true']::after {
+  background: var(--field);
+}
+/* the narrowest phones: the word over the switch, both in its tap area */
+@container (max-width: 120px) {
+  .sound-once {
+    display: grid;
+    height: 100%;
+    justify-items: center;
+  }
+  .sound-once > * {
+    grid-area: 1 / 1;
+  }
+  .sound-once label {
+    align-self: start;
+    padding: 0;
+    font-size: 13px;
+    line-height: 12px;
+    pointer-events: none;
+  }
+  .sound-once .ui-switch {
+    height: 100%;
+  }
+  .sound-once .ui-switch::before {
+    top: auto;
+    bottom: 0;
+    height: 30px;
+  }
+  .sound-once .ui-switch::after {
+    top: auto;
+    bottom: 5px;
+  }
+}
