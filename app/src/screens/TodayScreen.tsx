@@ -194,6 +194,18 @@ function PuzzleItem({ name, level, open }: { name: string; level: LevelIndex; op
 const Item = ({ item }: { item: TodayItem }) =>
   item.puzzle ? (
     <PuzzleItem name={item.name} level={item.puzzle.level} open={item.puzzle.open} />
+  ) : item.k === 'back' && item.t !== undefined ? (
+    <ItemRow
+      title={item.name}
+      note={
+        <>
+          <span className="sr-only">last practiced </span>
+          {item.note}
+        </>
+      }
+      pic={item.t}
+      href={spotHref(idOf(item.t))}
+    />
   ) : (
     <ItemRow title={item.name} note={item.note} href={item.t === undefined ? keepHref() : spotHref(idOf(item.t))} />
   );

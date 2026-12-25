@@ -4,7 +4,9 @@
 // - SwitchRow: words and a Switch.
 // - LinkRow: words and a chevron (or the leave-the-app icon).
 import { useId, type ReactNode } from 'react';
+import type { Technique } from '../engine';
 import { IconChevron, IconExternal } from './icons';
+import { SkillPic } from './SkillPic';
 import { Switch } from './Switch';
 import './Rows.css';
 
@@ -19,15 +21,17 @@ export function OutlineList({ children, label }: { children: ReactNode; label?: 
 export interface ItemRowProps {
   title: string;
   /** Beside the title, quieter: "40% done". */
-  note?: string | undefined;
+  note?: ReactNode;
   /** Before the title, for screen readers only: "Keep playing your". */
   say?: string;
+  /** A skill's picture, before the arrow. */
+  pic?: Technique;
   onClick?: () => void;
   href?: string;
 }
 
 /** A place to go, edge to edge (Today's list, Play's other puzzles): the whole row is the button. */
-export function ItemRow({ title, note, say, onClick, href }: ItemRowProps) {
+export function ItemRow({ title, note, say, pic, onClick, href }: ItemRowProps) {
   const inner = (
     <>
       <span className="ui-item-text">
@@ -35,6 +39,7 @@ export function ItemRow({ title, note, say, onClick, href }: ItemRowProps) {
         {title}
         {note ? <small> {note}</small> : null}
       </span>
+      {pic === undefined ? null : <SkillPic t={pic} />}
       <IconChevron />
     </>
   );

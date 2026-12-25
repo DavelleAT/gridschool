@@ -2,6 +2,7 @@
 import {
   MAIN,
   ORDER,
+  isDue,
   keepOpen,
   keepSkills,
   spotBest,
@@ -17,6 +18,7 @@ import {
   lessonOf,
   lessonParts,
   nameInText,
+  nameOf,
   stageFor,
   techOf,
   upNext,
@@ -137,11 +139,11 @@ export const firstRun = (s: SaveV1): boolean => hasNoProgress(s) && s.app.intro 
 // ---------------------------------------------------------------- the list
 
 export interface TodayItem {
-  k: 'keep' | 'spot' | 'play';
+  k: 'back' | 'keep' | 'spot' | 'play';
   name: string;
   /** Beside the name: a best time, or that it's done. A puzzle's percent comes later, with its first numbers. */
   note?: string;
-  /** The skill to spot. */
+  /** The skill to spot, or (back) the one to come back to: its note is when it was last practiced. */
   t?: Technique;
   /** A puzzle row: the difficulty it opens straight into (C21), and whether that carries on with one. */
   puzzle?: { level: Level; open: boolean };
@@ -158,22 +160,70 @@ export const spotName = (t: Technique): string => {
   return 'Spot ' + name + (/(Wing|Skyscraper|Kite|Rectangle)$/.test(name) ? 's' : '');
 };
 
+/** How long ago a day was, in whole days, weeks, months or years: never more than it's been. */
+export function agoSay(time: number, now: Date): string {
+  const then = new Date(time);
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+  const days = day(now) - day(then);
+  if (days < 1) return 'today';
+  if (days === 1) return 'yesterday';
+  const [n, one] =
+    days < 14
+      ? [days, 'day']
+      : days < 61
+        ? [Math.floor(days / 7), 'week']
+        : days < 366
+          ? [Math.floor(days / 30.5), 'month']
+          : [Math.floor(days / 365.25), 'year'];
+  return `${String(n)} ${one}${n === 1 ? '' : 's'} ago`;
+}
+
+/**
+ * The skill that's slipping: due by the mix's own rule (isDue), and the longest without practice. One a day at most:
+ * once one that was due this morning has been practiced, there's no other until tomorrow. A skill with no answers in
+ * the save has no date, and is never due.
+ */
+export function slipping(s: SaveV1, skills: readonly Technique[], now: Date): { t: Technique; last: number } | null {
+  const morning = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const due = skills.flatMap((t) => {
+    const { attempts, mastered } = lessonOf(s, t);
+    const before = attempts.filter((a) => a.time < morning);
+    const last = before.at(-1);
+    if (!last || !isDue(before, mastered, now.getTime())) return [];
+    return [{ t, last: last.time, practiced: before.length < attempts.length }];
+  });
+  if (due.some((x) => x.practiced)) return null;
+  return due.sort((a, b) => a.last - b.last)[0] ?? null;
+}
+
 /** What can be done today, from the engine's todayRows: only what's open (audit C14). */
 export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
-  const skills = keepSkillsOf(s);
+  const all = keepSkillsOf(s);
+  const up = hero.k === 'lesson' ? hero.t : -1;
+  const back = slipping(
+    s,
+    all.filter((t) => t !== up),
+    now,
+  );
+  // it has the mix's row to itself (with everything mastered the mix is what's next, so it has Spot's), and no other
+  // row names it too
+  const skills = back ? all.filter((t) => t !== back.t) : all;
+  const gone = !back ? null : hero.k === 'keep' ? 'spot' : 'keep';
   const engineHero: TodayHero = hero.k === 'lesson' ? hero : hero.k === 'keep' ? { k: 'keep' } : { k: 'play' };
   const finished = new Set((['keep', 'spot', 'play'] as const).filter((k) => didToday(s, k, now)));
   const lastSkill = techOf(s.learn.last?.id ?? '');
   const rows = todayRows(engineHero, {
     skills,
+    // only for the old app's line under the mix ("Due: X-Wing"), which isn't shown: `back` is how Today says it
     due: [],
     ...(lastSkill !== -1 ? { lastSkill } : {}),
     spotLevels: {},
     play: { level: s.play.level, open: openAt(s, s.play.level), mode: s.play.mode },
     finished,
-  }).filter((r) => !r.soon);
+  }).filter((r) => !r.soon && r.k !== gone);
   // with only a puzzle on the list (nothing mastered yet), today isn't done until there's been some learning too
   const allDone =
+    !back &&
     rows.length > 0 &&
     rows.every((r) => r.done) &&
     (rows.length > 1 || hero.k !== 'lesson' || didToday(s, 'lesson', now));
@@ -196,6 +246,7 @@ export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
       puzzle: { level, open },
     };
   });
+  if (back) items.unshift({ k: 'back', name: nameOf(back.t), t: back.t, note: agoSay(back.last, now) });
   return { items, allDone };
 }
 const item = (x: TodayItem, note: string | undefined): TodayItem => (note ? { ...x, note } : x);
