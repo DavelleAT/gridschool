@@ -31,10 +31,12 @@ export {
   markSoundMet,
 } from './actions';
 export {
+  offerSkill,
   readSkillPuzzle,
   recordSkillSolve,
   setSkillGame,
   skillCounts,
+  skillOffered,
   skillPlaying,
   startSkillPuzzle,
   withoutSkillPuzzle,

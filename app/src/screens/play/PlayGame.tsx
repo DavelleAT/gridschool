@@ -7,7 +7,15 @@ import { DownloadError } from '../states/DownloadError';
 import { Waiting } from '../states/Waiting';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, type PlayGame as Game } from '../../engine';
-import { RESTORE_MESSAGES, getSaveStore, readExtra, useSaveStatus, useSettings } from '../../save';
+import {
+  RESTORE_MESSAGES,
+  getSaveStore,
+  readExtra,
+  readPlayGame,
+  useSave,
+  useSaveStatus,
+  useSettings,
+} from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
 import { IconButton } from '../../ui/IconButton';
@@ -37,8 +45,10 @@ import {
   whyWrong,
   wrongSquares,
 } from './model';
+import { AskNew } from './AskNew';
 import { hintView } from './hintView';
 import { doneOpenIntent, peekOpenIntent } from './intent';
+import { useOpen } from './openPuzzle';
 import { PlayPaused } from './PlayPaused';
 import { PlaySolved } from './PlaySolved';
 import { usePlayGame, type PlayApi, type Which } from './usePlayGame';
@@ -84,6 +94,45 @@ const canAskWhy = (g: Game, showMistakes: boolean) =>
 /** The square you picked, on the board as it was then: a number put in since makes it another one. */
 const pickOf = (b: readonly number[], i: number) => `${b.join('')}:${String(i)}`;
 
+/** There's no next puzzle of the day, or next one typed in or sent: New puzzle starts one at the level played last (F5),
+ *  and asks first when one is open there. */
+function ExtraSolved({ game }: { game: Game }) {
+  const save = useSave((s) => s);
+  const { canSave } = useSaveStatus();
+  const { level, mode } = save.play;
+  const open = useOpen();
+  const [asking, setAsking] = useState(false);
+  const left = readPlayGame(save, level);
+  const start = () => {
+    announce(`New ${levelName(level)} puzzle.`, { carry: true });
+    open(level, startNewPuzzle(level, mode));
+  };
+  return (
+    <>
+      <PlaySolved
+        game={game}
+        onNew={() => {
+          // this tab can't start one: Play says why
+          if (!canSave) navigate('play');
+          else if (left && !left.data.finished) setAsking(true);
+          else start();
+        }}
+      />
+      <AskNew
+        open={asking}
+        at={level}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onKeep={() => {
+          open(level);
+        }}
+        onStart={start}
+      />
+    </>
+  );
+}
+
 export function PlayGame({ which = 'level' }: { which?: Which }) {
   const intent = useOpenIntent();
   const [settings] = useSettings();
@@ -121,11 +170,6 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
 
   const startNew = () => {
     if (!g) return;
-    if (g.extra !== undefined) {
-      // there's no next one of these: Play has what to start
-      navigate('play');
-      return;
-    }
     // a coach brought in was for that puzzle only: the next one is as Play is set
     const mode = g.mode === 'coach' ? getSaveStore().get().play.mode : g.mode;
     api.startFresh(
@@ -197,7 +241,7 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
   if (!g) return <PlayLoading />;
 
   const { b, finished } = g.data;
-  if (finished) return <PlaySolved game={g} onNew={startNew} />;
+  if (finished) return g.extra === undefined ? <PlaySolved game={g} onNew={startNew} /> : <ExtraSolved game={g} />;
   if (paused) return <PlayPaused game={g} onLeave={back} onResume={api.resume} onRestart={api.restart} />;
 
   const coached = g.mode === 'coach';

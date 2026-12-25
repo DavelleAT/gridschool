@@ -5,21 +5,29 @@
 // A level keeps one puzzle at a time, and so do the skills together, so starting over one asks first; those typed in, sent
 // or of the day never end another. With any open, both parts draw in (Play.css, .play-open), so the new puzzle's button
 // still shows above the tab bar.
-import { useId, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useId, useState, type CSSProperties } from 'react';
 import { LEVEL_SKILLS, type Technique } from '../../engine';
-import { aN, numWord } from '../../engine/words';
-import { useSave, useSaveStatus, useSettings, type PlayMode } from '../../save';
+import { numWord } from '../../engine/words';
+import {
+  offerSkill,
+  skillOffered,
+  useSave,
+  useSaveActions,
+  useSaveStatus,
+  useSettings,
+  type PlayMode,
+} from '../../save';
 import { announce } from '../../ui/announce';
 import { Button } from '../../ui/Button';
-import { Dialog } from '../../ui/Dialog';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Segmented } from '../../ui/Switch';
 import { SkillPic } from '../../ui/SkillPic';
 import { useRadio } from '../../ui/useRadio';
 import { useToast } from '../../ui/useToast';
-import { nameInText, nameOf } from '../learn/model';
+import { idOf, nameInText, nameOf } from '../learn/model';
 import { openPuzzles } from '../today/todayModel';
 import { clock, clockWords, levelName, LEVELS, startNewPuzzle, type LevelIndex } from './model';
+import { AskNew } from './AskNew';
 import { isExtra, nameOfPlace, placeKey, useGiven, useOpen, useOpenPuzzle, type Place } from './openPuzzle';
 import { manyOf, newestSkill, newSkillPuzzle, nextOf, useNextSkillPuzzle } from './skillPuzzle';
 import { knownSkills } from './skills';
@@ -179,7 +187,15 @@ export function PlaySetup() {
   const save = useSave((s) => s);
   const toast = useToast();
   const skill = newestSkill(save);
-  const [pick, setPick] = useState<Pick>(skill === null ? save.play.level : 'skill');
+  // the level played last; a newly learned skill's puzzle, the first time only (I2)
+  const [pick, setPick] = useState<Pick>(skill === null || skillOffered(save, idOf(skill)) ? save.play.level : 'skill');
+  const { update } = useSaveActions();
+  const offered = useEffectEvent(() => {
+    if (pick === 'skill' && skill !== null && canSave) update(offerSkill(idOf(skill)));
+  });
+  useEffect(() => {
+    offered();
+  }, []);
   const [how, setHow] = useState<PlayMode>(save.play.mode);
   const [asking, setAsking] = useState(false);
   const picked = useOpenPuzzle(pick);
@@ -195,9 +211,6 @@ export function PlaySetup() {
         (change) => open('skill', change),
         () => toast('Couldn’t load your puzzle. Check your connection and try again.'),
       );
-  };
-  const close = () => {
-    setAsking(false);
   };
   return (
     <div className={left.length ? 'play play-open' : 'play'}>
@@ -248,36 +261,21 @@ export function PlaySetup() {
               : `Start a puzzle with ${manyOf(skill)}`}
         </Button>
       </div>
-      <Dialog
+      <AskNew
         open={asking}
-        title="Start a new puzzle?"
-        onClose={close}
-        actions={[
-          {
-            label: 'Keep playing',
-            onClick: () => {
-              close();
-              open(pick);
-            },
-          },
-          {
-            label: 'Yes, new puzzle',
-            destructive: true,
-            onClick: () => {
-              close();
-              // said as the puzzle opens: it goes with the page change (Codex #6)
-              announce(`New ${pick === 'skill' && skill !== null ? nameOf(skill) : pickedName} puzzle.`, {
-                carry: true,
-              });
-              start();
-            },
-          },
-        ]}
-      >
-        {picked?.done
-          ? `Your ${pickedName} puzzle ${picked.board.includes(0) ? `is ${picked.done}` : 'has a full board'}. A new one ends it.`
-          : `You left ${aN(pickedName)} puzzle open. A new one ends it.`}
-      </Dialog>
+        at={pick}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onKeep={() => {
+          open(pick);
+        }}
+        onStart={() => {
+          // said as the puzzle opens: it goes with the page change (Codex #6)
+          announce(`New ${pick === 'skill' && skill !== null ? nameOf(skill) : pickedName} puzzle.`, { carry: true });
+          start();
+        }}
+      />
     </div>
   );
 }

@@ -83,6 +83,16 @@ export const setSkillGame =
     holds(s, id, given) ? put(s, { game }) : s;
 /** It was solved: counted once, with the puzzles solved. It has no best time. */
 export const recordSkillSolve: Recipe = (s) => put(s, { ...skillCounts(s), solved: skillCounts(s).solved + 1 });
+/** The skill whose puzzle Play has picked by itself: that's once for each skill learned (I2). One whose puzzles they've
+ *  started counts as had. */
+export function skillOffered(s: SaveV1, id: string): boolean {
+  const r = recordOf(s);
+  return (isPlain(r) && r.offered === id) || (skillCounts(s).n[id] ?? 0) > 0;
+}
+export const offerSkill =
+  (id: string): Recipe =>
+  (s) =>
+    skillOffered(s, id) ? s : put(s, { offered: id });
 /** Which was played last: this one, or a level's. */
 export const skillPlaying =
   (playing: boolean): Recipe =>

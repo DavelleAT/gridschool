@@ -132,6 +132,9 @@ test('a new one asks before it ends the one open', async ({ page }) => {
   await play(page, S.XWING);
   await start(page).click();
   await page.getByRole('button', { name: 'Leave puzzle' }).click();
+  // its row is picked for them once: from then on the page opens on the level played last (I2)
+  await expect(start(page)).toHaveText('Start an Easy puzzle');
+  await page.getByRole('radio', { name: 'Uses X-Wing' }).click();
   await start(page).click();
   const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
   await expect(dlg).toContainText('You left an X-Wing puzzle open. A new one ends it.');
@@ -190,6 +193,9 @@ for (const [w, h, safe] of [
         return a && bar ? bar.y - (a.y + a.height) : -1;
       };
       await expect.poll(gap).toBeGreaterThanOrEqual(4);
+      await page.getByRole('radio', { name: 'Uses X-Wing' }).click();
+      await page.waitForTimeout(400);
+      expect(await gap()).toBeGreaterThanOrEqual(4);
       await expect(rows(page)).toHaveCount(5);
       await targets44(page);
       await contrastAA(page);
