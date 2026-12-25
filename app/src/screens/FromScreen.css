@@ -22,6 +22,10 @@
 .from-top.ui-field {
   border-bottom: var(--gap) solid var(--rule);
 }
+/* and the same under the board (LessonPlayer.css) */
+.board + .from-foot {
+  background: linear-gradient(var(--rule) 0 0) top / 100% var(--gap) no-repeat;
+}
 .from-title {
   padding: 0 var(--side) 14px;
   font: 700 clamp(23px, 7vw, 30px) / 1.08 var(--num);
@@ -55,6 +59,9 @@
 @media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
   .stage.from > :is(.from-top, .from-foot) {
     grid-column: 2;
+  }
+  .board + .from-foot {
+    background: none;
   }
   .stage.from.is-broken {
     display: flex;

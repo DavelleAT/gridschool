@@ -1,0 +1,76 @@
+// The line under the board: the green area's own line, again, where the board ends on the open page. It takes no room.
+import { expect, test, type Page } from '@playwright/test';
+import { IDS, ORDER, S, playPuzzle, puzzleCode } from '../src/engine';
+import type { SaveV1 } from '../src/save';
+import { MASTERED, SIZES, lesson, noConsoleErrors, open } from './stage-screens';
+import { roundOn } from './round-end';
+
+noConsoleErrors();
+
+const all = (s: SaveV1) => {
+  s.app.intro = 'done';
+  for (const t of ORDER)
+    lesson(s, IDS[t] ?? '', { ...MASTERED, attempts: [{ ok: true, time: Date.now() - 86_400_000 }] });
+};
+const practice = (s: SaveV1) => {
+  lesson(s, 'hiddensingle', { seen: true, warm: true });
+  s.learn.sessions['drill:hiddensingle:drill'] = roundOn(S.HIDDEN_SINGLE, 'explain');
+};
+const SCREENS: [string, string, (s: SaveV1) => void][] = [
+  ['a lesson', 'learn/xwing/watch', all],
+  ['the warm-up', 'learn/hiddensingle/practice', (s) => (s.app.intro = 'done')],
+  ['Practice', 'learn/hiddensingle/practice', practice],
+  ['a level check', 'learn/checkpoint/basics/start', all],
+  ['Spot', 'learn/xwing/spot', all],
+  ['the mix', 'keep', all],
+  ['What do you see?', 'see', all],
+  ['How sudoku works', 'intro/2', () => undefined],
+];
+
+/** The line on top of the board and the one under it, as they're drawn; null where there's none. */
+const lines = (page: Page) =>
+  page.evaluate(() => {
+    const board = document.querySelector('.stage .board') as HTMLElement;
+    const top = document.querySelector('.stage > .ui-field') as HTMLElement;
+    const foot = document.querySelector('.stage > .ui-field ~ :is(.teach-foot, .from-foot)') as HTMLElement;
+    const [b, t, f] = [board, top, foot].map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+    const [ts, fs] = [getComputedStyle(top), getComputedStyle(foot)];
+    const high = parseFloat(ts.borderBottomWidth);
+    const under = fs.backgroundImage === 'none' ? null : fs;
+    return {
+      top: high ? { x: t.x, w: t.width, high, color: ts.borderBottomColor, gap: Math.round(b.y - t.bottom) } : null,
+      under: under && {
+        x: f.x,
+        w: f.width,
+        high: parseFloat(under.backgroundSize.split(' ')[1] ?? ''),
+        color: /rgba?\([^)]*\)/.exec(under.backgroundImage)?.[0],
+        gap: Math.round(f.y - b.bottom),
+      },
+      // nothing stands on it
+      clear: Math.min(...[...foot.children].map((e) => e.getBoundingClientRect().y).filter((y) => y > 0)) - f.y,
+    };
+  });
+
+for (const [w, h] of SIZES)
+  test(`${String(w)}x${String(h)}: the board ends on the same line it starts under`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: w, height: h });
+    const given = (await playPuzzle(0, 3)).given.join('');
+    // beside the board there's no line on top, and none under it
+    const beside = w > h && (w >= 1000 || h < 600);
+    for (const theme of ['light', 'dark'] as const)
+      for (const [name, route, save] of [...SCREENS, ['a puzzle’s link', 'from/' + puzzleCode(given), all] as const]) {
+        await open(page, route, theme, (s) => {
+          if (theme === 'dark') s.settings.textSize = 'bigger';
+          save(s);
+        });
+        await expect(page.locator('.stage .board')).toBeVisible();
+        const at = await lines(page);
+        if (beside) expect(at, `${name}, ${theme}`).toMatchObject({ under: null });
+        else {
+          expect(at.top, `${name}, ${theme}`).toMatchObject({ high: 3, gap: 0 });
+          expect(at.under, `${name}, ${theme}`).toEqual(at.top);
+          expect(at.clear, `${name}, ${theme}: the buttons are under it`).toBeGreaterThanOrEqual(6);
+        }
+      }
+  });
