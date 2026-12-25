@@ -24,6 +24,28 @@ it('a reload goes on with the round, and a broken record starts a new one', () =
     expect(spotSettingsOf(bad as typeof s).had ?? []).toEqual([]);
   }
 });
+it('the last skill answered is kept too, so a missed one doesn’t come straight back after a reload', () => {
+  const two = [S.HIDDEN_SINGLE, S.POINTING] as Technique[];
+  let s = freshSave();
+  let last = -1;
+  let due = new Set<Technique>();
+  for (let k = 0; k < 6; k++) {
+    const from = spotSettingsOf(s);
+    const r = startKeep(from, two, due, k);
+    const { t } = r.run as SpotRun;
+    expect(t, `board ${String(k)}`).not.toBe(last);
+    last = t;
+    due = new Set([t]);
+    s = putSpotChanges(from, nextSpot(r.run as SpotRun, r.state, k, two, due).state)(s);
+    const read = parseSave(JSON.stringify(s));
+    if (read.kind !== 'ok') throw new Error('not read');
+    s = read.save;
+  }
+  for (const last of ['nope', 7, null]) {
+    const bad = { ...s, learn: { ...s.learn, sessions: { ...s.learn.sessions, mix: { had: [], last } } } };
+    expect(spotSettingsOf(bad as typeof s).last).toBeUndefined();
+  }
+});
 it('a stream opened a while ago doesn’t write its older turns over newer ones', () => {
   const s = freshSave();
   const old = spotSettingsOf(s);

@@ -10,7 +10,7 @@ import {
   type SpotSettings,
   type Technique,
 } from '../../engine';
-import { didToday, readMixHad, setMixHad, type Recipe, type SaveV1, type SpotProgress } from '../../save';
+import { didToday, readMix, setMix, type Recipe, type SaveV1, type SpotProgress } from '../../save';
 import { changeLesson, lessonOf } from './model';
 
 export function spotSettingsOf(s: SaveV1): SpotSettings {
@@ -19,18 +19,21 @@ export function spotSettingsOf(s: SaveV1): SpotSettings {
     const sp = s.learn.lessons[IDS[t] ?? '']?.spot;
     if (sp) skills[t] = sp as unknown as EngineSpot;
   }
+  const { had, last } = readMix(s);
   return {
     skills,
     how: { keep: s.learn.how.keep, spot: s.learn.how.spot },
     keep: structuredClone(s.learn.keep) as unknown as SpotSettings['keep'],
-    had: readMixHad(s).map((id) => tIndex(id) as Technique),
+    had: had.map((id) => tIndex(id) as Technique),
+    ...(last ? { last: tIndex(last) as Technique } : {}),
   };
 }
 
 export const putSpotSettings =
   (st: SpotSettings): Recipe =>
   (s) => {
-    let next = st.had ? setMixHad(st.had.map((t) => IDS[t] ?? ''))(s) : s;
+    const last = st.last === undefined ? undefined : IDS[st.last];
+    let next = st.had ? setMix({ had: st.had.map((t) => IDS[t] ?? ''), ...(last ? { last } : {}) })(s) : s;
     for (const t of ORDER) {
       const sp = st.skills[t];
       if (!sp) continue;
@@ -59,6 +62,7 @@ export const putSpotChanges =
     const skills: SpotSettings['skills'] = {};
     for (const t of ORDER) if (next.skills[t] && !same(prev.skills[t], next.skills[t])) skills[t] = next.skills[t];
     const now = spotSettingsOf(s);
+    const turns = same([prev.had, prev.last], [next.had, next.last]) ? now : next;
     return putSpotSettings({
       skills,
       how: {
@@ -66,7 +70,8 @@ export const putSpotChanges =
         spot: next.how.spot !== prev.how.spot ? next.how.spot : now.how.spot,
       },
       keep: same(prev.keep, next.keep) ? now.keep : next.keep,
-      had: (same(prev.had, next.had) ? now.had : next.had) ?? [],
+      had: turns.had ?? [],
+      ...(turns.last === undefined ? {} : { last: turns.last }),
     })(s);
   };
 

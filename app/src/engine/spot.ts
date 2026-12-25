@@ -57,6 +57,8 @@ export interface SpotSettings {
   keep: KeepProgress;
   /** the mix's skills that have had their turn in this round of it */
   had?: Technique[];
+  /** the last one answered: it's never the next, a new round or not */
+  last?: Technique;
 }
 export interface SpotRun {
   t: Technique;
@@ -135,6 +137,7 @@ export function spotQuestion(board: SpotBoard): Question {
 function hadTurn(state: SpotSettings, t: Technique, skills: readonly Technique[]) {
   const had = [...(state.had ?? []).filter((k) => k !== t && skills.includes(k)), t];
   state.had = skills.every((k) => had.includes(k)) ? [] : had;
+  state.last = t;
 }
 function progressFor(state: SpotSettings, t: Technique) {
   return (state.skills[t] ??= freshSpot());
@@ -232,12 +235,24 @@ export function startKeep(
   const state = structuredClone(settings),
     K = state.keep,
     t = tIndex(K.id) as Technique;
+  let stays = t >= 0 && skills.includes(t);
+  if (stays && K.sn !== progressFor(state, t).n) {
+    // its own Spot moved it on to another board. Answered here before that, it has had its turn; else the turn is still
+    // its own, on the new board
+    if (K.ans && K.ans.id === K.id && K.ans.st !== 'open') {
+      K.n++;
+      hadTurn(state, t, skills);
+      stays = false;
+    }
+    K.sn = progressFor(state, t).n;
+    delete K.ans;
+  }
   const had = state.had ?? [];
   // a board dealt before stays, unless a skill still to have its turn is due and it isn't one (nothing answered on it
-  // yet)
-  const stale = !due.has(t) && !K.ans && skills.some((k) => due.has(k) && !had.includes(k));
-  if (stale || !(t >= 0 && skills.includes(t) && K.sn === progressFor(state, t).n)) {
-    const next = keepDeal(skills, due, K.n, t, had);
+  // yet). The one just answered doesn't come straight back
+  const stale = !due.has(t) && !K.ans && skills.some((k) => due.has(k) && !had.includes(k) && k !== state.last);
+  if (stale || !stays) {
+    const next = keepDeal(skills, due, K.n, state.last ?? t, had);
     if (next === -1) return { state, run: null };
     K.id = IDS[next] ?? '';
     K.sn = progressFor(state, next).n;

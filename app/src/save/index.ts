@@ -42,7 +42,7 @@ export {
   withoutSkillPuzzle,
 } from './skillPuzzle';
 export type { SkillPuzzleSave } from './skillPuzzle';
-export { readMixHad, setMixHad } from './mix';
+export { readMix, setMix } from './mix';
 export { hadBoard, readSee, setTurn } from './see';
 export type { SeeRecord, Turn } from './see';
 export {
