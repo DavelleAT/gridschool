@@ -116,6 +116,24 @@ export const lesson: StepLesson = {
       keep: [NEXT, ...PAIR],
     },
     {
+      id: 'your-move',
+      part: 'why',
+      h: 'Your move',
+      p: 'The {open|pair} uses up the 2 and the 9 in this {beam|column}. Tap every square that has to lose a note.',
+      beams: [column],
+      open: PAIR,
+      keep: COLUMN,
+      yours: {
+        cut: CUT,
+        pattern: PAIR,
+        no: {
+          pattern: 'This square is in the {open|pair}, so it keeps its 2 and 9.',
+          outside: 'This square isn’t in the pair’s {beam|column}, so its notes can stay.',
+        },
+        right: 'No other square in the {beam|column} can be 2 or 9.',
+      },
+    },
+    {
       id: 'erase-zone',
       part: 'why',
       h: 'The erase zone',

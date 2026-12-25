@@ -171,6 +171,24 @@ export const lesson: StepLesson = {
       keep: [PRETEND, ...SIX],
     },
     {
+      id: 'your-move',
+      part: 'why',
+      h: 'Your move',
+      p: 'Which other squares are in {beam|rows 2, 5 and 8}? Tap every 7 that has to go.',
+      solo: 7,
+      beams: rows,
+      open: SIX,
+      yours: {
+        cut: CUT,
+        pattern: SIX,
+        no: {
+          pattern: 'This 7 is in a {open|pattern square}, so it stays.',
+          outside: 'This square isn’t in any of the three {beam|rows}, so its 7 can stay.',
+        },
+        right: 'One {open|pattern square} in each {beam|row} is 7, so no other square there can be 7.',
+      },
+    },
+    {
       id: 'erase-zone',
       part: 'why',
       h: 'The erase zone',

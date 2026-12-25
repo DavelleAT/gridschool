@@ -16,11 +16,16 @@ import {
   peers,
   placeInLesson,
   pushed,
+  sayings,
   solutions,
   stepLesson,
   units,
   values,
   whatIf,
+  wrongTap,
+  yourSquares,
+  yourStep,
+  type Reason,
   type StepLesson,
   type Technique,
   type WatchStep,
@@ -31,6 +36,8 @@ const nums = (r: object | undefined) => Object.entries(r ?? {}).map(([i, d]) => 
 const sees = (a: number, b: number) => !!peers[a]?.includes(b);
 const plain = (p: string) => p.replace(/\{\w+\|([^}]+)\}/g, '$1').replace(/<\/?b>/g, '');
 const COUNT: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+/** Every step with everything it can say: "your move" has its question, what a wrong tap says, and its last line. */
+const told = (lesson: StepLesson) => lesson.steps.flatMap((s) => sayings(lesson, s));
 /** The board with everything a step puts on it. */
 function shown(lesson: StepLesson, s: WatchStep) {
   const { g, m, n } = boardOf(lesson, s);
@@ -64,7 +71,7 @@ describe.each(ORDER)('Lesson %i, written as steps', (t) => {
 
   test('every erased note is really wrong, and every number it finds is right', async () => {
     const lesson = await load(t);
-    for (const s of lesson.steps) {
+    for (const s of told(lesson)) {
       const { g, m, n, v, put, cut, open } = shown(lesson, s);
       const answer = solutions(g, 1)[0] ?? [];
       const has = (i: number, d: number) =>
@@ -118,7 +125,7 @@ describe.each(ORDER)('Lesson %i, written as steps', (t) => {
 
   test('the words name only the colors, rows, columns and counts that are on the board', async () => {
     const lesson = await load(t);
-    for (const s of lesson.steps) {
+    for (const s of told(lesson)) {
       const { open, n } = shown(lesson, s);
       const beams = s.beams ?? [];
       const filled = beams.filter(([, line]) => !line.endsWith('rail'));
@@ -189,14 +196,15 @@ describe.each(ORDER)('Lesson %i, written as steps', (t) => {
   });
 
   test('ids, parts and lengths', async () => {
-    const { steps } = await load(t);
+    const lesson = await load(t);
+    const { steps } = lesson;
     const ids = steps.flatMap((s) => [s.id, ...(s.was ?? [])]);
     expect(new Set(ids).size, 'ids are used once').toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9-]{1,48}$/); // what a save can hold
     const parts = steps.map((s) => s.part).filter((p, k, all) => p !== all[k - 1]);
     expect(new Set(parts).size, 'each part is in one piece').toBe(parts.length);
     expect(parts.at(-1)).toBe('short');
-    for (const s of steps) {
+    for (const s of told(lesson)) {
       expect(s.h.length, s.h).toBeLessThanOrEqual(34);
       expect(plain(s.p).length, s.id).toBeLessThanOrEqual(160);
       const said = s.h + ' ' + plain(s.p);
@@ -814,6 +822,170 @@ describe('push to see', () => {
           expect([...open, ...out].sort()).toEqual([...to].sort());
           expect(open).toEqual(count > 1 ? [to[held]] : []);
         }
+    }
+  });
+});
+
+describe('your move', () => {
+  const WITH = [S.HIDDEN_SINGLE, S.ELIM, S.NAKED_SUBSET, S.XWING, S.SKYSCRAPER, S.SWORDFISH] as const;
+  const yourMove = async (t: Technique) => {
+    const lesson = await load(t);
+    const at = lesson.steps.findIndex((s) => s.yours);
+    const s = lesson.steps[at];
+    if (!s?.yours) throw new Error('no step');
+    const { g, m = [], n } = boardOf(lesson, s);
+    return { lesson, at, s, yours: s.yours, g, m, n, answer: solutions(g, 1)[0] ?? [] };
+  };
+  /** The pattern's squares and what goes, as the solver finds them (elimination has no pattern: the new number's own). */
+  const solved = async (t: Technique) => {
+    const { lesson, s, g, m, n } = await yourMove(t);
+    if (t === S.ELIM) {
+      const at = nums(s.put)[0]?.[0] ?? -1;
+      const old = m.flatMap((x, i) => (i !== at && x & bit(n) && sees(i, at) ? [[i, n] as const] : []));
+      return { key: [at], cut: old, put: undefined };
+    }
+    const next = lesson.steps[lesson.steps.indexOf(s) + 1];
+    const want = notePairs(next?.cut, n);
+    const move = findMoves(g, m, t).find((x) =>
+      s.yours?.put === undefined
+        ? ids(x.cut).join() === ids(want).join() && (s.open ?? []).every((i) => x.key.includes(i))
+        : x.put?.[0] === s.yours.put,
+    );
+    if (!move) throw new Error('the solver has no such move');
+    return move;
+  };
+
+  it('is one step, in these lessons, with a question that gives nothing away', async () => {
+    for (const t of ORDER) {
+      const lesson = await load(t);
+      const yours = lesson.steps.filter((s) => s.yours);
+      expect(yours, String(t)).toHaveLength((WITH as readonly number[]).includes(t) ? 1 : 0);
+      for (const s of yours) {
+        expect([s.id, s.h]).toEqual(['your-move', 'Your move']);
+        expect([s.cut, s.out, s.gone, s.tap, s.alone]).toEqual([undefined, undefined, undefined, undefined, undefined]);
+        // squares fade only for being outside the row, column or box in question
+        const { g } = boardOf(lesson, s);
+        if (s.keep) {
+          const line = units.find((u) => s.keep?.every((i) => u.includes(i))) ?? [];
+          expect(s.keep).toEqual(line.filter((i) => !g[i]));
+        }
+      }
+    }
+  });
+
+  it.each(WITH)('lesson %i: the squares it asks for are the solver’s, and the lesson shows them later', async (t) => {
+    const { lesson, at, s, yours, n, answer } = await yourMove(t);
+    const move = await solved(t);
+    const later = lesson.steps.slice(at + 1);
+    if (yours.put !== undefined) {
+      expect(move.put).toEqual([yours.put, n]);
+      expect(answer[yours.put]).toBe(n);
+      expect(yourSquares(lesson, s)).toEqual([yours.put]);
+      expect(later.find((x) => x.drop !== undefined)?.drop).toBe(yours.put);
+      return;
+    }
+    expect(ids(notePairs(yours.cut, n))).toEqual(ids(move.cut));
+    for (const [i, d] of move.cut) expect(answer[i]).not.toBe(d);
+    expect(yourSquares(lesson, s).sort()).toEqual([...new Set(move.cut.map(([i]) => i))].sort());
+    // the very next step shows them, and no step before has
+    expect(ids(notePairs(later[0]?.cut, n))).toEqual(ids(move.cut));
+    for (const x of lesson.steps.slice(0, at)) expect(ids(notePairs(x.cut, n)), x.id).not.toEqual(ids(move.cut));
+  });
+
+  it.each(WITH)('lesson %i: what each wrong square says is true of it', async (t) => {
+    const { lesson, s, g, m, n } = await yourMove(t);
+    const move = await solved(t);
+    const asked = yourSquares(lesson, s);
+    const cut = ids(move.cut);
+    const roof = t === S.SKYSCRAPER ? (s.open ?? []) : [];
+    const lines = units.filter((u, k) =>
+      (s.beams ?? []).some(
+        ([i, l]) => u.includes(i) && (k < 9 ? /^r(ow|rail)/ : k < 18 ? /^c(ol|rail)/ : /^box/).test(l),
+      ),
+    );
+    const isTrue: Record<Reason, (i: number) => boolean> = {
+      number: (i) => !!g[i],
+      placed: (i) => s.put?.[i] === n,
+      // in the pattern, and the solver takes nothing out of it
+      pattern: (i) => move.key.includes(i) && !cut.some((x) => x.startsWith(`${String(i)}:`)),
+      'no-note': (i) => !g[i] && !values(m[i] ?? 0).includes(n),
+      one: (i) => roof.filter((j) => sees(i, j)).length === 1,
+      outside: (i) => (roof.length ? !roof.some((j) => sees(i, j)) : !lines.some((u) => u.includes(i))),
+    };
+    const said = new Map<Reason, string>();
+    for (let i = 0; i < 81; i++) {
+      const wrong = wrongTap(lesson, s, i);
+      expect(wrong === null, String(i)).toBe(asked.includes(i));
+      if (!wrong) continue;
+      expect(isTrue[wrong.why](i), `${String(i)}: ${wrong.p}`).toBe(true);
+      expect(said.get(wrong.why) ?? wrong.p).toBe(wrong.p); // one sentence for one reason
+      said.set(wrong.why, wrong.p);
+      const p = plain(wrong.p);
+      // "its 4 can stay", "This 4 ... so it stays": there is one, and the solver leaves it
+      for (const [, a, b] of p.matchAll(/\bits (\d) can stay|^This (\d) .*so it stays/g)) {
+        expect(values(m[i] ?? 0), p).toContain(Number(a ?? b));
+        expect(cut).not.toContain(`${String(i)}:${a ?? b ?? ''}`);
+      }
+      const none = /no (\d) in its notes/.exec(p)?.[1];
+      if (none) expect(values(m[i] ?? 0)).not.toContain(Number(none));
+      // a square whose notes "can stay" has some
+      if (/its notes can stay/.test(p)) expect(values(m[i] ?? 0).length).toBeGreaterThan(0);
+      expect(p, 'a reason, not "try again"').not.toMatch(/try|again|wrong/i);
+    }
+  });
+
+  it('the last line is true: what rules those squares out', async () => {
+    const count = (list: readonly number[] | undefined, answer: readonly number[], n: number) =>
+      list?.filter((i) => answer[i] === n).length;
+    const sky = await yourMove(S.SKYSCRAPER);
+    for (const i of yourSquares(sky.lesson, sky.s)) expect(sky.s.open?.every((j) => sees(i, j))).toBe(true);
+    expect(count(sky.s.open, sky.answer, 4)).toBeGreaterThan(0);
+    // one of the pattern's squares in every row is the number
+    for (const t of [S.XWING, S.SWORDFISH]) {
+      const { s, answer, n } = await yourMove(t);
+      for (const [from] of s.beams ?? []) {
+        const row = s.open?.filter((i) => Math.floor(i / 9) === Math.floor(from / 9)) ?? [];
+        expect(row).toHaveLength(2);
+        expect(count(row, answer, n)).toBe(1);
+      }
+    }
+    const pair = await yourMove(S.NAKED_SUBSET);
+    expect(pair.s.open?.map((i) => pair.answer[i]).sort()).toEqual([2, 9]);
+    const elim = await yourMove(S.ELIM);
+    expect(yourSquares(elim.lesson, elim.s)).toHaveLength(COUNT.five ?? 0);
+    // "the only one of the four with a 3 in its notes"
+    const hidden = await yourMove(S.HIDDEN_SINGLE);
+    expect(hidden.s.open).toHaveLength(COUNT.four ?? 0);
+    expect(hidden.s.open?.filter((i) => values(hidden.m[i] ?? 0).includes(3))).toEqual([hidden.yours.put]);
+  });
+
+  it('strikes what’s been tapped, keeps it after a wrong tap, and is done in any order', async () => {
+    const { lesson, s, n } = await yourMove(S.NAKED_SUBSET);
+    const [a = -1, ...rest] = yourSquares(lesson, s).reverse();
+    const start = yourStep(lesson, s, { did: [], no: -1 });
+    expect(start).toEqual({ step: s, over: false });
+    const one = yourStep(lesson, s, { did: [a], no: -1 });
+    expect(one.over).toBe(false);
+    expect(one.step.p).toBe(s.p);
+    expect(notePairs(one.step.cut, n).map(([i]) => i)).toEqual([a]);
+    const wrong = yourStep(lesson, s, { did: [a], no: s.open?.[0] ?? -1 });
+    expect(wrong.step.p).toContain('keeps its 2 and 9');
+    expect(wrong.step.cut).toEqual(one.step.cut);
+    const all = yourStep(lesson, s, { did: [a, ...rest], no: -1 });
+    expect(all.over).toBe(true);
+    expect(all.step.h).toBe('Right.');
+    expect(ids(notePairs(all.step.cut, n))).toEqual(ids(notePairs(s.yours?.cut, n)));
+  });
+
+  it.each(WITH)('lesson %i: someone halfway through opens at the step they left, wherever it is now', async (t) => {
+    const { lesson, at } = await yourMove(t);
+    for (const [k, s] of lesson.steps.entries()) {
+      // the place as it was saved before this step was added: every one after it was a step sooner
+      const old = k > at ? k - 1 : k;
+      const saved = { watchStep: s.id, ...(old ? { watchFrame: old } : {}) };
+      expect(placeInLesson(t, lesson, saved), s.id).toBe(k);
+      // and Watch done, reading it again: the same, but the end starts over
+      expect(placeInLesson(t, lesson, { ...saved, learned: true }), s.id).toBe(k === lesson.steps.length - 1 ? 0 : k);
     }
   });
 });

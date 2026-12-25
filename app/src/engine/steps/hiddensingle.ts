@@ -57,6 +57,26 @@ export const lesson: StepLesson = {
       dim: 3,
     },
     {
+      id: 'your-move',
+      part: 'what',
+      h: 'Your move',
+      p: 'The 3 goes in one of these four {open|squares}. Look at their notes, then tap the one that can be 3.',
+      solo: 3,
+      beams: [column],
+      open: COLUMN,
+      keep: COLUMN,
+      dim: 3,
+      yours: {
+        put: END,
+        no: {
+          'no-note': 'This square has no 3 in its notes, so it can’t be 3.',
+          outside: 'The 3 has to go in the {line|outlined column}, in one of its {open|empty squares}.',
+        },
+        right: 'It’s the only one of the four with a 3 in its notes. Next, why the others don’t have one.',
+        then: { open: [END], alone: true },
+      },
+    },
+    {
       id: 'blocker-0',
       part: 'what',
       h: 'This one can’t be 3',

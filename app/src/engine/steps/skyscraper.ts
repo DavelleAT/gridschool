@@ -9,7 +9,7 @@ const G2 = grid('.321.4..74..572..3..73.842.15.627.9..9.41357227.985....4..59.3.
 
 /** the roof squares, and the floor square under each */
 const [A, B, C, D] = [1, 25, 64, 70];
-const ROOF = [A, B];
+const ROOF = [A, B] as const;
 const FLOOR = [C, D];
 const FOUR = [...ROOF, ...FLOOR];
 /** the notes the pattern erases, and the square the proof tries out */
@@ -175,6 +175,29 @@ export const lesson: StepLesson = {
       lines: WALLS,
       tie: true,
       keep: [PRETEND, ...FOUR],
+    },
+    {
+      id: 'your-move',
+      part: 'why',
+      h: 'Your move',
+      p: 'Which other squares see both {open|roof squares}? Tap every 4 that has to go.',
+      solo: 4,
+      lines: WALLS,
+      tie: true,
+      ring: FLOOR,
+      open: ROOF,
+      hi: FLOOR,
+      yours: {
+        cut: CUT,
+        pattern: FOUR,
+        both: ROOF,
+        no: {
+          pattern: 'This 4 is part of the Skyscraper, so it stays.',
+          one: 'This square sees only one {open|roof square}, so its 4 can stay.',
+          outside: 'This square doesn’t see either {open|roof square}, so its 4 can stay.',
+        },
+        right: 'Each one sees both {open|roof squares}, and at least one of those is 4.',
+      },
     },
     {
       id: 'erase-zone',

@@ -176,6 +176,24 @@ export const lesson: StepLesson = {
       keep: [PRETEND, ...FOUR],
     },
     {
+      id: 'your-move',
+      part: 'why',
+      h: 'Your move',
+      p: 'Which other squares share a {beam|row} with the {open|corners}? Tap every 1 that has to go.',
+      solo: 1,
+      beams: [row2, row8],
+      open: FOUR,
+      yours: {
+        cut: CUT,
+        pattern: FOUR,
+        no: {
+          pattern: 'This 1 is in a {open|corner} of the X-Wing, so it stays.',
+          outside: 'This square isn’t in either {beam|row}, so its 1 can stay.',
+        },
+        right: 'One {open|corner} in each {beam|row} is 1, so no other square there can be 1.',
+      },
+    },
+    {
       id: 'erase-zone',
       part: 'why',
       h: 'The erase zone',

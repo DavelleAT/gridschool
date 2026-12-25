@@ -612,9 +612,9 @@ test('Watch (owner 12/9): no self-play and no section row; arrow keys and a side
   await expect.poll(() => watchStep(page)).toBe(2);
   // the part you're in is read out on every step (D11)
   const said = page.locator('.teach-words .sr-only');
-  await expect(said).toHaveText('Step 2 of 19, What it is.');
+  await expect(said).toHaveText('Step 2 of 20, What it is.');
   for (let k = 0; k < 30 && !/Why it works/.test(await said.innerText()); k++) await page.keyboard.press('ArrowRight');
-  await expect(said).toHaveText(/^Step \d+ of 19, Why it works\.$/);
+  await expect(said).toHaveText(/^Step \d+ of 20, Why it works\.$/);
 });
 
 test('Watch it again (audit A4): a walkthrough watched to the end starts over, and Keep going stays on Practice', async ({

@@ -7,6 +7,7 @@
 //   {line|column}   outlined, for an outlined line    {lit|wings}      green, for green squares
 //   {circle|...} and {diamond|...}  the two sets of a chain            <b>sees</b>  a new word, where it's explained
 import type { CellDigit } from '../types';
+import type { YourMove } from './your-move';
 
 /** Which part of the lesson a step is in: the markers at the top are grouped by it. */
 export type LessonPart = 'what' | 'why' | 'careful' | 'more' | 'tip' | 'short';
@@ -69,6 +70,8 @@ export interface WatchStep extends Partial<LessonBoard> {
   alone?: boolean;
   /** The square to tap. The button then says Show me. */
   tap?: number;
+  /** The squares to tap, and what a wrong one says (your-move.ts). The button still says Next. */
+  yours?: YourMove;
   /** A small x: this square can't be the number. */
   out?: readonly number[];
   /** An ink outline: the ends of a strong link, or a wing's pivot. */

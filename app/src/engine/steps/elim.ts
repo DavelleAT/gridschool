@@ -44,6 +44,23 @@ export const lesson: StepLesson = {
       beams: around,
     },
     {
+      id: 'your-move',
+      part: 'what',
+      h: 'Your move',
+      p: 'Some squares the new 8 sees still have an 8 in their notes. Tap every 8 that has to go.',
+      put,
+      eyes: { [NEW]: 'around' },
+      beams: around,
+      yours: {
+        cut: OLD,
+        no: {
+          placed: 'This is the 8 that just went in.',
+          outside: 'The new 8 doesn’t see this square, so its 8 can stay.',
+        },
+        right: 'The new 8 sees all five of these squares, so none of them can be 8.',
+      },
+    },
+    {
       id: 'stale-notes',
       part: 'what',
       h: 'Five notes are out of date',

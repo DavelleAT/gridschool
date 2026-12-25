@@ -57,3 +57,5 @@ export function placeInLesson(t: Technique, lesson: StepLesson, saved: SavedPlac
 
 export { PART_NAMES, boardOf, notePairs, pushed, whatIf } from './format';
 export type * from './format';
+export { NO_TAPS, sayings, wrongTap, yourSquares, yourStep } from './your-move';
+export type * from './your-move';
