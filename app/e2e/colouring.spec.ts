@@ -74,7 +74,7 @@ for (const theme of ['light', 'dark']) {
     // step 10: every square in the chain has its color
     for (let k = 2; k <= 10; k++) {
       await page.keyboard.press('ArrowRight');
-      await expect(page.locator('.ui-steps')).toHaveAttribute('aria-label', `Step ${String(k)} of 21`);
+      await expect(page.locator('.ui-steps')).toHaveAttribute('aria-label', `Step ${String(k)} of 22`);
     }
     await expect(page.locator('.board-cell.m-circle')).toHaveCount(3);
     await expect(page.locator('.board-cell.m-diamond')).toHaveCount(4);

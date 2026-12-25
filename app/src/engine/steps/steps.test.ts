@@ -171,7 +171,7 @@ describe.each(ORDER)('Lesson %i, written as steps', (t) => {
       const named = new Set([
         n,
         ...[...(s.lit ?? []), ...at, ...nums(s.eyes).map(([i]) => i)].map((i) => v[i] ?? 0),
-        ...[...cut, ...notePairs(s.hi, s.hn ?? n)].map(([, d]) => d),
+        ...[...cut, ...notePairs(s.hi, s.hn ?? n), ...notePairs(s.yours?.find, n)].map(([, d]) => d),
         ...at.flatMap((i) =>
           g[i] ? [] : [...values(m?.[i] ?? candidates(g)[i] ?? 0), ...(s.corner?.[i] ?? []), ...(s.center?.[i] ?? [])],
         ),
@@ -580,16 +580,25 @@ describe.each([
       expect(from.filter((i) => (m[i] ?? 0) & bit(n))).toEqual(key);
     }
   });
-  it('either place strikes the same three notes outside, and erasing them leaves a naked single', async () => {
+  it('either place rules out the same three notes outside, and erasing them leaves a naked single', async () => {
     const lesson = await load(t);
     const cut = byId(lesson, 'erase').cut as readonly number[];
     const pair = byId(lesson, 'erase').open ?? [];
     expect(cut).toHaveLength(3);
-    for (const [id, other] of [
-      ['position-0', pair[1]],
-      ['position-1', pair[0]],
-    ] as const)
-      expect([...(byId(lesson, id).cut as readonly number[])].sort()).toEqual([...cut, other].sort());
+    const { m = [], n = 0 } = lesson;
+    for (const [id, at, other] of [
+      ['position-0', pair[0], pair[1]],
+      ['position-1', pair[1], pair[0]],
+    ] as const) {
+      const s = byId(lesson, id);
+      expect(nums(s.put)).toEqual([[at, n]]);
+      // "the other 5s there would have to go": all in the green row (or box). Which ones is the question later on, so
+      // they aren't struck here
+      const there = (s.keep ?? []).filter((i) => i !== at && (m[i] ?? 0) & bit(n));
+      expect([...there].sort()).toEqual([...cut, other].sort());
+      expect(there.every((i) => sees(i, at ?? -1))).toBe(true);
+      expect(s.cut).toBeUndefined();
+    }
     expect(cut).toContain(Number(Object.keys(byId(lesson, 'contradiction').trial ?? {})[0]));
     leavesSingle(lesson);
   });
@@ -827,7 +836,30 @@ describe('push to see', () => {
 });
 
 describe('your move', () => {
-  const WITH = [S.HIDDEN_SINGLE, S.ELIM, S.NAKED_SUBSET, S.XWING, S.SKYSCRAPER, S.SWORDFISH] as const;
+  const WITH = [
+    S.HIDDEN_SINGLE,
+    S.ELIM,
+    S.NAKED_SUBSET,
+    S.HIDDEN_SUBSET,
+    S.POINTING,
+    S.BOXLINE,
+    S.XWING,
+    S.SKYSCRAPER,
+    S.KITE,
+    S.COLORING,
+    S.SWORDFISH,
+    S.XYWING,
+  ] as const;
+  /** What rules a note out by being seen twice, read off the board's own marks: the two pink squares, the two green
+   *  ones, or the two colors. */
+  const pairOf = (t: Technique, s: WatchStep): (readonly number[])[] =>
+    t === S.SKYSCRAPER || t === S.KITE
+      ? (s.open ?? []).map((i) => [i])
+      : t === S.XYWING
+        ? (s.lit ?? []).map((i) => [i])
+        : t === S.COLORING
+          ? [s.markA ?? [], s.markB ?? []]
+          : [];
   const yourMove = async (t: Technique) => {
     const lesson = await load(t);
     const at = lesson.steps.findIndex((s) => s.yours);
@@ -844,11 +876,12 @@ describe('your move', () => {
       const old = m.flatMap((x, i) => (i !== at && x & bit(n) && sees(i, at) ? [[i, n] as const] : []));
       return { key: [at], cut: old, put: undefined };
     }
-    const next = lesson.steps[lesson.steps.indexOf(s) + 1];
-    const want = notePairs(next?.cut, n);
+    // what the lesson itself erases, and the squares this step marks
+    const want = notePairs(lesson.steps.find((x) => x.pop)?.cut, n);
+    const marked = [...(s.open ?? []), ...(s.lit ?? []), ...(s.ring ?? []), ...(s.markA ?? []), ...(s.markB ?? [])];
     const move = findMoves(g, m, t).find((x) =>
       s.yours?.put === undefined
-        ? ids(x.cut).join() === ids(want).join() && (s.open ?? []).every((i) => x.key.includes(i))
+        ? ids(x.cut).join() === ids(want).join() && marked.every((i) => x.key.includes(i))
         : x.put?.[0] === s.yours.put,
     );
     if (!move) throw new Error('the solver has no such move');
@@ -874,7 +907,7 @@ describe('your move', () => {
   });
 
   it.each(WITH)('lesson %i: the squares it asks for are the solver’s, and the lesson shows them later', async (t) => {
-    const { lesson, at, s, yours, n, answer } = await yourMove(t);
+    const { lesson, at, s, yours, g, n, answer } = await yourMove(t);
     const move = await solved(t);
     const later = lesson.steps.slice(at + 1);
     if (yours.put !== undefined) {
@@ -884,12 +917,36 @@ describe('your move', () => {
       expect(later.find((x) => x.drop !== undefined)?.drop).toBe(yours.put);
       return;
     }
+    const before = lesson.steps.slice(0, at);
+    const squares = yourSquares(lesson, s).sort((a, b) => a - b);
+    if (yours.find) {
+      // the pair: these numbers' only places in the green row, and nothing has pointed at it yet
+      expect(squares).toEqual([...move.key].sort((a, b) => a - b));
+      const pair = [2, 7];
+      expect(notePairs(yours.find, n)).toEqual(squares.flatMap((i) => pair.map((d) => [i, d])));
+      expect(squares.map((i) => answer[i]).sort()).toEqual(pair);
+      const [from = -1, line] = s.beams?.[0] ?? [];
+      expect(line).toBe('row');
+      for (const d of pair) expect(places(g, units[Math.floor(from / 9)] ?? [], d)).toEqual(squares);
+      expect(later[0]?.open).toEqual(squares);
+      for (const x of before) for (const list of [x.open, x.lit, x.ring]) expect(list, x.id).toBeUndefined();
+      return;
+    }
     expect(ids(notePairs(yours.cut, n))).toEqual(ids(move.cut));
     for (const [i, d] of move.cut) expect(answer[i]).not.toBe(d);
-    expect(yourSquares(lesson, s).sort()).toEqual([...new Set(move.cut.map(([i]) => i))].sort());
-    // the very next step shows them, and no step before has
-    expect(ids(notePairs(later[0]?.cut, n))).toEqual(ids(move.cut));
-    for (const x of lesson.steps.slice(0, at)) expect(ids(notePairs(x.cut, n)), x.id).not.toEqual(ids(move.cut));
+    expect(squares).toEqual([...new Set(move.cut.map(([i]) => i))].sort((a, b) => a - b));
+    // the very next step shows them, struck or (a lone one) pretended to be the number, and no step before has
+    const shows = (x: WatchStep | undefined) => (x?.trial ? nums(x.trial) : notePairs(x?.cut, n));
+    expect(ids(shows(later[0]))).toEqual(ids(move.cut));
+    const all = ids(move.cut);
+    for (const x of before) {
+      const seen = ids(shows(x));
+      expect(
+        all.every((c) => seen.includes(c)),
+        x.id,
+      ).toBe(false);
+      if (squares.length === 1) expect(x.open ?? [], x.id).not.toContain(squares[0]);
+    }
   });
 
   it.each(WITH)('lesson %i: what each wrong square says is true of it', async (t) => {
@@ -897,7 +954,9 @@ describe('your move', () => {
     const move = await solved(t);
     const asked = yourSquares(lesson, s);
     const cut = ids(move.cut);
-    const roof = t === S.SKYSCRAPER ? (s.open ?? []) : [];
+    const pair = pairOf(t, s);
+    const seen = (i: number) => pair.filter((js) => js.some((j) => sees(i, j))).length;
+    const numbers = s.yours?.find ? [2, 7] : [n];
     const lines = units.filter((u, k) =>
       (s.beams ?? []).some(
         ([i, l]) => u.includes(i) && (k < 9 ? /^r(ow|rail)/ : k < 18 ? /^c(ol|rail)/ : /^box/).test(l),
@@ -908,10 +967,15 @@ describe('your move', () => {
       placed: (i) => s.put?.[i] === n,
       // in the pattern, and the solver takes nothing out of it
       pattern: (i) => move.key.includes(i) && !cut.some((x) => x.startsWith(`${String(i)}:`)),
-      'no-note': (i) => !g[i] && !values(m[i] ?? 0).includes(n),
-      one: (i) => roof.filter((j) => sees(i, j)).length === 1,
-      outside: (i) => (roof.length ? !roof.some((j) => sees(i, j)) : !lines.some((u) => u.includes(i))),
+      'no-note': (i) => !g[i] && !values(m[i] ?? 0).some((d) => numbers.includes(d)),
+      one: (i) => seen(i) === 1,
+      outside: (i) => (pair.length ? seen(i) === 0 : !lines.some((u) => u.includes(i))),
     };
+    // every square that sees both and has the number is asked for, and no other
+    if (pair.length)
+      expect(m.flatMap((x, i) => (x & bit(n) && seen(i) === 2 && !move.key.includes(i) ? [i] : []))).toEqual(
+        [...asked].sort((a, b) => a - b),
+      );
     const said = new Map<Reason, string>();
     for (let i = 0; i < 81; i++) {
       const wrong = wrongTap(lesson, s, i);
@@ -926,8 +990,8 @@ describe('your move', () => {
         expect(values(m[i] ?? 0), p).toContain(Number(a ?? b));
         expect(cut).not.toContain(`${String(i)}:${a ?? b ?? ''}`);
       }
-      const none = /no (\d) in its notes/.exec(p)?.[1];
-      if (none) expect(values(m[i] ?? 0)).not.toContain(Number(none));
+      const none = /no (\d)(?: or (\d))? in its notes/.exec(p)?.slice(1) ?? [];
+      for (const d of none) if (d) expect(values(m[i] ?? 0)).not.toContain(Number(d));
       // a square whose notes "can stay" has some
       if (/its notes can stay/.test(p)) expect(values(m[i] ?? 0).length).toBeGreaterThan(0);
       expect(p, 'a reason, not "try again"').not.toMatch(/try|again|wrong/i);
@@ -949,6 +1013,34 @@ describe('your move', () => {
         expect(count(row, answer, n)).toBe(1);
       }
     }
+    // "one pattern square is 5"; "at least one of those is 6"; "one of them is always 6"
+    for (const t of [S.POINTING, S.BOXLINE, S.KITE, S.XYWING]) {
+      const { s, answer, n } = await yourMove(t);
+      const two = t === S.XYWING ? s.lit : s.open;
+      expect(two).toHaveLength(2);
+      if (t === S.POINTING || t === S.BOXLINE) expect(count(two, answer, n)).toBe(1);
+      else expect(count(two, answer, n)).toBeGreaterThan(0);
+    }
+    // whichever number the pivot is, one wing is left with the 6
+    const wing = await yourMove(S.XYWING);
+    for (const d of values(wing.m[wing.s.ring?.[0] ?? -1] ?? 0))
+      expect(wing.s.lit?.filter((i) => values((wing.m[i] ?? 0) & ~bit(d)).join() === '6')).toHaveLength(1);
+    // "one of them is all 9s"
+    const color = await yourMove(S.COLORING);
+    const nines = [color.s.markA, color.s.markB].map((c) => (count(c, color.answer, 9) ?? 0) / (c?.length ?? 1));
+    expect(nines.sort()).toEqual([0, 1]);
+    // "which other square sees both", "it sees both": of the empty ones, there's just the one besides the pivot
+    for (const t of [S.KITE, S.XYWING]) {
+      const { lesson, s, g } = await yourMove(t);
+      const both = g.flatMap((d, i) => (!d && pairOf(t, s).every((js) => js.some((j) => sees(i, j))) ? [i] : []));
+      expect(both.filter((i) => t === S.KITE || !s.ring?.includes(i))).toEqual(yourSquares(lesson, s));
+    }
+    // "no other square in the row can be 2 or 7"
+    const hidden2 = await yourMove(S.HIDDEN_SUBSET);
+    for (const i of hidden2.s.keep ?? [])
+      expect(values(hidden2.m[i] ?? 0).some((d) => d === 2 || d === 7)).toBe(
+        yourSquares(hidden2.lesson, hidden2.s).includes(i),
+      );
     const pair = await yourMove(S.NAKED_SUBSET);
     expect(pair.s.open?.map((i) => pair.answer[i]).sort()).toEqual([2, 9]);
     const elim = await yourMove(S.ELIM);
@@ -975,6 +1067,16 @@ describe('your move', () => {
     expect(all.over).toBe(true);
     expect(all.step.h).toBe('Right.');
     expect(ids(notePairs(all.step.cut, n))).toEqual(ids(notePairs(s.yours?.cut, n)));
+  });
+
+  it('finding a pair lights each square as it’s tapped, and strikes nothing', async () => {
+    const { lesson, s } = await yourMove(S.HIDDEN_SUBSET);
+    const [a = -1, b = -1] = yourSquares(lesson, s);
+    const one = yourStep(lesson, s, { did: [b], no: a + 1 });
+    expect([one.over, one.step.open, one.step.hi, one.step.cut]).toEqual([false, [b], { [b]: [2, 7] }, undefined]);
+    const all = yourStep(lesson, s, { did: [b, a], no: -1 });
+    expect([all.over, all.step.h, all.step.cut]).toEqual([true, 'Right.', undefined]);
+    expect(all.step.hi).toEqual({ [a]: [2, 7], [b]: [2, 7] });
   });
 
   it.each(WITH)('lesson %i: someone halfway through opens at the step they left, wherever it is now', async (t) => {

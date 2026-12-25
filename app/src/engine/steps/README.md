@@ -24,7 +24,7 @@ Worth knowing:
 - `keep` fades every square it doesn't list, so list the numbers in `put` too.
 - An outlined line (`rrail`, `crail`) runs over full notes and corner notes at the edge of a square. Fill the line instead (`row`, `col`).
 - `tap` without a pink square lets the reader find it. A wrong square shakes.
-- `yours` hands the move over (`your-move.ts`): the learner taps every square that loses a note (`cut`), or the one the number goes in (`put`), and the button still says Next. Put it just before the step that shows them, and don't let the board give them away: no `cut`, and no `keep` that fades only the wrong squares. Each reason in `no` is said only where it's true; the test asks the solver about all 81 squares.
+- `yours` hands the move over (`your-move.ts`): the learner taps every square that loses a note (`cut`), the one the number goes in (`put`), or the squares of the pattern (`find`), and the button still says Next. Put it before any step that shows them, and don't let the board give them away: no `cut`, and no `keep` that fades only the wrong squares. Each reason in `no` is said only where it's true; the test asks the solver about all 81 squares.
 - `push` lets you push numbers between their two squares, along a row or a column; the arrow is on the first one. Give each of the two ways its own step (`way`), with words that are true for the board as it then stands, however they got there. The first one says you can push.
 - `pink` changes what a screen reader calls the pink squares ("could be here" unless you set it), for the lesson or for one step.
 - Mastered's replay erases what the `pop` step crosses out, so the main example needs one.

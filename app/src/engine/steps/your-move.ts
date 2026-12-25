@@ -9,8 +9,8 @@ import { boardOf, notePairs, type StepLesson, type WatchStep } from './format';
  *  - placed: the number that has just gone in
  *  - pattern: one of the pattern's own squares
  *  - no-note: nothing in its notes that could go (or the number that goes in isn't there)
- *  - one: it sees only one of the two squares that rule a number out
- *  - outside: it's in none of the rows, columns or boxes the move is about, or it sees neither of the two squares */
+ *  - one: it sees only one of the two squares, or of the two colors, that rule a number out
+ *  - outside: it's in none of the rows, columns or boxes the move is about, or it sees neither of the two */
 export type Reason = 'number' | 'placed' | 'pattern' | 'no-note' | 'one' | 'outside';
 
 export interface YourMove {
@@ -18,10 +18,13 @@ export interface YourMove {
   cut?: WatchStep['cut'];
   /** Or tap the one square the lesson's number goes in. */
   put?: number;
+  /** Or find the pattern: tap each of these squares, which have these numbers in their notes. Nothing is erased. */
+  find?: Readonly<Partial<Record<number, readonly number[]>>>;
   /** The pattern's own squares: they keep their notes. */
   pattern?: readonly number[];
-  /** What rules the notes out: seeing both of these two squares. Without it, being in one of the step's lines (`beams`). */
-  both?: readonly [number, number];
+  /** What rules the notes out: seeing both of these two squares, or a square of each of these two colors. Without it,
+   *  being in one of the step's lines (`beams`). */
+  both?: readonly [number, number] | readonly [readonly number[], readonly number[]];
   /** What a wrong tap says. `number` and `no-note` have words of their own when these leave them out. */
   no: Partial<Record<Reason, string>>;
   /** What it says once every square is tapped, and what the step then draws over what it had. */
@@ -36,12 +39,13 @@ export interface Taps {
 }
 export const NO_TAPS: Taps = { did: [], no: -1 };
 
-/** The notes to take out, as [square, number] pairs. */
-const cuts = (lesson: StepLesson, step: WatchStep) => notePairs(step.yours?.cut, boardOf(lesson, step).n);
+/** The notes the taps are about, as [square, number] pairs: the ones to take out, or the ones to find. */
+const asked = (lesson: StepLesson, step: WatchStep) =>
+  notePairs(step.yours?.cut ?? step.yours?.find, boardOf(lesson, step).n);
 
 /** The squares to tap. */
 export const yourSquares = (lesson: StepLesson, step: WatchStep): number[] =>
-  step.yours?.put === undefined ? [...new Set(cuts(lesson, step).map(([i]) => i))] : [step.yours.put];
+  step.yours?.put === undefined ? [...new Set(asked(lesson, step).map(([i]) => i))] : [step.yours.put];
 
 /** Every square of these lines, each named by a square in it. */
 const inLines = (step: WatchStep, i: number): boolean =>
@@ -58,8 +62,8 @@ export function wrongTap(lesson: StepLesson, step: WatchStep, i: number): { why:
   const yours = step.yours;
   if (!yours || yourSquares(lesson, step).includes(i)) return null;
   const { g, m, n } = boardOf(lesson, step);
-  const numbers = yours.put === undefined ? cuts(lesson, step).map(([, d]) => d) : [n];
-  const seen = yours.both?.filter((j) => peers[i]?.includes(j)).length;
+  const numbers = yours.put === undefined ? asked(lesson, step).map(([, d]) => d) : [n];
+  const seen = yours.both?.filter((js) => [js].flat().some((j) => peers[i]?.includes(j))).length;
   const true_: Record<Reason, boolean> = {
     number: !!g[i],
     placed: !!step.put?.[i],
@@ -73,11 +77,10 @@ export function wrongTap(lesson: StepLesson, step: WatchStep, i: number): { why:
     ...(n ? { 'no-note': `This square has no ${String(n)} in its notes.` } : {}),
     ...yours.no,
   };
-  // where a number goes in, "look in the column" comes before what's in the square's notes
-  const order: Reason[] =
-    yours.put === undefined
-      ? ['number', 'placed', 'pattern', 'no-note', 'one', 'outside']
-      : ['number', 'placed', 'pattern', 'outside', 'no-note'];
+  // where there's a square to find, "look in the column" comes before what's in the square's notes
+  const order: Reason[] = yours.cut
+    ? ['number', 'placed', 'pattern', 'no-note', 'one', 'outside']
+    : ['number', 'placed', 'pattern', 'outside', 'no-note'];
   for (const why of order) {
     const p = words[why];
     if (true_[why] && p) return { why, p };
@@ -90,9 +93,10 @@ export function yourStep(lesson: StepLesson, step: WatchStep, { did, no }: Taps)
   const yours = step.yours;
   if (!yours) return { step, over: true };
   const over = yourSquares(lesson, step).every((i) => did.includes(i));
-  const cut: Record<number, number[]> = {};
-  for (const [i, d] of cuts(lesson, step)) if (did.includes(i)) (cut[i] ??= []).push(d);
-  const now = did.length && yours.put === undefined ? { ...step, cut } : step;
+  const notes: Record<number, number[]> = {};
+  for (const [i, d] of asked(lesson, step)) if (did.includes(i)) (notes[i] ??= []).push(d);
+  const drawn = yours.cut ? { cut: notes } : yours.find ? { open: did, hi: notes } : {};
+  const now = did.length ? { ...step, ...drawn } : step;
   if (over) return { step: { ...now, ...yours.then, id: `${step.id}-right`, h: 'Right.', p: yours.right }, over };
   const wrong = no < 0 ? null : wrongTap(lesson, step, no);
   return { step: wrong ? { ...now, id: `${step.id}-${wrong.why}`, p: wrong.p } : now, over };

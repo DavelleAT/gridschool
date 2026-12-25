@@ -44,6 +44,22 @@ export const lesson: StepLesson = {
       keep: ROW,
     },
     {
+      id: 'your-move',
+      part: 'what',
+      h: 'Your move',
+      p: 'Where can the 2 and the 7 go in this {beam|row}? Look through the notes, then tap the two squares.',
+      beams: [row],
+      keep: ROW,
+      yours: {
+        find: BOTH,
+        no: {
+          outside: 'This square isn’t in the {beam|row} we’re looking at.',
+          'no-note': 'This square has no 2 or 7 in its notes.',
+        },
+        right: 'No other square in the {beam|row} can be 2 or 7.',
+      },
+    },
+    {
       id: 'group-digits',
       part: 'what',
       h: 'Where can the 2 go?',

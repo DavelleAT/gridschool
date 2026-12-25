@@ -160,6 +160,27 @@ export const lesson: StepLesson = {
       ...all,
     },
     {
+      id: 'your-move',
+      part: 'why',
+      h: 'Your move',
+      p: 'Which other square sees a {circle|circle} and a {diamond|diamond}? Tap the 9 that has to go.',
+      solo: 9,
+      markA: CIRCLES,
+      markB: DIAMONDS,
+      lines: LINKS,
+      yours: {
+        cut: [BOTH],
+        pattern: SEVEN,
+        both: [CIRCLES, DIAMONDS],
+        no: {
+          pattern: 'This 9 is in the chain, so it stays.',
+          one: 'This square sees only one color, so its 9 can stay.',
+          outside: 'This square doesn’t see either color, so its 9 can stay.',
+        },
+        right: 'It sees both colors, and one of them is all 9s.',
+      },
+    },
+    {
       id: 'contradiction',
       part: 'why',
       h: 'What if this were 9?',

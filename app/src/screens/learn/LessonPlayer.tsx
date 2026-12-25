@@ -165,7 +165,7 @@ function Player({ t, go, readOnly, lesson, at: first }: StageProps & { lesson: S
     const done = yourStep(lesson, step, next).over;
     feedback(done ? 'right' : 'place');
     // the last one has its line, which is read out
-    if (!done) announce('Ruled out.');
+    if (!done) announce(step.yours?.find ? 'That’s one of them.' : 'Ruled out.');
   };
   const onPress = (i: number) => {
     if (step.yours) onYours(i);

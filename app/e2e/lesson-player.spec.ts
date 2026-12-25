@@ -57,17 +57,17 @@ const STEPS = {
   corner: 14,
   center: 13,
   nakedsubset: 19,
-  hiddensubset: 19,
-  pointing: 17,
-  boxline: 17,
+  hiddensubset: 20,
+  pointing: 18,
+  boxline: 18,
   strong: 15,
   xwing: 20,
   skyscraper: 18,
-  kite: 16,
+  kite: 17,
   er: 17,
-  colouring: 21,
+  colouring: 22,
   swordfish: 20,
-  xywing: 15,
+  xywing: 16,
   xyzwing: 17,
   wwing: 16,
   together: 16,
@@ -546,7 +546,20 @@ test('Scanning step 5: the right square moves on, a wrong one doesn’t, and Sho
   await expect(page.locator('.board-cell[data-i="77"]')).toHaveText('3');
 });
 
-for (const lesson of ['hiddensingle', 'elim', 'nakedsubset', 'xwing', 'skyscraper', 'swordfish'])
+for (const lesson of [
+  'hiddensingle',
+  'elim',
+  'nakedsubset',
+  'hiddensubset',
+  'pointing',
+  'boxline',
+  'xwing',
+  'skyscraper',
+  'kite',
+  'colouring',
+  'swordfish',
+  'xywing',
+])
   for (const bigger of [false, true])
     test(`your move, ${lesson}${bigger ? ', Bigger text' : ''}: every reason fits, nothing moves, and it’s done in any order`, async ({
       page,

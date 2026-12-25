@@ -91,6 +91,24 @@ export const lesson: StepLesson = {
       keep: THREE,
     },
     {
+      id: 'your-move',
+      part: 'why',
+      h: 'Your move',
+      p: 'Which other square sees both {lit|wings}? Tap the 6 that has to go.',
+      ...pattern,
+      yours: {
+        cut: [TARGET],
+        pattern: WINGS,
+        both: [ACROSS, DOWN],
+        no: {
+          pattern: 'This 6 is in a {lit|wing}, so it stays.',
+          one: 'This square sees only one {lit|wing}, so its 6 can stay.',
+          outside: 'This square doesn’t see either {lit|wing}, so its 6 can stay.',
+        },
+        right: 'It sees both {lit|wings}, and one of them is always 6.',
+      },
+    },
+    {
       id: 'contradiction',
       part: 'why',
       h: 'Try a square that sees both',
