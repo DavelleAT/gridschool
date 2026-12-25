@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion -- Board indices and legacy message interpolation follow the engine contracts. */
 // Technique IDs, skill flags, solver ranking and teaching order.
 export const S = {
   SCAN: 0,
@@ -96,7 +95,6 @@ export const techRank: Partial<Record<Technique, number>> = {
   [S.WWING]: 7.2,
   [S.XYZWING]: 7.5,
 };
-export const toolsUpTo = (t: Technique) => logicOrder.filter((x) => techRank[x]! <= techRank[t]!);
 // Skill map sections, easiest first: the main path. Lesson ids index T. Basics teaches solving before note styles
 // (owner, 12/9, audit E4): Scanning, Full notes, Elimination, then the singles.
 export const GROUPS: [string, string, Technique[]][] = [

@@ -13,7 +13,6 @@ const { patches, renames } = JSON.parse(readFileSync(new URL('../intended.json',
   patches: Patch[];
   renames: [from: string, to: string][];
 };
-export const intendedPatches: readonly Patch[] = patches;
 
 /** Apply every patch for js/<name>.js; each 'from' must occur exactly once (at least once with all), or it is stale. */
 export function patchLegacy(name: string, src: string): string {

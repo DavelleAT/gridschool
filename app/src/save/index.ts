@@ -13,25 +13,21 @@ export type {
 export type { WriterState } from './writer';
 export type { StorageAdapter } from './storage';
 export { localStorageAdapter, memoryAdapter } from './storage';
-export { DEFAULT_SETTINGS, LESSON_COUNT, readPlayGame, playGameKey, hasNoProgress } from './model';
+export { DEFAULT_SETTINGS, readPlayGame, playGameKey, hasNoProgress } from './model';
 export { RESTORE_MESSAGES } from './backup';
 export type { ProgressSummary } from './backup';
 export {
-  accuracy,
   didToday,
   kindStreak,
   markIntro,
   markPractice,
   markWelcomed,
-  masteredOf,
   recordSolve,
   setPlayGame,
-  skillStatus,
   startOver,
   updateLesson,
-  weekStrip,
   markShapesTip,
 } from './actions';
-export { LESSON_IDS, isLessonId } from './ids';
+export { LESSON_IDS } from './ids';
 export { localDay } from './legacy';
 export type * from './types';

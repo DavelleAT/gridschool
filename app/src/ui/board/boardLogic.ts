@@ -206,17 +206,6 @@ export const lineOf = (a: number, b: number): UnitName =>
 /** The row, column or box they share, as a number: 0-8 rows, 9-17 columns, 18-26 boxes (the engine's units). */
 export const unitOf = (a: number, line: UnitName): number =>
   line === 'row' ? rowOf(a) : line === 'column' ? 9 + colOf(a) : 18 + boxOf(a);
-const inUnit = (u: number, i: number) => (u < 9 ? rowOf(i) === u : u < 18 ? colOf(i) === u - 9 : boxOf(i) === u - 18);
-
-/** The square the digit in i clashes with: its row first, then column, then box; the nearest one there. */
-export function clashOf(values: readonly number[], i: number): { to: number; where: UnitName } | null {
-  for (const [where, cells] of unitsOf(i)) {
-    const to = cells.filter((j) => j !== i && values[j] === values[i]).sort((a, b) => apart(a, i) - apart(b, i))[0];
-    if (to !== undefined) return { to, where };
-  }
-  return null;
-}
-
 /** Every number the one in i clashes with, the nearest first, and the lines they share, in the order they're named. */
 export function clashesOf(
   values: readonly number[],
@@ -292,8 +281,6 @@ export const beamsOf = (i: number): Beam[] => [
   { unit: 9 + colOf(i), from: i, delay: 0.06 },
   { unit: 18 + boxOf(i), from: i, delay: 0.12 },
 ];
-/** Is square i in unit u? */
-export const unitHas = inUnit;
 
 export const box3 = (n: number) => Math.floor(n / 3);
 /** Where a square sits: its row and column, and how many box lines come before it. */

@@ -27,9 +27,6 @@ if (typeof window !== 'undefined') {
 export function setSoundEnabled(on: boolean): void {
   enabled = on;
 }
-export function soundEnabled(): boolean {
-  return enabled;
-}
 
 /** The unlocked context, made on first use (always inside a tap's handler chain). Null where there's no Web Audio. */
 function ac(): AudioContext | null {

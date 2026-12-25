@@ -1,7 +1,6 @@
 // One live region for the whole app (#app-live, written into index.html so it's there from page load). A status line
 // inserted with its text already in it is the pattern VoiceOver on iOS most often skips (audit D1, D3, D8), so toasts,
 // the coach, digits placed and answer feedback are spoken through this one region instead.
-import { useEffect } from 'react';
 
 const ID = 'app-live';
 /** The region empties first and fills a moment later, so the same line twice in a row is heard twice. */
@@ -48,29 +47,6 @@ export function clearAnnounce(): void {
   if (pending) return;
   const el = document.getElementById(ID);
   if (el) el.textContent = '';
-}
-
-/** Speaks the line whenever it changes to something new (an empty line says nothing). */
-export function useAnnounce(text: string | null | undefined): void {
-  useEffect(() => {
-    if (text) announce(text);
-  }, [text]);
-}
-
-/** useAnnounce where a hook can't go (after an early return): renders nothing. */
-export function Announce({ text }: { text: string }): null {
-  useAnnounce(text);
-  return null;
-}
-
-/** Lines read out as one: each ends with a full stop unless it already ends with one, ! or ?, so a title such as
- *  "Right! Spot on." and the text under it never make "Spot on.." or "Right!." (E2). Empty lines are left out. */
-export function sayLines(...lines: (string | null | undefined)[]): string {
-  return lines
-    .map((l) => (l ?? '').replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .map((l) => (/[.!?:…]$/.test(l) ? l : l + '.'))
-    .join(' ');
 }
 
 /** What a screen reader hears after a digit goes in: "7 placed", or "7 is not right." and the count, when shown. */

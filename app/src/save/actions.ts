@@ -1,6 +1,6 @@
 // Common changes (recipes for store.update) and what the screens read from a save (selectors). Pure functions.
-import { freshLesson, kindStreakOf, localDay, trimDays, trimDid, weekOf, type WeekDay } from './legacy';
-import { LESSON_COUNT, freshSave, masteredCount, playGameKey } from './model';
+import { freshLesson, kindStreakOf, localDay, trimDays, trimDid } from './legacy';
+import { freshSave, playGameKey } from './model';
 import type { Recipe } from './store';
 import type { IntroState, LessonProgress, PlayGameSave, SaveV1, StreakKind } from './types';
 
@@ -81,25 +81,10 @@ export const startOver: Recipe = (s) => {
 
 // ---------------------------------------------------------------- selectors
 
-export const masteredOf = (s: SaveV1): number => masteredCount(s.learn.lessons);
-export { LESSON_COUNT };
 export const kindStreak = (s: SaveV1, now = new Date()): number => kindStreakOf(s.today, now);
-/** Today's week strip: the seven days ending today (D31). */
-export const weekStrip = (s: SaveV1, now = new Date()): WeekDay[] => weekOf(s.today, now, true);
 /** Today's three: which kinds were finished today */
 export const didToday = (s: SaveV1, kind: StreakKind, now = new Date()): boolean =>
   (s.today.streak.did[localDay(now)] ?? []).includes(kind);
-
-/** Right answers in the last n attempts, as a percentage (null with none). */
-export function accuracy(s: SaveV1, id: string, n = Infinity): number | null {
-  const a = (s.learn.lessons[id]?.attempts ?? []).slice(-n);
-  return a.length ? Math.round((100 * a.filter((x) => x.ok).length) / a.length) : null;
-}
-export function skillStatus(s: SaveV1, id: string): 'Mastered' | 'Learning' | 'Not started' {
-  const L = s.learn.lessons[id];
-  if (!L) return 'Not started';
-  return L.mastered ? 'Mastered' : L.seen || L.step || L.attempts.length ? 'Learning' : 'Not started';
-}
 
 /** The color-blind shapes setting has been mentioned (once, at the first mistake shown). */
 export const markShapesTip: Recipe = (s) => (s.app.shapesTip ? s : { ...s, app: { ...s.app, shapesTip: true } });

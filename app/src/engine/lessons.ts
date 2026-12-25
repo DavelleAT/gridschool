@@ -339,7 +339,6 @@ export const LOOK = [
   'Look for two squares with the same two notes that don’t share a row, column or box. Then look for a strong link on one of those numbers, with one end seeing each square.',
   'Pick a number and go box by box. Look for a box whose notes for it all sit in one row and one column. Then look outside the box for a strong link on that number, with one end in line with that row or column.',
 ];
-export const N = T.length;
 export const IDS = T.map((x) => x.id);
 export const tIndex = (id: string) => IDS.indexOf(id);
 // The next skill (Next skill buttons): the next on the main path; in the side branch, Center after Corner, then back

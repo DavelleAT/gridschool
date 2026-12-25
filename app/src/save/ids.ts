@@ -26,7 +26,6 @@ export const LESSON_IDS = [
   'wwing',
   'er',
 ] as const;
-export type LessonId = (typeof LESSON_IDS)[number];
 
 /** Saves before v4 listed lessons by position, in this order. Never edit: it is how old saves are read. */
 export const V3_ORDER: readonly string[] = [
@@ -50,9 +49,6 @@ export const GROUP_NAMES: readonly string[] = ['Basics', 'Intermediate', 'Advanc
 
 /** Play's four difficulties, by index (0 easy ... 3 hardest). */
 export const PLAY_LEVELS = 4;
-
-const LESSON_SET: ReadonlySet<string> = new Set(LESSON_IDS);
-export const isLessonId = (x: unknown): x is LessonId => typeof x === 'string' && LESSON_SET.has(x);
 
 /** The live app's saved keys. The new app may only READ these before the switch (plan step 8). */
 export const LIVE_KEYS = {
