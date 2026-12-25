@@ -385,8 +385,10 @@ export function Board({
       if (solved) k.push(i === solved.last ? 'is-last' : v === solved.star ? 'is-star' : 'is-done');
       for (const m of ms) k.push(`m-${m}`);
 
+      const written = (d: number) => st.notes.includes(d) || st.corner.includes(d) || st.center.includes(d);
       const noteClass = (d: number) => {
-        const m = nm?.[d] ?? (same === d ? 'seen' : undefined);
+        // the picked number lights up only where it's written: full notes draw every slot, the empty ones too
+        const m = nm?.[d] ?? (same === d && written(d) ? 'seen' : undefined);
         return m ? `n-${m}` : undefined;
       };
       let inner: ReactNode = null;

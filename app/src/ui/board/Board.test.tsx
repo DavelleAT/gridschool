@@ -133,6 +133,32 @@ describe('Board look', () => {
     // a placed digit hides its square's notes
     expect(cells[0]?.querySelector('.board-notes')).toBeNull();
   });
+  it('a picked number lights only the notes where it is written: full, corner and center', () => {
+    const at = (all: Record<number, number[]>) => Array.from({ length: 81 }, (_, i) => all[i] ?? []);
+    // the 5 at the top left is picked; squares 2, 5 and 7 hold a 5 in their notes, 3, 6 and 8 don't
+    const { cells } = setup({
+      selected: 0,
+      notes: at({ 2: [4, 5], 3: [2, 4] }),
+      corner: at({ 5: [1, 5], 6: [1, 9] }),
+      center: at({ 7: [5, 8], 8: [2, 8] }),
+    });
+    const lit = (i: number) => [...(cells[i]?.querySelectorAll('.n-seen') ?? [])].map((n) => n.textContent);
+    expect([2, 5, 7].map(lit)).toEqual([['5'], ['5'], ['5']]);
+    expect([3, 6, 8].map(lit)).toEqual([[], [], []]);
+  });
+  it('a lesson’s own marks stay on their slots, written or not', () => {
+    const { cells } = setup({
+      selected: 0,
+      notes: Array.from({ length: 81 }, (_, i) => (i === 2 ? [4] : [])),
+      noteMarks: { 2: { 4: 'cut', 5: 'missing', 6: 'no' }, 3: { 5: 'missing' } },
+    });
+    const slots = (i: number) =>
+      [...(cells[i]?.querySelectorAll('.board-notes i') ?? [])].flatMap((n, k) =>
+        n.className ? [`${String(k + 1)} ${n.className} ${n.textContent}`] : [],
+      );
+    expect(slots(2)).toEqual(['4 n-cut 4', '5 n-missing 5', '6 n-no ']);
+    expect(slots(3)).toEqual(['5 n-missing 5']);
+  });
   it('lesson marks and color-blind shapes', () => {
     const { cells } = setup({ marks: { 2: ['area', 'alone'], 3: 'right' }, shapes: true });
     expect(cells[2]?.className).toContain('m-area');
