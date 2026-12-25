@@ -282,7 +282,7 @@ test.describe('behavior', () => {
       // plain words first (audit C17); the second rung names the technique only once its Watch is done, and this
       // player has learned nothing yet (C2), so it says where and what to look for
       if (word === 'Hint') await expect(line(page)).toHaveText(/^(One|Some) .+ Find it\?$/);
-      if (word === 'Where?') await expect(line(page)).toHaveText(/^Look in .+ \(outlined\)\. [A-Z][^’]+\.$/);
+      if (word === 'Where?') await expect(line(page)).toHaveText(/^Look in [^(]+\. [A-Z][^’(]+\.$/);
     }
     // the last rung: the numbers that prove it, two of them at most with their eyes open, and the one square left
     await expect(board(page).locator('.m-alone')).toHaveCount(1);
@@ -294,9 +294,8 @@ test.describe('behavior', () => {
     await expect(hintKey(page)).toHaveText('Hint');
     // the key counts the hints used, for screen readers
     await expect(hintKey(page)).toHaveAccessibleName('Hint, 1 hint used');
-    // why is this digit here? (the digit Do it placed is selected)
-    await page.getByRole('button', { name: 'Why is this number here?' }).click();
-    await expect(line(page)).toHaveText(/\d/);
+    // the coach has just said why (T9): only a number you put in yourself has the question
+    await expect(page.getByRole('button', { name: 'Why is this number here?' })).toHaveCount(0);
   });
 
   test('a hint after your own number doesn’t replay its green moment', async ({ page }) => {
@@ -1343,7 +1342,11 @@ test('320x568: long words, closed, then Pause and back: still closed, and the pu
   test.skip(!test.info().project.name.endsWith('-phone'), 'sets its own phone size');
   await page.setViewportSize({ width: 320, height: 568 });
   await startEasy(page);
-  for (let k = 0; k < 3; k++) await page.keyboard.press('h');
+  // an easy puzzle's hints fit (T10): a number that has just one place left in its column has the longer reason
+  const g = await startPlay(0, 0, 'coach');
+  await board(page).locator('[data-i="12"]').click();
+  await page.keyboard.press(String(g.solution[12]));
+  await page.getByRole('button', { name: 'Why is this number here?' }).click();
   await page.locator('.stage-words').getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Keep playing' }).click({ timeout: 4000 });
