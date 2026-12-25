@@ -196,9 +196,9 @@ export function canonical(puzzle: string) {
 
 /**
  * Every board the app already has that a new puzzle could repeat (it has as few numbers), as canonical strings: Play's
- * puzzles, and the lesson, Practice and Use it boards.
+ * puzzles, and the lesson, Practice and Use it boards. `range`: how many numbers the new ones have.
  */
-export async function existingPuzzles() {
+export async function existingPuzzles(range: { min: number; max: number } = GIVENS) {
   const boards = Object.values(await loadPlayLibrary()).flatMap((level) => level.map(([p]) => p));
   for (const t of Object.keys(catalog).map(Number) as Technique[])
     for (const kind of ['ex', 'drill', 'none', 'apply', 'watch'] as const)
@@ -208,5 +208,5 @@ export async function existingPuzzles() {
     for (const g of [lesson.g, ...lesson.steps.map((s) => s.g)]) if (g) boards.push(g.join(''));
   }
   const givens = (p: string) => read(p).filter(Boolean).length;
-  return new Set(boards.filter((p) => givens(p) >= GIVENS.min && givens(p) <= GIVENS.max).map(canonical));
+  return new Set(boards.filter((p) => givens(p) >= range.min && givens(p) <= range.max).map(canonical));
 }
