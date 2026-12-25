@@ -64,6 +64,7 @@ import { SkillPic } from '../../ui/SkillPic';
 import { SolvedStage } from '../../ui/stage/SolvedStage';
 import { Stage, StageMeter, type StageButton } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
+import { useWakeLock } from '../../ui/useWakeLock';
 import { useShapesTip } from '../shapesTip';
 import { AskStage } from './AskStage';
 import type { StageProps } from './Lesson';
@@ -215,6 +216,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   const status = useSaveStatus();
   const [settings] = useSettings();
   const lessons = useSave((x) => x.learn.lessons);
+  useWakeLock(!readOnly && !s.done);
   const L = useSave((x) => lessonOf(x, t));
   // it takes the place of the line that's there when nothing has happened
   const tip = useShapesTip(!s.msg && !s.done);
@@ -558,6 +560,7 @@ function NotesPuzzle(props: PuzzleProps & { session: UseItNotes; setSession: (s:
   const { update } = useSaveActions();
   const L = useSave((x) => lessonOf(x, t));
   const task = s.multi;
+  useWakeLock(!readOnly && task.state !== 'right');
   const put = (q: Question | UseItNotes, lesson?: LessonChange, more?: Recipe) => {
     const next: UseItNotes = 'multi' in q ? q : { ...s, multi: q };
     set(next);

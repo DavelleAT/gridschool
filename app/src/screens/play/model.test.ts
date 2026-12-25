@@ -25,6 +25,8 @@ import {
   LEVELS,
   clashAt,
   countWarning,
+  doneWords,
+  lastPlaced,
   percentDone,
   practiceLink,
   restartPuzzle,
@@ -190,8 +192,25 @@ describe('Paused', () => {
     expect(percentDone([0, ...Array<number>(80).fill(1)], long)).toBe(98);
   });
   it('rests the number with the most left to place', () => {
-    expect(restingNumber([1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9])).toBe(3);
+    expect(restingNumber([0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9])).toBe(3);
     expect(restingNumber([])).toBe(1);
+  });
+  it('a full board says only that: not 100% done, and not which number is one short', async () => {
+    const g = await startPlay(0, 0, 'coach', prefs);
+    const at = g.given.indexOf(0);
+    expect(doneWords(g.given, g.given)).toBe('0% done');
+    expect(
+      doneWords(
+        g.solution.map((n, i) => (i === at ? 0 : n)),
+        g.given,
+      ),
+    ).toMatch(/^9\d% done$/);
+    const rests = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => {
+      const b = g.solution.map((n, i) => (i === at ? d : n));
+      expect(doneWords(b, g.given)).toBe('Board full');
+      return restingNumber(b);
+    });
+    expect(new Set(rests).size).toBe(1);
   });
   it('Start over drops this puzzle’s saved game and nothing else', () => {
     const s = freshSave();
@@ -199,6 +218,47 @@ describe('Paused', () => {
     const next = restartPuzzle(0, 4)({ ...s, play: { ...s.play, cur: [4, 0, -1, -1], games } });
     expect(Object.keys(next.play.games)).toEqual(['play:1:0']);
     expect(next.play.cur).toEqual([4, 0, -1, -1]);
+  });
+});
+
+describe('the last number placed, read from the undo steps the save has always kept', () => {
+  const at = async () => {
+    const g = await startPlay(0, 0, 'coach', prefs);
+    const [a = 0, b = 0] = g.given.flatMap((n, i) => (n ? [] : [i]));
+    const right = (i: number) => g.solution[i] ?? 0;
+    const put = (x: PlayGame, i: number, n: number) => playEnter({ ...x, selected: i }, n, prefs, 0);
+    return { g, a, b, right, put };
+  };
+  const reopened = (g: PlayGame) =>
+    startPlay(g.L, g.s, g.mode, prefs, JSON.parse(JSON.stringify(savePlay(g))) as never);
+
+  it('the same for a right number, a wrong one and one put over another, after a reload too', async () => {
+    const { g, a, right, put } = await at();
+    const wrong = (right(a) % 9) + 1;
+    expect(lastPlaced(g)).toBeNull();
+    for (const x of [put(g, a, right(a)), put(g, a, wrong), put(put(g, a, wrong), a, right(a))]) {
+      expect(lastPlaced(x)).toBe(a);
+      expect(lastPlaced(await reopened(x))).toBe(a);
+    }
+  });
+  it('nothing after a note, an erase, an undo, or an undo and a redo of some of it', async () => {
+    const { g, a, b, right, put } = await at();
+    const one = put(g, a, right(a));
+    const two = put(one, b, right(b));
+    expect(lastPlaced({ ...put({ ...one, noteMode: true }, b, 5) })).toBeNull();
+    expect(lastPlaced(put(one, a, 0))).toBeNull();
+    const undone = playHistory(two, 'undo');
+    expect(lastPlaced(undone)).toBeNull();
+    expect(lastPlaced(await reopened(undone))).toBeNull();
+    expect(lastPlaced(playHistory(playHistory(undone, 'undo'), 'redo'))).toBeNull();
+    // a number after an undo is a new last one
+    expect(lastPlaced(put(undone, b, right(b)))).toBe(b);
+  });
+  it('nothing when the save doesn’t say: no undo steps, or a board that changed by more', async () => {
+    const { g, a, b, right, put } = await at();
+    const two = put(put(g, a, right(a)), b, right(b));
+    expect(lastPlaced({ ...two, undo: [] })).toBeNull();
+    expect(lastPlaced({ ...two, undo: two.undo.slice(0, 1) })).toBeNull();
   });
 });
 

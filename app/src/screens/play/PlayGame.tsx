@@ -19,6 +19,7 @@ import { PuzzlePad } from '../../ui/board/Tools';
 import { usePadHold } from '../../ui/board/usePadHold';
 import { usePuzzleKeys } from '../../ui/board/usePuzzleKeys';
 import { StageTop } from '../../ui/ScreenHeader';
+import { useWakeLock } from '../../ui/useWakeLock';
 import { Stage, StageMeter } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
 import { useShapesTip } from '../shapesTip';
@@ -76,6 +77,7 @@ export function PlayGame() {
   const [read, setRead] = useState('');
   const [picked, setPicked] = useState('');
   const { game: g, prefs } = api;
+  useWakeLock(api.canAct);
   // the first mistake shown mentions the color-blind shapes, once (E7): a wrong number as it goes in, or, with Show
   // mistakes off, the ones "Yes, check" found (Codex R7b #5). Nothing is shown before that Yes, so nothing is said
   const about = g ? wordsOf(g, api, settings.showMistakes) : '';
@@ -235,6 +237,7 @@ export function PlayGame() {
         highlightSame={settings.highlightMatching && !hint}
         shapes={settings.colorBlindShapes}
         flash={api.flash}
+        last={api.last}
       />
       <StageSide
         words={words}

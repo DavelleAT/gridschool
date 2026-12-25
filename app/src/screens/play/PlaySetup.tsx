@@ -1,6 +1,7 @@
 // Play is a column: the four levels, one under another. The chosen one's square grows into a box and the top of its next
 // puzzle deals itself out beside it. A puzzle left open comes first, with a small picture of its board; a level keeps one
-// puzzle at a time, so any others left open are rows under it, and starting over one asks first.
+// puzzle at a time, so any others left open are rows under it, and starting over one asks first. With one open, both parts
+// draw in (Play.css, .play-open), so the new puzzle's button still shows above the tab bar.
 import { useState, type CSSProperties } from 'react';
 import { useSave, useSaveActions, useSaveStatus, useSettings, type PlayMode } from '../../save';
 import { navigate } from '../../shell/router';
@@ -39,20 +40,22 @@ function Resume({ L, onOpen }: { L: LevelIndex; onOpen: () => void }) {
             </i>
           ))}
         </div>
-        <div>
+        <div className="play-resume-side">
           <h2 id="play-resume-level">{levelName(L)}</h2>
-          <p>{done}</p>
-          {showTimer ? (
-            <p>
-              <span aria-hidden="true">{clock(elapsed)}</span>
-              <span className="sr-only">{clockWords(elapsed)}</span>
-            </p>
-          ) : null}
+          <div className="play-resume-facts">
+            <p>{done}</p>
+            {showTimer ? (
+              <p>
+                <span aria-hidden="true">{clock(elapsed)}</span>
+                <span className="sr-only">{clockWords(elapsed)}</span>
+              </p>
+            ) : null}
+          </div>
+          <Button onClick={onOpen} aria-describedby="play-resume-level">
+            Keep playing
+          </Button>
         </div>
       </div>
-      <Button onClick={onOpen} aria-describedby="play-resume-level">
-        Keep playing
-      </Button>
     </section>
   );
 }
@@ -60,11 +63,14 @@ function Other({ L, onOpen }: { L: LevelIndex; onOpen: () => void }) {
   return <ItemRow say="Keep playing:" title={levelName(L)} note={useOpenPuzzle(L)?.done} onClick={onOpen} />;
 }
 
-/** The top of a level's next puzzle: its first three rows, from the fourth column on. */
-function Deal({ L }: { L: LevelIndex }) {
+/** The top of a level's next puzzle: its first three rows, from the fourth column on; `whole` with a
+ *  puzzle open, when the level's box is smaller. */
+function Deal({ L, whole }: { L: LevelIndex; whole: boolean }) {
   const next = useSave((s) => s.play.n[L] ?? 0);
   const given = useGiven(L, next);
-  const squares = [0, 1, 2].flatMap((r) => [3, 4, 5, 6, 7, 8].map((c) => given?.[r * 9 + c] ?? 0));
+  const squares = [0, 1, 2].flatMap((r) =>
+    (whole ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [3, 4, 5, 6, 7, 8]).map((c) => given?.[r * 9 + c] ?? 0),
+  );
   return (
     <span className="play-deal" aria-hidden="true">
       {squares.map((n, i) => (
@@ -76,14 +82,15 @@ function Deal({ L }: { L: LevelIndex }) {
   );
 }
 
-function Levels({ value, onChange }: { value: LevelIndex; onChange: (L: LevelIndex) => void }) {
+function Levels({ value, onChange, whole }: { value: LevelIndex; onChange: (L: LevelIndex) => void; whole: boolean }) {
   // best times come from solves without a hint (P3, P4)
   const best = useSave((s) => s.stats.best);
+  const [{ showTimer }] = useSettings();
   const { onKeyDown, bind } = useRadio(ALL, value, onChange);
   return (
     <div className="play-column" role="radiogroup" aria-label="Level" onKeyDown={onKeyDown}>
       {ALL.map((L) => {
-        const time = best[L] ?? null;
+        const time = showTimer ? (best[L] ?? null) : null;
         const name = levelName(L);
         return (
           <button
@@ -96,7 +103,7 @@ function Levels({ value, onChange }: { value: LevelIndex; onChange: (L: LevelInd
               <b>{L + 1}</b>
             </span>
             {L === value ? (
-              <Deal L={L} />
+              <Deal L={L} whole={whole} />
             ) : (
               <span className="play-level-side">
                 <b>{name}</b>
@@ -136,7 +143,11 @@ export function PlaySetup() {
     setAsking(false);
   };
   return (
-    <div className="play">
+    <div
+      className={first === undefined ? 'play' : 'play play-open'}
+      // a row is 65px, and there are 16 over the first
+      style={others.length ? ({ '--others': `${String(others.length * 65 + 16)}px` } as CSSProperties) : undefined}
+    >
       <ScreenHeader title="Play" />
       <OtherTab className="play-other-tab" />
       {first !== undefined ? (
@@ -163,7 +174,7 @@ export function PlaySetup() {
           <h2 className="play-new">New puzzle</h2>
         </>
       ) : null}
-      <Levels value={pick} onChange={setPick} />
+      <Levels value={pick} onChange={setPick} whole={first !== undefined} />
       <div className="play-foot">
         <Segmented label="Help" choices={HOW} value={how} onChange={setHow} />
         <Button
@@ -203,7 +214,7 @@ export function PlaySetup() {
         ]}
       >
         {picked?.done
-          ? `Your ${name} puzzle is ${picked.done}. A new one ends it.`
+          ? `Your ${name} puzzle ${picked.board.includes(0) ? `is ${picked.done}` : 'has a full board'}. A new one ends it.`
           : `You left ${LEVELS[pick].article} ${name} puzzle open. A new one ends it.`}
       </Dialog>
     </div>
