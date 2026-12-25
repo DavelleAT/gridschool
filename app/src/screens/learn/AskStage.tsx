@@ -484,7 +484,9 @@ function useKeepFocus(
   const inside = useRef(false);
   useEffect(() => {
     const stage = foot.current?.closest('.stage');
-    const lost = document.activeElement === document.body || document.activeElement === null;
+    const at = document.activeElement;
+    // the right answer stays, switched off: Safari can still call it focused here, and only lets go of it later
+    const lost = at === document.body || at === null || at.matches(':disabled');
     if (inside.current && lost)
       (over ? foot.current?.querySelector<HTMLElement>('[data-lesson-key="main"]') : words.current)?.focus({
         preventScroll: true,

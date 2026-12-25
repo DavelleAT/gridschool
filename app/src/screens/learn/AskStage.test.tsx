@@ -1,5 +1,5 @@
 // A tap on a question's board: what it picks, and when it's the answer.
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   S,
@@ -109,4 +109,22 @@ it('Spot, where it says how many: the last square is the answer', () => {
   show({ ...q, sel: new Set(all.slice(0, 3)) });
   tap(last);
   expect(sels(onCheck)).toEqual([all]);
+});
+
+it('a right answer stays, switched off: the focus goes to Next even while the browser still calls it focused', () => {
+  const q = buildDrillTask(S.HIDDEN_SINGLE, 'explain', 'drill', 0, 0);
+  const { onCheck, show } = ask(q);
+  const text = (q.opts?.all ?? []).find((o) => o.right)?.text ?? '';
+  const choice = [...document.querySelectorAll<HTMLButtonElement>('.ask-choice')].find((c) =>
+    c.textContent.includes(text),
+  );
+  act(() => {
+    choice?.focus();
+  });
+  if (choice) fireEvent.click(choice);
+  const [checked] = onCheck.mock.calls[0] ?? [];
+  if (!checked) throw new Error('not checked');
+  show({ ...checked, state: 'right' });
+  expect(document.querySelector('.ask-choice.is-right')?.matches(':disabled')).toBe(true);
+  expect(document.activeElement?.textContent).toMatch(/^Next/);
 });
