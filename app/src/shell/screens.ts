@@ -59,6 +59,11 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
     nav: false,
     Component: lazyScreen(() => import('../screens/KeepScreen')),
   },
+  see: {
+    title: 'What do you see?',
+    nav: false,
+    Component: lazyScreen(() => import('../screens/SeeScreen')),
+  },
   welcome: {
     title: 'Welcome',
     nav: false,

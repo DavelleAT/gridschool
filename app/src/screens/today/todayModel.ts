@@ -2,6 +2,8 @@
 import {
   MAIN,
   ORDER,
+  SEE_LEAST,
+  SEE_SKILLS,
   isDue,
   keepOpen,
   keepSkills,
@@ -11,7 +13,17 @@ import {
   type Technique,
   type TodayHero,
 } from '../../engine';
-import { didToday, extraPlaying, hasNoProgress, kindStreak, localDay, readExtra, readPlayGame } from '../../save';
+import {
+  didToday,
+  extraPlaying,
+  hasNoProgress,
+  kindStreak,
+  localDay,
+  readExtra,
+  readPlayGame,
+  readSee,
+  type Turn,
+} from '../../save';
 import type { Level, LessonProgress, LessonStage, SaveV1, SpotProgress } from '../../save';
 import {
   lessonNext,
@@ -45,6 +57,24 @@ export function keepSkillsOf(s: SaveV1): Technique[] {
     if (sp) spots[t] = sp;
   });
   return keepSkills(lessons, spots);
+}
+
+/** The skills "What do you see?" is about: mastered, and they cross out notes. */
+export const seeSkillsOf = (s: SaveV1): Set<Technique> => new Set(SEE_SKILLS.filter((t) => lessonOf(s, t).mastered));
+
+/**
+ * Whose day it is on Today: the mix's, or "What do you see?"'s. They take turns, a day Today is opened each, so a skill
+ * that's due for the mix never waits more than one. The first turn is the mix's, unless it has had a day already.
+ */
+export function turnOf(s: SaveV1, now = new Date()): Turn {
+  if (seeSkillsOf(s).size < SEE_LEAST) return 'mix';
+  const { day, turn } = readSee(s);
+  const today = localDay(now);
+  if (day === today) return turn;
+  // the mix is done already, from its own address
+  if (didToday(s, 'keep', now)) return 'mix';
+  if (day) return turn === 'see' ? 'mix' : 'see';
+  return Object.values(s.today.streak.did).some((kinds) => kinds.includes('keep')) ? 'see' : 'mix';
 }
 
 // ---------------------------------------------------------------- the days
@@ -125,13 +155,18 @@ export type HeroView =
   | { k: 'intro' }
   /** every skill mastered: a mix of them to spot, or (with fewer than two that have Spot practice) a puzzle */
   | { k: 'keep' }
+  /** the same, on the days that are "What do you see?"'s */
+  | { k: 'see' }
   | { k: 'play' }
   | { k: 'lesson'; t: Technique; stage: LessonStage; parts: LessonPart[]; action: string; href: string };
 
 /** What's next on Today (the live app's upNextHero), or the intro on a first run. */
-export function heroOf(s: SaveV1): HeroView {
+export function heroOf(s: SaveV1, now = new Date()): HeroView {
   if (firstRun(s) && !s.app.intro) return { k: 'intro' };
-  if (MAIN.every((t) => lessonOf(s, t).mastered)) return { k: keepOpen(keepSkillsOf(s)) ? 'keep' : 'play' };
+  if (MAIN.every((t) => lessonOf(s, t).mastered)) {
+    if (turnOf(s, now) === 'see') return { k: 'see' };
+    return { k: keepOpen(keepSkillsOf(s)) ? 'keep' : 'play' };
+  }
   // Learn's own next skill (one rule for both screens, R4-C5)
   const t = upNext(s);
   const { label, href } = lessonNext(s, t);
@@ -144,7 +179,7 @@ export const firstRun = (s: SaveV1): boolean => hasNoProgress(s) && s.app.intro 
 // ---------------------------------------------------------------- the list
 
 export interface TodayItem {
-  k: 'back' | 'keep' | 'spot' | 'play';
+  k: 'back' | 'keep' | 'see' | 'spot' | 'play';
   name: string;
   /** Beside the name: a best time, or that it's done. A puzzle's percent comes later, with its first numbers. */
   note?: string;
@@ -159,6 +194,8 @@ export interface TodayList {
   /** Everything on the list is done, so nothing on Today is left open. */
   allDone: boolean;
 }
+
+export const SEE_NAME = 'What do you see?';
 
 /** "Spot X-Wings", "Spot naked singles". */
 export const spotName = (t: Technique): string => {
@@ -206,16 +243,22 @@ export function slipping(s: SaveV1, skills: readonly Technique[], now: Date): { 
 export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
   const all = keepSkillsOf(s);
   const up = hero.k === 'lesson' ? hero.t : -1;
-  const back = slipping(
-    s,
-    all.filter((t) => t !== up),
-    now,
-  );
-  // it has the mix's row to itself (with everything mastered the mix is what's next, so it has Spot's), and no other
-  // row names it too
+  // with everything mastered, the mix or "What do you see?" is what's next
+  const mixed = hero.k === 'keep' || hero.k === 'see';
+  const see = turnOf(s, now) === 'see';
+  // on the other's day the mix's row is taken, and this waits for tomorrow with the mix
+  const back =
+    see && !mixed
+      ? null
+      : slipping(
+          s,
+          all.filter((t) => t !== up),
+          now,
+        );
+  // it has the mix's row to itself (or Spot's, when the mix is what's next), and no other row names it too
   const skills = back ? all.filter((t) => t !== back.t) : all;
-  const gone = !back ? null : hero.k === 'keep' ? 'spot' : 'keep';
-  const engineHero: TodayHero = hero.k === 'lesson' ? hero : hero.k === 'keep' ? { k: 'keep' } : { k: 'play' };
+  const gone = !back ? null : mixed ? 'spot' : 'keep';
+  const engineHero: TodayHero = hero.k === 'lesson' ? hero : { k: mixed ? 'keep' : 'play' };
   const finished = new Set((['keep', 'spot', 'play'] as const).filter((k) => didToday(s, k, now)));
   const lastSkill = techOf(s.learn.last?.id ?? '');
   const rows = todayRows(engineHero, {
@@ -235,7 +278,8 @@ export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
     (rows.length > 1 || hero.k !== 'lesson' || didToday(s, 'lesson', now));
   const said = (done: boolean) => (done && !allDone ? 'done today' : undefined);
   const items = rows.map((r): TodayItem => {
-    if (r.k === 'keep') return item({ k: 'keep', name: 'Spot a mix of skills' }, said(r.done));
+    if (r.k === 'keep')
+      return item(see ? { k: 'see', name: SEE_NAME } : { k: 'keep', name: 'Spot a mix of skills' }, said(r.done));
     if (r.k === 'spot') {
       const t = Number(r.a.slice(5)) as Technique;
       const sp = engineSpot(lessonOf(s, t).spot);

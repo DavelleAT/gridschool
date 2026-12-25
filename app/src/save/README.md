@@ -71,6 +71,7 @@ return new objects for what changed and keep the rest (that's what makes section
 | merge.ts             | two saves of one player merged (the switch, a rollback and back): nothing either side made goes |
 | skillPuzzle.ts       | the puzzle for a skill, one record among the lesson sessions                                    |
 | extraPuzzles.ts      | puzzles typed in, sent or a day's, one record each, and the one being typed                     |
+| see.ts               | "What do you see?": its turn with the mix on Today, and the boards had                          |
 | undoSteps.ts         | a game's undo steps as only what changed, so ten open puzzles fit                               |
 | actions.ts           | common recipes (markPractice, recordSolve, setPlayGame, updateLesson) and selectors             |
 | hooks.ts             | useSave, useSettings, useSaveActions, useSaveStatus                                             |

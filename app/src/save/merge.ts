@@ -11,6 +11,7 @@
 import { localDay } from './legacy';
 import { mergedExtras } from './extraPuzzles';
 import { parseSave } from './model';
+import { mergedSee } from './see';
 import { mergedSkill } from './skillPuzzle';
 import type { Attempt, KeepProgress, LessonProgress, LessonStage, SaveV1, SpotProgress, StreakKind } from './types';
 
@@ -110,7 +111,13 @@ export function mergeSaves(app: SaveV1, live: SaveV1, recent: Recent, now: numbe
       },
       // unfinished Practice rounds, warm-ups and Use it puzzles: both sides' (the recent one's on the same key); and the
       // puzzle for a skill, whose counts take the higher; and every puzzle typed in, sent or a day's
-      sessions: { ...O.learn.sessions, ...R.learn.sessions, ...mergedSkill(R, O), ...mergedExtras(R, O) },
+      sessions: {
+        ...O.learn.sessions,
+        ...R.learn.sessions,
+        ...mergedSkill(R, O),
+        ...mergedExtras(R, O),
+        ...mergedSee(R, O),
+      },
     },
     today: {
       days: union(R.today.days, O.today.days).sort(),

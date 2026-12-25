@@ -32,10 +32,13 @@ export function App() {
   const where = [route.screen, ...route.rest].join('/');
   const page = def.sheets?.includes(route.rest[0] ?? '') ? route.screen : where; // what's under a sheet
   const notes = nav || page === 'settings'; // the pages that say "not saving" and "offline" at the top
-  // Learn, Keep sharp and Play show their own save-failed toast; a lesson, Keep sharp and Play their own
+  // Learn, Keep sharp and Play show their own save-failed toast; a lesson, Keep sharp, What do you see? and Play their own
   // "open in another tab" line with Use this tab
   const ownOtherTab =
-    route.screen === 'keep' || route.screen === 'play' || (route.screen === 'learn' && route.rest.length > 0);
+    route.screen === 'keep' ||
+    route.screen === 'see' ||
+    route.screen === 'play' ||
+    (route.screen === 'learn' && route.rest.length > 0);
   const first = useRef(true);
   const online = useOnline();
   const saving = useSaveStatus();

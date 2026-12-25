@@ -67,6 +67,7 @@ import { CloseLesson } from './TeachParts';
 import { OtherTab } from '../OtherTab';
 import { AskSay } from './AskSay';
 import { padSizes, tapSizes, useFitWords } from './useFitWords';
+import { useKeepFocus } from './useKeepFocus';
 import './LessonPlayer.css';
 import './AskStage.css';
 
@@ -472,34 +473,6 @@ function useDigitKeys(press: (d: number) => void) {
       window.removeEventListener('keydown', onKey);
     };
   }, []);
-}
-
-/** The button you pressed is gone (Check became Next, or a new question came): the focus goes to the way on, or to the
- *  new question's words, never to the page itself. */
-function useKeepFocus(
-  foot: React.RefObject<HTMLElement | null>,
-  words: React.RefObject<HTMLElement | null>,
-  over: boolean,
-) {
-  const inside = useRef(false);
-  useEffect(() => {
-    const stage = foot.current?.closest('.stage');
-    const lost = document.activeElement === document.body || document.activeElement === null;
-    if (inside.current && lost)
-      (over ? foot.current?.querySelector<HTMLElement>('[data-lesson-key="main"]') : words.current)?.focus({
-        preventScroll: true,
-      });
-    inside.current = !!stage?.contains(document.activeElement);
-  });
-  useEffect(() => {
-    const seen = () => {
-      inside.current = !!foot.current?.closest('.stage')?.contains(document.activeElement);
-    };
-    document.addEventListener('focusin', seen);
-    return () => {
-      document.removeEventListener('focusin', seen);
-    };
-  }, [foot]);
 }
 
 /** The answer pad: 1 to 9, and the button in the tenth place. */

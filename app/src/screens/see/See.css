@@ -1,0 +1,252 @@
+/* "What do you see?" (the tap-through's): what it adds to the lessons' stage and a question's words. */
+.see .ui-stage-top {
+  position: relative;
+}
+.see.ask .ui-stage-top-mid,
+.see.ask .ui-stage-top-mid:last-child {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+}
+.see-pic {
+  margin-left: auto;
+  padding-right: 10px;
+  animation: grow-in var(--t-sheet) var(--spring);
+}
+.see-pic .skill-pic {
+  width: 36px;
+  height: 36px;
+  stroke-width: 2.6;
+}
+.see .ask-words h2 {
+  overflow-wrap: break-word;
+}
+/* a hint that asks: the reason, then the question */
+.see .ask-words p:first-child {
+  margin: 0 0 0.4em;
+}
+
+/* ---- a square opened over the board ---- */
+.see-open {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  gap: 2px;
+  padding: 3px;
+  background: var(--open);
+  box-shadow: 0 8px 22px rgba(0, 40, 28, 0.34);
+  transform-origin: var(--ox) -5px;
+  animation: see-open var(--t-sheet) var(--spring);
+}
+.see-open.is-up {
+  transform-origin: var(--ox) calc(100% + 5px);
+}
+.see-open::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--ox) - 6px);
+  top: -6px;
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--open);
+}
+.see-open.is-up::before {
+  top: 100%;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--open);
+}
+.see-open-note {
+  position: relative;
+  height: max(54px, calc(var(--key) * 0.96));
+  background: var(--cell);
+  color: var(--ink);
+  font: 700 max(30px, calc(var(--key) * 0.52)) / 1 var(--num);
+  transition: background-color var(--t-color);
+}
+.see-open-note:active {
+  background: var(--beam);
+}
+.see-open-note > span:first-child {
+  display: inline-block;
+  position: relative;
+  transition: transform var(--t-back) var(--spring);
+}
+.see-open-note:active > span:first-child {
+  transform: scale(0.86);
+  transition-duration: var(--t-press);
+}
+.see-open-note.is-cut > span:first-child {
+  color: var(--ink-2);
+}
+.see-open-note.is-cut > span:first-child::after {
+  content: '';
+  position: absolute;
+  left: -32%;
+  right: -32%;
+  top: 44%;
+  height: 4px;
+  background: var(--open);
+  transform: rotate(-38deg);
+  animation: see-strike 0.24s var(--glide) backwards;
+}
+.see-open-note.is-no {
+  background: var(--bad);
+  color: var(--bad-ink);
+}
+.see-open-note.is-no > span:first-child {
+  animation: see-shake var(--t-shake);
+}
+.see-open-note:focus-visible {
+  outline-offset: -5px;
+  outline-color: currentColor;
+}
+@keyframes see-open {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes see-strike {
+  from {
+    clip-path: inset(-2px 100% -2px 0);
+  }
+  to {
+    clip-path: inset(-2px 0);
+  }
+}
+@keyframes see-shake {
+  16% {
+    translate: -6px;
+  }
+  33% {
+    translate: 6px;
+  }
+  50% {
+    translate: -4px;
+  }
+  66% {
+    translate: 4px;
+  }
+  83% {
+    translate: -2px;
+  }
+}
+
+/* a note's strike is drawn, each time one is made */
+.see-board :is(.board-notes i, .board-marks b).n-cut::after {
+  animation: see-strike 0.3s var(--glide) backwards;
+}
+/* the next board */
+.see-board {
+  animation: fade-in var(--t-sheet);
+}
+
+/* ---- one long puzzle: what you saw, in a row ---- */
+.see-trail {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 0 54px;
+}
+.see-trail > i {
+  flex: 0 1 38px;
+  min-width: 0;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--field-ink);
+  color: var(--field);
+  --tile: var(--field-ink);
+  animation: grow-in var(--t-sheet) var(--spring);
+}
+.see-trail > i.is-told {
+  background: none;
+  color: var(--field-ink);
+  --tile: var(--field);
+  box-shadow: inset 0 0 0 3px var(--field-ink);
+}
+.see-trail .skill-pic {
+  width: 68%;
+  height: 68%;
+  stroke-width: 2.6;
+}
+
+/* ---- the end of the round ---- */
+.see-end .teach-field {
+  overflow-y: auto;
+  border-bottom: 0;
+}
+.see-end .ui-stage-top {
+  flex: none;
+}
+.see-end-in {
+  margin-top: auto;
+  padding: 20px 0;
+}
+.see-end-in > section + section {
+  margin-top: 26px;
+}
+.see-end-in h2 {
+  padding: 0 20px 14px;
+  font: var(--type-page);
+  letter-spacing: var(--ls-title);
+}
+.see-end-told h2 {
+  font: var(--type-section);
+}
+.see-end-in ul {
+  display: grid;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.see-end-in li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  padding: 10px 20px;
+  background: var(--field-ink);
+  color: var(--field);
+  --tile: var(--field-ink);
+  font: 700 22px/1.1 var(--num);
+  letter-spacing: -0.04em;
+  animation: grow-in var(--t-sheet) var(--spring) backwards;
+}
+.see-end-in .skill-pic {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+.see-end-told li {
+  min-height: 64px;
+  background: none;
+  color: var(--field-ink);
+  --tile: var(--field);
+  box-shadow: inset 0 0 0 3px var(--field-ink);
+  font-size: 18px;
+}
+.see-end-told .skill-pic {
+  width: 38px;
+  height: 38px;
+}
+@media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  .stage.see-end {
+    display: flex;
+    width: 100%;
+  }
+  .see-end-in,
+  .see-end .teach-foot {
+    width: min(100%, 560px);
+    margin-inline: auto;
+  }
+  .see-end-in {
+    margin-bottom: auto;
+  }
+}

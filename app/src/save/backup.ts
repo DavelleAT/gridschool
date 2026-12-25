@@ -19,6 +19,7 @@ import {
   startedCount,
   toLegacy,
 } from './model';
+import { importedSee } from './see';
 import { SKILL_KEY, carriedSkill, importedSkill, readSkillPuzzle, skillCounts } from './skillPuzzle';
 import type { LegacyStored, PlayMode, SaveV1, Stats } from './types';
 
@@ -100,6 +101,7 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
       ...carriedSessions(s.learn.sessions),
       ...(skill ? { [SKILL_KEY]: skill } : {}),
       ...carriedExtras(s),
+      ...importedSee(s.learn.sessions),
     },
   };
 }
@@ -318,7 +320,7 @@ function codeSessions(raw: unknown, mode: PlayMode): Record<string, unknown> {
   // the puzzle for a skill: a broken one is left out, and the rest still comes back
   const skill = importedSkill(raw[SKILL_KEY], mode);
   if (skill) out[SKILL_KEY] = skill;
-  Object.assign(out, importedExtras(raw, mode));
+  Object.assign(out, importedExtras(raw, mode), importedSee(raw));
   for (const [k, v] of Object.entries(raw)) {
     const kind = SESSION_KINDS.find(([re]) => re.test(k));
     if (!kind) continue;

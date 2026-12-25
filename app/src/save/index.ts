@@ -39,6 +39,8 @@ export {
   withoutSkillPuzzle,
 } from './skillPuzzle';
 export type { SkillPuzzleSave } from './skillPuzzle';
+export { hadBoard, readSee, setTurn } from './see';
+export type { SeeRecord, Turn } from './see';
 export {
   MOST_OPEN,
   extraName,

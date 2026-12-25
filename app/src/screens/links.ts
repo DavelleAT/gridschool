@@ -13,6 +13,8 @@ export const lessonStepHref = (lessonId: string, step: 'learn' | 'drill' | 'appl
 export const spotHref = (lessonId: string): string => hrefFor('learn', lessonId, 'spot');
 /** Keep sharp (mixed Spot practice). */
 export const keepHref = (): string => '#/keep';
+/** "What do you see?". */
+export const seeHref = (): string => hrefFor('see');
 /** Play: setup, or the puzzle in progress. */
 export const playHref = (): string => hrefFor('play');
 /** Typing in a puzzle of your own. */

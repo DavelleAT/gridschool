@@ -2,8 +2,17 @@
 // the rest of today as rows. When everything's done, nothing is left open, so nothing is pink: the run shows as a board,
 // a square a day, and what's next joins the rows.
 import { useEffect, useState, type CSSProperties } from 'react';
-import { S } from '../engine';
-import { getSaveStore, localDay, readExtra, useSave, useSaveStatus } from '../save';
+import { S, SEE_LEAST } from '../engine';
+import {
+  getSaveStore,
+  localDay,
+  readExtra,
+  setTurn,
+  useSave,
+  useSaveActions,
+  useSaveStatus,
+  type SaveV1,
+} from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { navigate } from '../shell/router';
 import { useFieldTop } from '../shell/theme';
@@ -16,7 +25,7 @@ import { BrandTop } from '../ui/ScreenHeader';
 import { SkillPic } from '../ui/SkillPic';
 import { useToast } from '../ui/useToast';
 import { idOf, nameOf } from './learn/model';
-import { introHref, keepHref, playHref, settingsHref, spotHref } from './links';
+import { introHref, keepHref, playHref, seeHref, settingsHref, spotHref } from './links';
 import { dayName, loadDay } from './play/extraPuzzle';
 import { doneWords, startNewPuzzle } from './play/model';
 import { useOpen, useOpenPuzzle, type Place } from './play/openPuzzle';
@@ -25,8 +34,11 @@ import {
   dayBoards,
   dayRun,
   DAYS_ON_BOARD,
+  SEE_NAME,
   heroOf,
   listOf,
+  seeSkillsOf,
+  turnOf,
   type DayRun,
   type HeroView,
   type TodayItem,
@@ -117,6 +129,8 @@ function heroNext(hero: HeroView): { name: string; button: string; href: string;
         href: keepHref(),
         say: 'Spot a mix of skills',
       };
+    case 'see':
+      return { name: 'Every skill mastered', button: SEE_NAME, href: seeHref(), say: SEE_NAME };
     case 'play':
       return { name: 'Every skill mastered', button: 'Play a puzzle', href: playHref(), say: 'Play a puzzle' };
     case 'lesson':
@@ -251,18 +265,36 @@ const Item = ({ item }: { item: TodayItem }) =>
       href={spotHref(idOf(item.t))}
     />
   ) : (
-    <ItemRow title={item.name} note={item.note} href={item.t === undefined ? keepHref() : spotHref(idOf(item.t))} />
+    <ItemRow
+      title={item.name}
+      note={item.note}
+      href={item.k === 'see' ? seeHref() : item.t === undefined ? keepHref() : spotHref(idOf(item.t))}
+    />
   );
+
+/** The mix and "What do you see?" take turns: today's is remembered, so it stays today's and the other has the next. */
+function useTurn(s: SaveV1, now: Date) {
+  const { canSave } = useSaveStatus();
+  const { update } = useSaveActions();
+  const turn = seeSkillsOf(s).size < SEE_LEAST ? null : turnOf(s, now);
+  const day = localDay(now);
+  useEffect(() => {
+    if (canSave && turn) update(setTurn(turn, now));
+    // `now` moves on all day; only another day is news
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canSave, turn, day, update]);
+}
 
 export default function TodayScreen() {
   const s = useSave((x) => x);
   const now = useTodayClock();
   const run = dayRun(s, now);
-  const hero = heroOf(s);
+  const hero = heroOf(s, now);
   const { items, allDone } = listOf(s, hero, now);
   const next = heroNext(hero);
   useFieldTop();
   useEffect(takeTitleFocus, []);
+  useTurn(s, now);
   // someone who doesn't know the rules yet has one thing to do
   const rows = hero.k === 'intro' ? [] : items;
   return (
