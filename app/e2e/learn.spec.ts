@@ -686,7 +686,7 @@ test('Watch words match the pictures (C39)', async ({ page }) => {
 // Pointing's, of corner notes.
 for (const [id, needs, says, count] of [
   ['nakedsubset', 'center', /center notes/, 19],
-  ['pointing', 'corner', /corner notes/, 17],
+  ['pointing', 'corner', /corner notes/, 18],
 ] as const)
   test(`${id} Watch: ${needs} notes only after that lesson, one step more (C24)`, async ({ page }) => {
     const seen = async () => {
