@@ -1,7 +1,7 @@
 name: app
 
 # The app (app/; live at /gridschool/): the build, then the screen tests in Chromium and WebKit at 402x874 and
-# 1280x800, and the switch tests (e2e/switch.spec.ts: the old app, the new one and a rollback, through their real
+# 1280x800 (and Play on small and sideways phones), and the switch tests (e2e/switch.spec.ts: the old app, the new one and a rollback, through their real
 # workers). Typecheck, lint and unit tests run beside them. A passing push to main leaves its build as the `site` artifact, which deploy.yml
 # publishes at /gridschool/. The parity tests read the old app in legacy/, so changes there run this too.
 #
@@ -168,12 +168,13 @@ jobs:
     strategy:
       fail-fast: false
       # each part runs its share of the same tests on its own machine; WebKit is slower, so it gets more parts.
+      # (`also`: Play and the gallery on a small phone and held sideways, in Chromium only).
       # GitHub runs 20 jobs at once for the whole account, so more parts here means other branches wait
       matrix:
         include:
-          - { browser: chromium, part: 1, parts: 3 }
-          - { browser: chromium, part: 2, parts: 3 }
-          - { browser: chromium, part: 3, parts: 3 }
+          - { browser: chromium, part: 1, parts: 3, also: chromium-small chromium-sideways }
+          - { browser: chromium, part: 2, parts: 3, also: chromium-small chromium-sideways }
+          - { browser: chromium, part: 3, parts: 3, also: chromium-small chromium-sideways }
           - { browser: webkit, part: 1, parts: 7 }
           - { browser: webkit, part: 2, parts: 7 }
           - { browser: webkit, part: 3, parts: 7 }
@@ -198,7 +199,7 @@ jobs:
           path: app/dist
       - run: scripts/ci-browser.sh ${{ matrix.browser }}
         timeout-minutes: 12
-      - run: node scripts/e2e-part.mjs ${{ matrix.part }}/${{ matrix.parts }} ${{ matrix.browser }}-phone ${{ matrix.browser }}-laptop ${{ matrix.browser }}-switch
+      - run: node scripts/e2e-part.mjs ${{ matrix.part }}/${{ matrix.parts }} ${{ matrix.browser }}-phone ${{ matrix.browser }}-laptop ${{ matrix.browser }}-switch ${{ matrix.also }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
