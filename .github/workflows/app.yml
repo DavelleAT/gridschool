@@ -4,6 +4,10 @@ name: app
 # 1280x800, and the switch tests (e2e/switch.spec.ts: the old app, the new one and a rollback, through their real
 # workers). Typecheck, lint and unit tests run beside them. A passing push to main leaves its build as the `site` artifact, which deploy.yml
 # publishes at /gridschool/. The parity tests read the old app in legacy/, so changes there run this too.
+#
+# To go live quickly: run this on the branch (gh workflow run app.yml --ref <branch>), then push that same commit to
+# main. Main finds the green run and keeps its build instead of testing it twice (the `reuse` job). A merge commit is a
+# new commit, so it runs everything.
 on:
   push:
     branches: [main]
@@ -25,8 +29,70 @@ defaults:
     working-directory: app
 
 jobs:
+  # On a push to main only: has this exact commit already passed everything on its branch? Then its build becomes this
+  # run's build, and the jobs below are skipped. Anything else, or any step here failing, and they all run.
+  reuse:
+    name: look for a green run of this commit
+    if: github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # find that run and download its build
+    outputs:
+      kept: ${{ steps.kept.outputs.kept }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - id: find
+        continue-on-error: true
+        uses: actions/github-script@v8
+        with:
+          retries: 3
+          script: |
+            const run = await require('./.github/pages-reuse.cjs').find({ github, context, core })
+            if (run) core.setOutput('run', run)
+      - id: fetch
+        if: steps.find.outcome == 'success' && steps.find.outputs.run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+          run-id: ${{ steps.find.outputs.run }}
+          github-token: ${{ github.token }}
+      - id: look
+        if: steps.fetch.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cd site
+          test -f index.html && test -f sw.js && test -f manifest.webmanifest && test -f next/index.html && test -f next/sw.js
+          grep -q '/gridschool/assets/' index.html
+          grep -q "CACHE_PREFIX = 'gsapp-'" sw.js
+      - id: keep
+        if: steps.look.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+      - id: kept
+        if: steps.keep.outcome == 'success'
+        run: echo kept=true >> "$GITHUB_OUTPUT"
+
   check:
-    name: typecheck, lint, unit tests
+    name: typecheck, lint
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.kept != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -39,11 +105,32 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+
+  unit:
+    name: unit tests (${{ matrix.part }}/2)
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.kept != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test -- --shard ${{ matrix.part }}/2
 
   # on its own, so the screen tests start in under a minute; deploy.yml publishes it only if every job here passes
   build:
     name: build
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.kept != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -54,7 +141,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - run: node --test ../.github/pages.test.cjs
+      - run: node --test ../.github/pages.test.cjs ../.github/pages-reuse.test.cjs
       - run: npx vite build
       - name: Check the build is the app for /gridschool/
         run: |
@@ -75,25 +162,25 @@ jobs:
   e2e:
     name: screens (${{ matrix.browser }} ${{ matrix.part }}/${{ matrix.parts }})
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    # the browser's system packages come from Ubuntu's mirror, which some days takes 10+ minutes (12/9: WebKit was
-    # cancelled twice before a test ran), so the install gets its own limit and the job has room for both
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
-      # each part runs its share of the same tests on its own machine; WebKit is slower, so it gets more parts
+      # each part runs its share of the same tests on its own machine; WebKit is slower, so it gets more parts.
+      # GitHub runs 20 jobs at once for the whole account, so more parts here means other branches wait
       matrix:
         include:
-          - { browser: chromium, part: 1, parts: 4 }
-          - { browser: chromium, part: 2, parts: 4 }
-          - { browser: chromium, part: 3, parts: 4 }
-          - { browser: chromium, part: 4, parts: 4 }
-          - { browser: webkit, part: 1, parts: 6 }
-          - { browser: webkit, part: 2, parts: 6 }
-          - { browser: webkit, part: 3, parts: 6 }
-          - { browser: webkit, part: 4, parts: 6 }
-          - { browser: webkit, part: 5, parts: 6 }
-          - { browser: webkit, part: 6, parts: 6 }
+          - { browser: chromium, part: 1, parts: 3 }
+          - { browser: chromium, part: 2, parts: 3 }
+          - { browser: chromium, part: 3, parts: 3 }
+          - { browser: webkit, part: 1, parts: 7 }
+          - { browser: webkit, part: 2, parts: 7 }
+          - { browser: webkit, part: 3, parts: 7 }
+          - { browser: webkit, part: 4, parts: 7 }
+          - { browser: webkit, part: 5, parts: 7 }
+          - { browser: webkit, part: 6, parts: 7 }
+          - { browser: webkit, part: 7, parts: 7 }
     steps:
       # the switch tests build the old app (tag legacy-v55) and the old preview (110d4fd) from history
       - uses: actions/checkout@v4
@@ -109,9 +196,9 @@ jobs:
         with:
           name: site
           path: app/dist
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-        timeout-minutes: 18
-      - run: npx playwright test --project ${{ matrix.browser }}-phone --project ${{ matrix.browser }}-laptop --project ${{ matrix.browser }}-switch --shard ${{ matrix.part }}/${{ matrix.parts }}
+      - run: scripts/ci-browser.sh ${{ matrix.browser }}
+        timeout-minutes: 12
+      - run: node scripts/e2e-part.mjs ${{ matrix.part }}/${{ matrix.parts }} ${{ matrix.browser }}-phone ${{ matrix.browser }}-laptop ${{ matrix.browser }}-switch
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -120,3 +207,22 @@ jobs:
             app/playwright-report
             app/test-results
           if-no-files-found: ignore
+
+  # What a green run means: everything above passed, or this is main and a green run's build was kept. A skipped job
+  # alone doesn't turn a run red, so without this a mistake in an `if` above could send out an untested build.
+  all:
+    name: all checks
+    needs: [reuse, check, unit, build, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - env:
+          KEPT: ${{ github.event_name == 'push' && needs.reuse.result == 'success' && needs.reuse.outputs.kept == 'true' }}
+          RESULTS: ${{ needs.check.result }} ${{ needs.unit.result }} ${{ needs.build.result }} ${{ needs.e2e.result }}
+        run: |
+          echo "kept a green run's build: $KEPT. typecheck and lint, unit, build, screens: $RESULTS"
+          [ "$KEPT" = true ] || [ "$RESULTS" = 'success success success success' ]

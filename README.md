@@ -34,6 +34,7 @@ npm run check      # all of the above
 GitHub Actions publishes to GitHub Pages:
 
 - `app.yml` runs the checks above on pushes and pull requests to `main` affecting the app, test inputs or app workflow. On a push to `main` that passes, it keeps the build.
+  - To go live without testing twice, start `app.yml` on the branch (`gh workflow run app.yml --ref <branch>`), then push that same commit to `main`. Main finds the green run and keeps its build. For any other commit, including a merge commit, or if anything about that run is missing, main runs every check itself.
 - `deploy.yml` publishes that build at `/gridschool/` if its commit still heads `main`. Rerunning an older push skips publication.
 
 Rollback to the old app (tag `legacy-v55`):

@@ -10,23 +10,6 @@ describe('B3: the Why is one short reason, or says there isn’t one', () => {
     const r = playEnter({ ...g, selected: 4 * 9 + 6, paused: false }, 7, P, 1);
     expect(r.data.last?.text).toBe(longWhy(7));
   });
-  it(
-    'every right number in each level’s first puzzle gets at most one step first, and under 500 characters',
-    { timeout: 120_000 },
-    async () => {
-      // every level, every empty square, and a reason for each (Codex #7)
-      for (const L of [0, 1, 2, 3]) {
-        const g = await startPlay(L, 0, 'coach', P);
-        for (let i = 0; i < 81; i++) {
-          if (g.given[i]) continue;
-          const text = playEnter({ ...g, selected: i }, g.solution[i] ?? 0, P, 1).data.last?.text ?? '';
-          expect(text.length, `level ${String(L)} square ${String(i)}`).toBeGreaterThan(20);
-          expect(text.length, `level ${String(L)} square ${String(i)}`).toBeLessThan(500);
-          expect((text.match(/First,/g) ?? []).length).toBeLessThanOrEqual(1);
-        }
-      }
-    },
-  );
 });
 
 describe('A7: a Why never leans on a wrong number', () => {
@@ -155,6 +138,12 @@ describe('Codex #4: the Why points at nothing it can’t show, and calls nothing
             expect(why, at).not.toMatch(CUES);
             expect((why.match(/First,/g) ?? []).length, at).toBeLessThanOrEqual(1);
           }
+          // and the reason kept with the number as it goes in (Codex #7)
+          const kept = placed.data.last?.text ?? '';
+          const at = `level ${String(L)} square ${String(i)}, kept: ${kept}`;
+          expect(kept.length, at).toBeGreaterThan(20);
+          expect(kept.length, at).toBeLessThan(500);
+          expect((kept.match(/First,/g) ?? []).length, at).toBeLessThanOrEqual(1);
         }
       }
     },
