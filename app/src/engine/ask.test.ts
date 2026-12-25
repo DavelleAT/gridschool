@@ -136,7 +136,17 @@ describe('Spot’s words (DESIGN 19)', () => {
         .map((a) => wrongWhy(a).words[1]?.replace(/\d/, 'n')),
     );
     expect(said).toContain('These four squares don’t share a number.');
-    expect(said).toContain('The four corners must share two rows and two columns.');
+    // one wrong square is named; with two, no single one is to blame
+    expect([...said].some((w) => w?.startsWith('It makes a third '))).toBe(true);
+    const { b, m, move, facts } = q.x;
+    const key = move?.key ?? [];
+    const more = b.flatMap((v, i) =>
+      !v && !key.includes(i) && (m?.[i] ?? 0) & (1 << ((facts?.digit ?? 0) - 1)) ? [i] : [],
+    );
+    const two = more.flatMap((i, k) =>
+      more.slice(k + 1).map((j) => wrongWhy({ ...q, sel: new Set([...key.slice(0, 2), i, j]) }).words[1]),
+    );
+    expect(two).toContain('The four corners must share two rows and two columns.');
   });
   it('a question that says how many squares to tap takes that many', () => {
     for (const t of ORDER)

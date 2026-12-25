@@ -111,6 +111,8 @@ export interface BoardProps {
   /** A wrong number and the ones it clashes with, the nearest first: they look at it, along the lines they share. The
    *  one way a clash shows, everywhere. */
   clash?: { at: number; by: readonly number[] } | null;
+  /** The last number placed, outlined for a moment when you come back to a puzzle: the same whatever is in the square. */
+  last?: number | null;
   /** A solved board: green, with every `star` lit and the last square raised, smiling. */
   solved?: { last: number; star: number } | null;
   label?: string;
@@ -253,6 +255,7 @@ export function Board({
   shapes = false,
   flash,
   clash,
+  last = null,
   solved,
   label = 'Sudoku board',
   readOnly = false,
@@ -470,6 +473,7 @@ export function Board({
       {items}
       {behind}
       {overlay}
+      {last === null ? null : <span className="board-last" aria-hidden="true" style={cellPlace(last)} />}
     </>
   );
   if (readOnly)

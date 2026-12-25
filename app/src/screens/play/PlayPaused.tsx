@@ -9,7 +9,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { StageTop } from '../../ui/ScreenHeader';
 import { Stage, StageButtons, StageUnder } from '../../ui/stage/Stage';
-import { percentDone, restingNumber } from './model';
+import { doneWords, restingNumber } from './model';
 
 export function PlayPaused({
   game,
@@ -65,9 +65,7 @@ export function PlayPaused({
         <h1 id="screen-title" tabIndex={-1}>
           Paused
         </h1>
-        <p role="status">
-          {canSave ? `${String(percentDone(game.data.b, game.given))}% done` : RESTORE_MESSAGES.otherTab}
-        </p>
+        <p role="status">{canSave ? doneWords(game.data.b, game.given) : RESTORE_MESSAGES.otherTab}</p>
       </StageUnder>
       <Dialog
         open={asking}

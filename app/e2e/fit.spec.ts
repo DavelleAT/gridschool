@@ -167,6 +167,30 @@ for (const [w, h] of SIDEWAYS)
       });
     });
 
+// Opened from an iPhone's Home Screen: iOS keeps the clock's strip, so the page is shorter than the screen, and the
+// bottom 34px belong to the home bar
+for (const [w, h] of [
+  [402, 812],
+  [430, 870],
+  [440, 894],
+] as const)
+  test(`Welcome from the Home Screen, ${String(w)}x${String(h)}: both buttons sit clear of the bottom`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
+    await page.goto('./#/welcome');
+    await page.locator('.welcome-go').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const last = await box(page, '.welcome-go a');
+    expect(h - last.bottom, 'the home bar, and 16px').toBeGreaterThanOrEqual(49.5);
+    const mark = await box(page, '.welcome-name > svg');
+    expect(mark.right - mark.left, 'the mark still stands large').toBeGreaterThanOrEqual(48);
+    expect(Math.abs(mark.right - mark.left - (mark.bottom - mark.top)), 'and square').toBeLessThanOrEqual(1);
+    expect(mark.top).toBeGreaterThanOrEqual((await box(page, '.welcome > .ui-brand-top')).bottom);
+  });
+
 // ---------------------------------------------------------------- the tab bar (B11)
 
 const learned = (s: SaveV1) => {
