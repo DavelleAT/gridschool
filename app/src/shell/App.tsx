@@ -26,7 +26,6 @@ const OFFLINE_NOTE = new Set(['today', 'learn', 'settings']);
 
 export function App() {
   const route = useRoute();
-  useArrivals();
   useTheme(); // starts the theme store: applies the saved choice and follows the phone
   const def = SCREEN_DEFS[route.screen];
   const nav = typeof def.nav === 'function' ? def.nav(route.rest) : def.nav;
@@ -40,6 +39,7 @@ export function App() {
   const first = useRef(true);
   const online = useOnline();
   const saving = useSaveStatus();
+  useArrivals(saving.writer !== 'starting');
   useTabKeys(nav);
   useHeldEnter();
 

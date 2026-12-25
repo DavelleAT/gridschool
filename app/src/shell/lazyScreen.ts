@@ -102,8 +102,11 @@ const onArrival = (draw: () => void) => {
   drawn.add(draw);
   return () => void drawn.delete(draw);
 };
-/** Draws the component that uses it again when a screen someone was waiting for has arrived. */
-export const useArrivals = (): number => useSyncExternalStore(onArrival, () => arrivals);
+/**
+ * Draws the component that uses it again when a screen someone was waiting for has arrived. Not before this tab knows
+ * whether it saves (`ready`): until then a tap on Keep playing would do nothing.
+ */
+export const useArrivals = (ready: boolean): number => useSyncExternalStore(onArrival, () => (ready ? arrivals : 0));
 
 /** Fetches every screen's code once the first is up and the browser is idle. Failures are left for the screen to meet. */
 export function warmScreens(): void {

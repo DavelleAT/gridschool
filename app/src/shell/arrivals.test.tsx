@@ -10,7 +10,7 @@ afterEach(() => {
 
 const turn = () => new Promise((r) => setImmediate(r));
 
-it('a screen shows as soon as its code is here, not when React’s 300 ms are over', async () => {
+async function opening(ready: boolean) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
   const { lazyScreen, useArrivals } = await import('./lazyScreen');
   let send: () => void = () => undefined;
@@ -20,8 +20,8 @@ it('a screen shows as soon as its code is here, not when React’s 300 ms are ov
     };
   });
   const Screen = lazyScreen(() => code);
-  function Shell() {
-    useArrivals();
+  function Shell({ ready }: { ready: boolean }) {
+    useArrivals(ready);
     return (
       <Suspense fallback="loading">
         <Screen />
@@ -30,14 +30,30 @@ it('a screen shows as soon as its code is here, not when React’s 300 ms are ov
   }
   const at = document.createElement('div');
   const root = createRoot(at);
-  root.render(<Shell />);
   const shown = () => at.textContent;
+  root.render(<Shell ready={ready} />);
   while (shown() !== 'loading') await turn();
   await turn();
   send();
   // a few milliseconds of turns: far less than React would hold it
-  for (let k = 0; k < 100 && shown() === 'loading'; k++) await turn();
-  expect(shown()).toBe('the screen');
+  const soon = async () => {
+    for (let k = 0; k < 100 && shown() === 'loading'; k++) await turn();
+    return shown();
+  };
+  return { root, soon, Shell };
+}
+
+it('a screen shows as soon as its code is here, not when React’s 300 ms are over', async () => {
+  const { root, soon } = await opening(true);
+  expect(await soon()).toBe('the screen');
+  root.unmount();
+});
+
+it('but not before this tab knows whether it saves; then at once', async () => {
+  const { root, soon, Shell } = await opening(false);
+  expect(await soon()).toBe('loading');
+  root.render(<Shell ready />);
+  expect(await soon()).toBe('the screen');
   root.unmount();
 });
 

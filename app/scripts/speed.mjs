@@ -404,11 +404,15 @@ const scenes = {
     site.net.slow = false;
     const paint = await p.page.evaluate(() => performance.getEntriesByName('first-contentful-paint')[0]?.startTime);
     const long = await p.page.evaluate(() => window.sp.long.reduce((n, [, d]) => n + Math.max(0, d - 50), 0));
+    const code = await p.page.evaluate(() =>
+      Math.max(...performance.getEntriesByType('resource').map((r) => (r.name.endsWith('.js') ? r.responseEnd : 0))),
+    );
     if (COUNTS) add(build, 'First open: functions run', (await work(p.cdp)).calls);
     else {
       add(build, 'First open: something on screen, ms', paint);
       add(build, 'First open: Welcome ready, ms', at);
       add(build, 'First open: time blocked, ms', long);
+      add(build, 'First open: the code of every screen here, ms', code);
       add(build, 'First open: ready to work offline, ms', offline);
       add(build, 'First open: files asked for before Welcome', until.length);
       add(build, 'First open: files asked for in all', site.net.log.length);
