@@ -27,7 +27,16 @@ self.addEventListener('install', (e) => {
         cache.addAll([...ASSETS].map((url) => new Request(url, { cache: url.startsWith(HASHED) ? kept : 'reload' })));
       // The page has just downloaded most of these. A file with a hash in its name never changes, so the browser's own
       // copy will do; if one of those is bad (a page saved in its place), all of it comes from the server.
-      await save('default').catch(() => save('reload'));
+      const check = async () => {
+        for (const url of ASSETS) {
+          if (!url.startsWith(HASHED)) continue;
+          const kind = (await cache.match(url))?.headers.get('content-type') ?? 'text/html';
+          if (kind.includes('text/html')) throw new TypeError('a page, not ' + url);
+        }
+      };
+      await save('default')
+        .then(check)
+        .catch(() => save('reload'));
       // Only the legacy app needs immediate takeover. Ordinary upgrades wait
       // until the last tab using the previous chunk names has closed.
       if ((await caches.keys()).some((key) => key.startsWith(OLD_APP_PREFIX))) await self.skipWaiting();

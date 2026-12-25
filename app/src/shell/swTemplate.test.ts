@@ -9,14 +9,15 @@ interface Asked {
 const FILES = ['./', 'assets/index-abc.js', 'fonts/figtree.woff2', 'manifest.webmanifest'];
 
 /** Runs the worker's install; `addAll` answers for the cache. */
-async function install(addAll: (files: Asked[]) => Promise<void>) {
+async function install(addAll: (files: Asked[]) => Promise<void>, type = 'text/javascript') {
   const on: Record<string, (e: { waitUntil: (p: Promise<unknown>) => void }) => void> = {};
   const self = {
     registration: { scope: 'https://x.test/gridschool/' },
     addEventListener: (name: string, f: (typeof on)[string]) => (on[name] = f),
     skipWaiting: vi.fn(),
   };
-  const caches = { open: () => Promise.resolve({ addAll }), keys: () => Promise.resolve([]) };
+  const match = () => Promise.resolve({ headers: new Headers({ 'content-type': type }) });
+  const caches = { open: () => Promise.resolve({ addAll, match }), keys: () => Promise.resolve([]) };
   const Ask = function (this: Asked, url: string, init: { cache: string }) {
     this.url = url;
     this.cache = init.cache;
@@ -52,6 +53,13 @@ it('a bad copy: everything is asked of the server instead', async () => {
     .mockRejectedValueOnce(new TypeError('404'))
     .mockResolvedValue();
   await install(addAll);
+  expect(kinds(addAll.mock.calls[1]?.[0] ?? []).map(([, cache]) => cache)).toEqual(FILES.map(() => 'reload'));
+});
+
+it('a page saved in a file’s place (a Wi-Fi sign-in, say): everything is asked of the server instead', async () => {
+  const addAll = vi.fn<(files: Asked[]) => Promise<void>>(() => Promise.resolve());
+  await install(addAll, 'text/html; charset=utf-8');
+  expect(addAll).toHaveBeenCalledTimes(2);
   expect(kinds(addAll.mock.calls[1]?.[0] ?? []).map(([, cache]) => cache)).toEqual(FILES.map(() => 'reload'));
 });
 
