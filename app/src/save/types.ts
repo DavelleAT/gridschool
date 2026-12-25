@@ -280,6 +280,8 @@ export interface SaveV1 {
     intro?: IntroState;
     /** the color-blind shapes setting was mentioned, at the first mistake shown (new; not in codes) */
     shapesTip?: true;
+    /** the Sound switch was used, or shown on Solved: it's not shown there again (new; codes carry it as `soundMet`) */
+    soundMet?: true;
   };
   meta: SaveMeta;
 }

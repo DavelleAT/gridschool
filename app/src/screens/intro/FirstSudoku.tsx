@@ -6,7 +6,7 @@ import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 import { announce, placedLine } from '../../ui/announce';
 import { Board, type BoardFlash } from '../../ui/board/Board';
-import { clashWords, clashesOf, doneUnits, finishedNumbers, toggleNote } from '../../ui/board/boardLogic';
+import { clashWords, clashesOf, doneUnits, finishedNumbers, numbersOf, toggleNote } from '../../ui/board/boardLogic';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { puzzleTools } from '../../ui/board/puzzleTools';
 import { PuzzlePad } from '../../ui/board/Tools';
@@ -17,6 +17,7 @@ import { Stage } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
 import { StageTitle } from '../learn/TeachParts';
 import { lessonHref, todayHref } from '../links';
+import { SoundOnce } from '../SoundOnce';
 import { useNumberKeys } from './useNumberKeys';
 import { isGrid, keep, kept } from './introKeep';
 import { FIRST_GAPS, SOLUTION, firstSudoku, oneGapArea, sees } from './introLogic';
@@ -107,7 +108,7 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
     if (d !== SOLUTION[sel]) {
       change({ ...st, values, wrong: [...wrong, sel] });
       setFlash({ cell: sel, kind: 'wrong', id: flashId() });
-      feedback('wrong');
+      feedback('wrong', { n: d });
       say(clashOf(values, sel).words);
       return;
     }
@@ -120,14 +121,14 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
     setWords('');
     if (FIRST_GAPS.every((i) => values[i] === SOLUTION[i])) {
       setLast(sel);
-      feedback('solved');
+      feedback('solved', { n: d });
       announce('Solved');
       onDone();
       return;
     }
     const units = doneUnits(values, sel, SOLUTION);
     setFlash({ cell: sel, kind: 'right', id: flashId(), sweep: units.flatMap((u) => u.cells) });
-    feedback(units.length ? 'unit' : 'right');
+    feedback(units.length ? 'unit' : 'right', { n: d, row: numbersOf(values, units) });
     const full = fullWords(values);
     announce(placedLine(d, null) + (full ? `. ${full}` : ''));
     if (!typed) setSel(-1);
@@ -180,6 +181,7 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
         values={st.values}
         given={start.given}
         last={last}
+        sound={<SoundOnce n={st.values[last]} />}
         main={{ label: 'Learn to scan', href: lessonHref('scan') }}
         other={{ label: 'Today', href: todayHref() }}
       >

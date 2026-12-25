@@ -1,206 +1,170 @@
-// Sound: the Glass set (Alive pass 3, from the direction mock's js/synth.js). Off by default; Settings turns it on.
-// Every sound is a band-passed noise tick (the touch) plus a bell-ish note made of two triangle voices 12 cents
-// apart (the colour), through one low-pass, all in E major pentatonic. Loudness and the filter vary up to 3% on each
-// play, pitch about 1%, so it never sounds like a test tone. A gentle compressor sits on top.
+// Sound: off by default; Settings turns it on. The sounds are Tune (tune/): the code that draws and plays them loads
+// only when Sound is on. This file only knows whether it's on, and keeps the phone's audio awake.
 // Web Audio, so nothing downloads and it works offline. No audio context is made until Sound is on AND a sound is
-// asked for after a tap (iOS only unlocks audio from a tap). On iPhone the session is "ambient", so the silent
-// switch wins.
+// asked for after a tap (iOS only unlocks audio from a tap). On iPhone the session is "ambient": the silent switch
+// wins, and the player's own music carries on.
+import type { Cue } from './tune/player';
+
 export type SoundName = 'tap' | 'place' | 'right' | 'wrong' | 'unit' | 'solved' | 'best' | 'mastered';
+
+/** What a sound is about: Tune plays the number itself. */
+export interface SoundOf {
+  /** the number that went in; for a win, the last one */
+  n?: number | undefined;
+  /** a finished row, column or box: its nine numbers in reading order */
+  row?: readonly number[] | undefined;
+  /** right ones in a row before this one */
+  step?: number | undefined;
+}
 
 let enabled = false;
 let ctx: AudioContext | null = null;
-let out: DynamicsCompressorNode | null = null;
-let noise: AudioBuffer | null = null;
+let player: typeof import('./tune/player') | null = null;
+let loading = false;
+/** The latest sound asked for, until the code and the audio are ready. Only the latest: they never pile up. */
+let next: { cues: readonly Cue[]; until: number } | null = null;
 
-// iOS only lets audio start from a tap: until the person has touched or pressed something, nothing is made
-let touched = false;
-if (typeof window !== 'undefined') {
-  const mark = () => {
-    touched = true;
-    window.removeEventListener('pointerdown', mark, true);
-    window.removeEventListener('keydown', mark, true);
-  };
-  window.addEventListener('pointerdown', mark, true);
-  window.addEventListener('keydown', mark, true);
+function load(): void {
+  if (player || loading) return;
+  loading = true;
+  import('./tune/player')
+    .then((m) => {
+      player = m;
+      if (enabled) m.begin();
+      go();
+    })
+    // the next sound tries again
+    .catch(() => undefined)
+    .finally(() => {
+      loading = false;
+    });
 }
 
 export function setSoundEnabled(on: boolean): void {
+  if (on === enabled) return;
   enabled = on;
-}
-
-/** The unlocked context, made on first use (always inside a tap's handler chain). Null where there's no Web Audio. */
-function ac(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  if (!ctx) {
-    const AC = window.AudioContext as typeof AudioContext | undefined;
-    if (!AC) return null;
-    try {
-      const nav = navigator as Navigator & { audioSession?: { type: string } };
-      if (nav.audioSession) nav.audioSession.type = 'ambient';
-    } catch {
-      /* not iOS 17+ */
-    }
-    ctx = new AC();
-    out = ctx.createDynamicsCompressor();
-    out.threshold.value = -18;
-    out.ratio.value = 4;
-    out.connect(ctx.destination);
+  if (on) {
+    load();
+    player?.begin();
+  } else {
+    next = null;
+    player?.hush();
   }
-  if (ctx.state === 'suspended') resume(ctx);
-  return ctx;
 }
 
-function retryOnTap() {
-  window.removeEventListener('pointerdown', retryOnTap, true);
-  window.removeEventListener('keydown', retryOnTap, true);
-  if (enabled && ctx?.state === 'suspended') resume(ctx);
-}
+// ---------------------------------------------------------------- the phone's audio
 
-function resume(audio: AudioContext) {
-  void audio.resume().catch(() => {
-    window.addEventListener('pointerdown', retryOnTap, true);
-    window.addEventListener('keydown', retryOnTap, true);
-  });
-}
+// iOS only lets audio start from a tap: until the person has touched or pressed something, nothing is made
+let touched = false;
+/** When this context was first asked to start and hasn't yet; 0 when it's running. */
+let asked = 0;
+let renewed = false;
 
-const vary = (x: number, amt = 0.03) => x * (1 + (Math.random() * 2 - 1) * amt);
-
-// E major pentatonic, E4 up to E8
-const E = [329.6, 370, 415.3, 493.9, 554.4];
-export const SCALE = [0, 1, 2, 3].flatMap((o) => E.map((f) => f * 2 ** o));
-const NAMES = ['E4', 'Fs4', 'Gs4', 'B4', 'Cs5', 'E5', 'Fs5', 'Gs5', 'B5', 'Cs6', 'E6', 'Fs6', 'Gs6', 'B6'];
-const idx = (name: string) => NAMES.indexOf(name);
-const N = (name: string): number => SCALE[idx(name)] ?? 440;
-
-/** Glass: a bright click and a bell-ish note (inharmonic partials), a long ring. */
-export const GLASS = {
-  lp: 6000,
-  tickF: 4200,
-  tickQ: 2.5,
-  tickDur: 0.02,
-  partials: [
-    [1, 1],
-    [2.76, 0.32],
-    [5.4, 0.12],
-  ] as const,
-  decay: 2.2,
-};
-
-function noiseBuf(c: AudioContext): AudioBuffer {
-  if (noise) return noise;
-  noise = c.createBuffer(1, Math.floor(c.sampleRate * 0.12), c.sampleRate);
-  const d = noise.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return noise;
-}
-function chain(c: AudioContext, o: AudioNode, lpMul = 1): BiquadFilterNode {
-  const lp = c.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = vary(GLASS.lp * lpMul);
-  lp.Q.value = 0.5;
-  lp.connect(o);
-  return lp;
-}
-function tick(c: AudioContext, o: AudioNode, t: number, vol: number, fMul = 1, durMul = 1) {
-  const s = c.createBufferSource();
-  const bp = c.createBiquadFilter();
-  const g = c.createGain();
-  s.buffer = noiseBuf(c);
-  bp.type = 'bandpass';
-  bp.frequency.value = vary(GLASS.tickF * fMul);
-  bp.Q.value = GLASS.tickQ;
-  const d = GLASS.tickDur * durMul;
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  s.connect(bp)
-    .connect(g)
-    .connect(chain(c, o, 2));
-  s.start(t, Math.random() * 0.05, d + 0.01);
-}
-function note(c: AudioContext, o: AudioNode, t: number, f: number, dur: number, vol: number, lpMul = 1) {
-  const dest = chain(c, o, lpMul);
-  const len = dur * GLASS.decay;
-  const pitch = vary(f, 0.012); // pitch varies less than loudness, or the key would wobble
-  for (const [ratio, amp] of GLASS.partials) {
-    for (const cents of [-6, 6]) {
-      // two voices a few cents apart: the detune that keeps it from sounding like a test tone
-      const osc = c.createOscillator();
-      const g = c.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = pitch * ratio;
-      osc.detune.value = cents;
-      const pv = vary(vol * amp * 0.5);
-      const pl = ratio > 1 ? len * 0.35 : len; // upper partials die first, like a struck bar
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(pv, t + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + pl);
-      osc.connect(g).connect(dest);
-      osc.start(t);
-      osc.stop(t + pl + 0.02);
-    }
+function make(): void {
+  const AC = window.AudioContext as typeof AudioContext | undefined;
+  if (!AC) return;
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession) nav.audioSession.type = 'ambient';
+  } catch {
+    /* not iOS 17+ */
   }
+  const c = new AC();
+  ctx = c;
+  asked = 0;
+  c.onstatechange = () => {
+    if (c !== ctx) return;
+    if (c.state !== 'running') player?.drop();
+    go();
+  };
 }
 
 /**
- * Play one sound. `step` is how many right answers in a row came before (right climbs a step each, up to five).
- * Returns its length in ms (0 when nothing played: Sound off, or no Web Audio here).
+ * Starts the audio, or wakes it: "suspended" before the first tap, "interrupted" (iOS) after a call or a locked screen.
+ * iOS can leave a context stuck there; one that hasn't started a second after it was asked is replaced, then at most
+ * every ten seconds (a call may still be going on).
  */
-export function playSound(name: SoundName, step = 0): number {
-  if (!enabled || !touched) return 0;
-  try {
-    const c = ac();
-    if (!c || !out) return 0;
-    const o = out;
-    const t = c.currentTime + 0.01;
-    const arp = (names: string[], gap: number, dur: number, vol: number, at = t) => {
-      names.forEach((n, i) => {
-        note(c, o, at + i * gap, N(n), dur, vol);
-      });
-    };
-    switch (name) {
-      case 'tap':
-        tick(c, o, t, 0.05, 1.6, 0.6);
-        return 60;
-      case 'place':
-        tick(c, o, t, 0.07);
-        note(c, o, t, N('E4'), 0.09, 0.05, 0.7);
-        return 120;
-      case 'right': {
-        const i = idx('E5') + Math.min(step, 5);
-        tick(c, o, t, 0.06);
-        note(c, o, t, SCALE[i] ?? N('E5'), 0.12, 0.06);
-        note(c, o, t + 0.075, SCALE[i + 2] ?? N('Gs5'), 0.2, 0.06);
-        return 300;
-      }
-      case 'wrong':
-        tick(c, o, t, 0.07, 0.5, 1.4);
-        note(c, o, t, N('Gs4'), 0.11, 0.06, 0.45);
-        note(c, o, t + 0.09, N('E4'), 0.18, 0.055, 0.45);
-        return 300;
-      case 'unit':
-        tick(c, o, t, 0.05);
-        arp(['E5', 'Gs5', 'B5'], 0.055, 0.22, 0.05);
-        return 400;
-      case 'solved':
-        tick(c, o, t, 0.06);
-        arp(['E5', 'Fs5', 'Gs5', 'B5'], 0.07, 0.18, 0.05);
-        for (const n of ['E5', 'Gs5', 'B5', 'E6']) note(c, o, t + 0.32, N(n), 0.7, 0.035);
-        return 1100;
-      case 'best':
-        tick(c, o, t, 0.06);
-        arp(['E5', 'Gs5', 'B5', 'E6'], 0.07, 0.18, 0.05);
-        arp(['B6', 'Gs6', 'B6'], 0.045, 0.12, 0.022, t + 0.34);
-        for (const n of ['E5', 'B5', 'E6']) note(c, o, t + 0.34, N(n), 0.6, 0.03);
-        return 1000;
-      case 'mastered':
-        tick(c, o, t, 0.1, 0.45, 2.2); // the stamp
-        note(c, o, t, N('E4'), 0.5, 0.05, 0.6);
-        for (const n of ['E4', 'B4', 'Gs5']) note(c, o, t + 0.16, N(n), 1.1, 0.03);
-        arp(['B5', 'Cs6', 'E6'], 0.11, 0.5, 0.04, t + 0.2);
-        return 1500;
-    }
-  } catch {
-    /* no audio here: sound is a nicety, never an error */
+function wake(): void {
+  if (!ctx) make();
+  if (!ctx || ctx.state === 'running') return;
+  if (ctx.state === 'closed' || (asked && performance.now() - asked > (renewed ? 10_000 : 1000))) {
+    if (ctx.state !== 'closed') void ctx.close().catch(() => undefined);
+    make();
+    renewed = true;
   }
-  return 0;
+  asked ||= performance.now();
+  // refused: the next tap asks again
+  void ctx.resume().then(go, () => undefined);
+}
+
+if (typeof window !== 'undefined') {
+  const onTouch = () => {
+    touched = true;
+    if (enabled && ctx && ctx.state !== 'running') wake();
+  };
+  // iOS doesn't count a finger going down as a tap, only its coming up
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+    window.addEventListener(type, onTouch, { capture: true, passive: true });
+}
+
+/** iPhones and iPads have a silent mode, which turns these sounds off. An iPad says it's a Mac, but no Mac has a touchscreen. */
+export const hasSilentMode = ({ userAgent, maxTouchPoints }: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>) =>
+  /iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes('Macintosh') && maxTouchPoints > 1);
+
+// ---------------------------------------------------------------- playing
+
+function go(): void {
+  if (ctx?.state === 'running') {
+    asked = 0;
+    renewed = false;
+  }
+  if (!next || !player || ctx?.state !== 'running') return;
+  const { cues, until } = next;
+  next = null;
+  // sound is a nicety, never an error
+  if (performance.now() <= until) player.play(ctx, cues, until).catch(() => undefined);
+}
+
+/** `ms`: how late it may still start. */
+function ask(cues: readonly Cue[], ms: number): void {
+  if (!enabled || !touched || typeof window === 'undefined') return;
+  try {
+    next = { cues, until: performance.now() + ms };
+    load();
+    wake();
+    go();
+  } catch {
+    /* no audio here */
+  }
+}
+
+const isWin = (name: SoundName) => name === 'solved' || name === 'best' || name === 'mastered';
+/** Play one sound, if Sound is on. */
+export function playSound(name: SoundName, of: SoundOf = {}): void {
+  ask([{ name, ...of }], isWin(name) ? 1500 : 400);
+}
+
+/** Sound just went on: this is what it's like. The code may still be on its way. */
+function first(cues: readonly Cue[]): void {
+  player?.hush();
+  setSoundEnabled(true);
+  ask(cues, 5000);
+}
+/** In Settings: two right numbers and a finished row. */
+export function playSample(): void {
+  first([
+    { name: 'right', n: 3, step: 0, at: 0.01 },
+    { name: 'right', n: 5, step: 1, at: 0.31 },
+    { name: 'unit', at: 0.61 },
+  ]);
+}
+/** On Solved: the win they just missed. `n`: the last number. */
+export function playSolved(n: number | undefined): void {
+  first([{ name: 'solved', n }]);
+}
+
+/** The solved board has gone: its sound goes too. */
+export function endWinSound(): void {
+  if (next?.cues.some((q) => isWin(q.name))) next = null;
+  player?.endWin();
 }

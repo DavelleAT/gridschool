@@ -27,6 +27,7 @@ export {
   startOver,
   updateLesson,
   markShapesTip,
+  markSoundMet,
 } from './actions';
 export {
   readSkillPuzzle,

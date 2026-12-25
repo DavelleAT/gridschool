@@ -500,7 +500,17 @@ function editGame(g: PlayGame, now: number, change: (s: PlayData) => void) {
     g.uses = playUses(g.given);
   }
 }
-export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now: number): PlayGame {
+/**
+ * `hideMistakes` (Show mistakes off): it doesn't work out why the number is right. That's quick for a right one and
+ * slow for a wrong one, so the wait would tell; playWhy works it out when asked.
+ */
+export function playEnter(
+  game: PlayGame,
+  n: number,
+  prefs: PlayPreferences,
+  now: number,
+  hideMistakes = false,
+): PlayGame {
   const g = copyForMove(game),
     i = g.selected,
     auto = prefs.auto && !prefs.marks,
@@ -552,7 +562,7 @@ export function playEnter(game: PlayGame, n: number, prefs: PlayPreferences, now
     return g;
   const prior = b[i]!;
   let why: ReturnType<typeof rationale> = null;
-  if (n) {
+  if (n && !hideMistakes) {
     b[i] = 0;
     why = rationale(g, i, n, prefs);
     b[i] = prior;

@@ -52,11 +52,13 @@ it('ticks the clock without rendering the board', async () => {
 });
 
 const calls: string[] = [];
+/** the last sound asked for, with the numbers it's about */
+let played: { name: string; n?: number; row?: number[] } | null = null;
 vi.mock('../../ui/sound', async (orig) => ({
   ...(await orig<typeof import('../../ui/sound')>()),
-  playSound: (name: string) => {
+  playSound: (name: string, of: { n?: number; row?: number[] }) => {
     calls.push('sound:' + name);
-    return 0;
+    played = { name, ...of };
   },
 }));
 vi.mock('../../ui/haptics', async (orig) => ({
@@ -172,6 +174,8 @@ describe('Hint with Show mistakes off (A4, owner Q4)', () => {
     expect(right.settled.calls).toEqual(expect.arrayContaining(['sound:place', 'haptic:tap']));
     expect(screen.getByRole('button', { name: 'Yes, check' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
+    // nor does the save, whose record of why is only made when mistakes show
+    for (const { store } of [right, wrong]) expect(readPlayGame(store.get(), 0)?.data.log).toEqual([]);
     // nothing counted yet, and Not now says nothing
     expect(readPlayGame(wrong.store.get(), 0)?.data.hints).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
@@ -211,6 +215,49 @@ describe('while “Check your numbers?” is open, the puzzle’s keys are off (
     fireEvent.keyDown(document.body, { key: 'h' });
     await flush();
     expect(document.querySelector('.stage-words-text')?.textContent).toBe(asking.line);
+  });
+});
+
+// a row, column or box with one square left, and what's put there
+describe('the last square of a row', () => {
+  /** The first Easy puzzle with row 1 full but for one square, and `swap`ped numbers in it first if asked. */
+  async function fillRow(showMistakes: boolean, put: 'right' | 'repeat', swap = false) {
+    const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+    setSaveStoreForTests(store);
+    await flush();
+    store.setSettings({ showMistakes, sound: true });
+    store.update(startNewPuzzle(0, 'free'));
+    const g = await startPlay(0, 0, 'free', { auto: false, marks: false });
+    const [i = 0, a = 0, b = 0] = g.given.flatMap((n, k) => (n || k > 8 ? [] : [k]));
+    const row = g.solution.slice(0, 9);
+    if (swap) [row[a], row[b]] = [row[b] ?? 0, row[a] ?? 0];
+    g.data.b = g.given.map((n, k) => (k > 8 ? n : k === i ? 0 : (row[k] ?? 0)));
+    store.update(setPlayGame(0, 0, toSave(savePlay({ ...g, selected: -1 }))));
+    openPuzzle('resume');
+    const { container } = render(
+      <ToastProvider>
+        <PlayGame />
+      </ToastProvider>,
+    );
+    for (let k = 0; k < 50 && !container.querySelector('.board'); k++) await flush(100);
+    fireEvent.click(container.querySelector(`.board [data-i="${String(i)}"]`) as HTMLElement);
+    const n = put === 'right' ? row[i] : row[a];
+    fireEvent.keyDown(document.body, { key: String(n) });
+    await flush();
+    return { n, row };
+  }
+  it('finished, it plays its own nine numbers', async () => {
+    const { n, row } = await fillRow(true, 'right');
+    expect(played).toMatchObject({ name: 'unit', n, row });
+  });
+  it('Show mistakes off: full but with a repeat, it sounds like any number going in', async () => {
+    const { n } = await fillRow(false, 'repeat');
+    expect(played).toMatchObject({ name: 'place', n });
+    expect(played?.row).toBeUndefined();
+  });
+  it('Show mistakes off: 1 to 9 once each, it sounds finished, right or not: silence would say it’s wrong', async () => {
+    const { n, row } = await fillRow(false, 'right', true);
+    expect(played).toMatchObject({ name: 'unit', n, row });
   });
 });
 
@@ -332,6 +379,8 @@ describe('E1: a solve with help is never shown as a new best', () => {
     fireEvent.keyDown(document.body, { key: String(digit) });
     await flush();
     expect(readPlayGame(store.get(), 0)?.data.finished).toBeTruthy();
+    // your number is the one Solved plays last
+    expect(played).toMatchObject({ name: help === 'none' ? 'best' : 'solved', n: digit });
     return {
       best: store.get().stats.best[0],
       tiers: readPlayGame(store.get(), 0)?.data.hints.map((h) => h.tier),

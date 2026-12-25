@@ -14,6 +14,7 @@ import type { BoardProps } from '../board/Board';
 import { DIGITS, colOf, rowOf } from '../board/boardLogic';
 import { drop, hop } from '../board/boardMotion';
 import { feedback } from '../feedback';
+import { endWinSound } from '../sound';
 
 export interface Win {
   /** where the green spreads from: the flood's style */
@@ -63,6 +64,14 @@ export function useWin(
   useEffect(() => {
     if (!on) stop();
   }, [on]);
+  useEffect(() => {
+    // React's trial run in development opens and closes a screen at once: the win has only just been asked for
+    let open = false;
+    queueMicrotask(() => (open = true));
+    return () => {
+      if (open) endWinSound();
+    };
+  }, []);
 
   const show = (i: number) => {
     stop();

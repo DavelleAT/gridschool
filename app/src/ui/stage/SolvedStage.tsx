@@ -20,16 +20,21 @@ export interface SolvedStageProps {
   other?: StageButton | undefined;
   /** The way out, at the top (a lesson's). */
   close?: ReactNode;
+  /** The Sound switch, the once it shows here (screens/SoundOnce). */
+  sound?: ReactNode;
 }
 
-export function SolvedStage({ values, given, last, children, practice, main, other, close }: SolvedStageProps) {
+export function SolvedStage({ values, given, last, children, practice, main, other, close, sound }: SolvedStageProps) {
   useFieldTop();
   const board = useRef<HTMLDivElement>(null);
   const win = useWin(board, values, given, last);
   return (
     <Stage className="is-solved">
       <div className="stage-flood" style={win.spread} />
-      <div className="ui-stage-top">{close}</div>
+      <div className="ui-stage-top">
+        {close}
+        {sound ? <div className="ui-stage-top-mid">{sound}</div> : null}
+      </div>
       <Board ref={board} {...win.board} />
       <StageUnder
         foot={

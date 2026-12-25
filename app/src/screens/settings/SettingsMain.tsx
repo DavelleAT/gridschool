@@ -1,10 +1,11 @@
-import { useSettings, type Settings } from '../../save';
+import { getSaveStore, useSettings, type Settings } from '../../save';
 import { THEME_PREFS, useTheme, type ThemePref } from '../../shell/theme';
 import { IconButton } from '../../ui/IconButton';
 import { IconBack } from '../../ui/icons';
 import { hapticWay } from '../../ui/haptics';
 import { LinkRow, OutlineList, SwitchRow } from '../../ui/Rows';
 import { ScreenHeader } from '../../ui/ScreenHeader';
+import { hasSilentMode, playSample } from '../../ui/sound';
 import { Segmented } from '../../ui/Switch';
 import { feedbackUrl } from '../feedback';
 import { introHref, lessonHref, settingsHref, todayHref } from '../links';
@@ -18,7 +19,6 @@ const THEME_CHOICES = THEME_PREFS.map((p) => ({ value: p, label: THEME_LABEL[p] 
 type Flag =
   | 'motion'
   | 'colorBlindShapes'
-  | 'sound'
   | 'haptics'
   | 'showTimer'
   | 'showMistakes'
@@ -74,7 +74,16 @@ export function SettingsMain() {
 
       <h2 className="settings-h">Sound</h2>
       <OutlineList>
-        <SwitchRow title="Sound" {...sw('sound')} />
+        <SwitchRow
+          title="Sound"
+          {...(hasSilentMode(navigator) ? { sub: 'Off in silent mode' } : {})}
+          checked={settings.sound}
+          onChange={(on) => {
+            setSettings({ sound: on });
+            // in the tap itself: iPhones start audio only from one. Not in a tab that can't save the switch
+            if (on && getSaveStore().get().settings.sound) playSample();
+          }}
+        />
         {/* only where the phone can give one (an iPhone or a phone that vibrates) */}
         {hapticWay() !== 'none' ? <SwitchRow title="Haptics" {...sw('haptics')} /> : null}
       </OutlineList>

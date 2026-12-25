@@ -21,7 +21,16 @@ import { requestTitleFocus } from '../../shell/focus';
 import { closeTo, hrefFor, navigate } from '../../shell/router';
 import { feedback } from '../../ui/feedback';
 import { AskStage } from './AskStage';
-import { checkLeadsOpen, checkOpen, checkPassed, isStartCheck, lessonHref, nameInText, recordCheck } from './model';
+import {
+  answeredNumber,
+  checkLeadsOpen,
+  checkOpen,
+  checkPassed,
+  isStartCheck,
+  lessonHref,
+  nameInText,
+  recordCheck,
+} from './model';
 import { CheckedSkills, LevelOpened } from './RoundEnd';
 import { checkedSkills, roundCount, roundSteps } from './roundEndModel';
 import { useAsked } from './useAsked';
@@ -96,7 +105,7 @@ function Round({ id, start, skip }: { id: string; start: boolean; skip: boolean 
         onCheck={(q) => {
           const { question } = submitQuestion(q);
           const ok = question.state === 'right';
-          feedback(ok ? 'right' : 'wrong');
+          feedback(ok ? 'right' : 'wrong', { n: answeredNumber(q) });
           // one try: a miss shows the answer
           put(question.state === 'open' ? questionAnswer(question) : question, markPractice('lesson', ok));
         }}

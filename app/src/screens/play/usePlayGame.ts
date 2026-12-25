@@ -37,7 +37,7 @@ import {
 import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import type { BoardFlash } from '../../ui/board/Board';
-import { doneUnits, type UnitName } from '../../ui/board/boardLogic';
+import { doneUnits, numbersOf, type UnitName } from '../../ui/board/boardLogic';
 import {
   countWarning,
   fromSave,
@@ -358,7 +358,9 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
         store.update(markPractice('play'));
         store.update(tipSeen);
         const was = next.data.was;
-        feedback(atLevel(next) && !helped && (was === null || was === undefined || secs < was) ? 'best' : 'solved');
+        feedback(atLevel(next) && !helped && (was === null || was === undefined || secs < was) ? 'best' : 'solved', {
+          n: next.data.b[next.placed],
+        });
       }
     },
     [persist, setGame],
@@ -386,7 +388,11 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
       // a right number stands on its own: your square lets go of it, unless you're typing
       if (right && !typed && !next.data.finished) setGame({ ...next, selected: -1 });
       // one call per tap (a solve has its own, in commit)
-      if (!next.data.finished) feedback(wrong ? 'wrong' : units.length ? 'unit' : right ? 'right' : 'place');
+      if (!next.data.finished)
+        feedback(wrong ? 'wrong' : units.length ? 'unit' : right ? 'right' : 'place', {
+          n: d,
+          row: numbersOf(next.data.b, units),
+        });
       // heard too (audit D1); with Show mistakes off, only that it went in
       const line = wrong
         ? (whyWrong(next, i, showMistakes)?.words ?? fullWords(next, showMistakes))
@@ -438,7 +444,7 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
       }
       let src = g;
       if (held) src = p.marks ? { ...g, markMode: g.markMode ? null : g.lastMark } : { ...g, noteMode: !g.noteMode };
-      let next = playEnter(src, n, p, Date.now());
+      let next = playEnter(src, n, p, Date.now(), !showMistakesRef.current);
       if (held) next = { ...next, noteMode: g.noteMode, markMode: g.markMode };
       if (next.toast) {
         // auto-notes refusing an erase: nothing changed, a short line says why
@@ -479,7 +485,8 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
       const units = doneUnits(next.data.b, next.placed, next.solution);
       flashId.current++;
       setFlash({ cell: next.placed, kind: 'right', id: flashId.current, sweep: units.flatMap((u) => u.cells) });
-      if (!next.data.finished) feedback(units.length ? 'unit' : 'right');
+      if (!next.data.finished)
+        feedback(units.length ? 'unit' : 'right', { n: next.data.b[next.placed], row: numbersOf(next.data.b, units) });
     } else setFlash(null);
   }, [commit]);
   const bringCoach = useCallback(() => {

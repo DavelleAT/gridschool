@@ -50,7 +50,7 @@ import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
 import { hrefFor } from '../../shell/router';
 import { announce, placedLine } from '../../ui/announce';
 import { Board, type BoardFlash } from '../../ui/board/Board';
-import { doneUnits, finishedNumbers } from '../../ui/board/boardLogic';
+import { doneUnits, finishedNumbers, numbersOf } from '../../ui/board/boardLogic';
 import { NumberPad } from '../../ui/board/NumberPad';
 import { puzzleTools } from '../../ui/board/puzzleTools';
 import { PuzzlePad } from '../../ui/board/Tools';
@@ -58,6 +58,7 @@ import { usePadHold } from '../../ui/board/usePadHold';
 import { usePuzzleKeys } from '../../ui/board/usePuzzleKeys';
 import { Dialog } from '../../ui/Dialog';
 import { feedback } from '../../ui/feedback';
+import { endWinSound } from '../../ui/sound';
 import { IconChevron } from '../../ui/icons';
 import { StageTop } from '../../ui/ScreenHeader';
 import { SkillPic } from '../../ui/SkillPic';
@@ -66,6 +67,7 @@ import { Stage, StageMeter, type StageButton } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
 import { useWakeLock } from '../../ui/useWakeLock';
 import { useShapesTip } from '../shapesTip';
+import { SoundOnce } from '../SoundOnce';
 import { AskStage } from './AskStage';
 import type { StageProps } from './Lesson';
 import { changeLesson, idOf, lessonHref, lessonOf, nameOf, setSession, spotOf } from './model';
@@ -210,6 +212,9 @@ function useNext(
 const TO_MASTERED_MS = 1500;
 const ALL = Array.from({ length: 81 }, (_, i) => i);
 
+/** The square that finished it. */
+const lastOf = (s: UseItBoard) => (s.placed >= 0 ? s.placed : (s.order.at(-1) ?? s.given.lastIndexOf(0)));
+
 function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s: UseItSession) => void }) {
   const { t, go, readOnly, session: s, setSession: set, idx, setIdx } = props;
   const { update } = useSaveActions();
@@ -242,6 +247,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     }, TO_MASTERED_MS);
     return () => {
       window.clearTimeout(id);
+      endWinSound();
     };
   }, [leaving]);
 
@@ -275,7 +281,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
           : undefined,
     );
     if (!r.practiced) return;
-    feedback('solved');
+    feedback('solved', { n: r.board.b[lastOf(r.board)] });
     requestTitleFocus();
     if (r.board.counted && r.lesson.mastered && !L.mastered) {
       setFlash((f) => ({ cell: r.board.placed, kind: 'right', id: (f?.id ?? 0) + 1, sweep: ALL }));
@@ -304,7 +310,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     }
     if (r.board.mistakes > was) {
       const m = r.board.mistakes;
-      feedback('wrong');
+      feedback('wrong', { n: d });
       tip.mention();
       announce(
         placedLine(
@@ -319,7 +325,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
       // only a right number is placed here
       const units = doneUnits(r.board.b, r.board.placed);
       // the solve has its own sound and haptic (after), so this tap stays one
-      if (!r.practiced) feedback(units.length ? 'unit' : 'right');
+      if (!r.practiced) feedback(units.length ? 'unit' : 'right', { n: d, row: numbersOf(r.board.b, units) });
       announce(placedLine(d, null) + (r.board.msg ? '. ' + r.board.msg.text : ''));
       setFlash((f) => ({
         cell: r.board.placed,
@@ -525,13 +531,13 @@ function Solved(props: PuzzleProps & { session: UseItBoard; given: readonly bool
   useEffect(takeTitleFocus, []);
   const took = [...count(s.mistakes, 'mistake'), ...count(s.hints, 'hint')].join(' and ');
   const line = counts ? (L.mastered && !L.cheer ? '' : subline(t, s, L)) : creditText(s);
-  const last = s.placed >= 0 ? s.placed : (s.order.at(-1) ?? s.given.lastIndexOf(0));
   return (
     <SolvedStage
       values={s.b}
       given={given}
-      last={last}
+      last={lastOf(s)}
       close={<CloseLesson />}
+      sound={<SoundOnce n={s.b[lastOf(s)]} />}
       main={main}
       other={other}
       practice={

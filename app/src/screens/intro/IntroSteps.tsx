@@ -136,7 +136,7 @@ export function IntroSteps({
       }
       const notes = toggleNote(place.notes, n);
       const all = notes.length === MAYBE.length;
-      feedback('place');
+      feedback('place', { n });
       put({ ...place, notes, done: all });
       if (all) finish();
       return;
@@ -147,12 +147,12 @@ export function IntroSteps({
       return;
     }
     if (n === SOLUTION[ask.cell]) {
-      feedback('right');
+      feedback('right', { n });
       setFlash({ cell: ask.cell, kind: 'right', id: Date.now() });
       put({ ...place, done: true });
       finish();
     } else if (clash(ask, n)) {
-      feedback('wrong');
+      feedback('wrong', { n });
       setMiss({ n });
     }
   };

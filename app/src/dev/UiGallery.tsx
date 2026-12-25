@@ -238,7 +238,7 @@ function TryIt({ shapes, noteStyle }: { shapes: boolean; noteStyle: 'notes' | 'm
       return n;
     });
     setFlash({ cell: sel, kind: bad ? 'wrong' : 'right', id: Date.now() });
-    feedback(bad ? 'wrong' : 'place');
+    feedback(bad ? 'wrong' : 'place', { n: d });
   };
   const erase = () => {
     if (sel === null || GIVEN[sel]) return;
@@ -957,7 +957,7 @@ export default function UiGallery() {
                   variant="quiet"
                   onClick={(e) => {
                     play(e.currentTarget, 'pop');
-                    feedback('place');
+                    feedback('place', { n: 5 });
                   }}
                 >
                   Pop

@@ -72,11 +72,17 @@ export const markIntro =
 
 /**
  * Start over from scratch (About): lessons, streak, puzzles and stats go, and the app opens on Welcome again.
- * Settings stay, as in the live app. The save's rev and meta carry on (it's the same device's save).
+ * Settings stay, as in the live app, and so does having met the Sound switch. The save's rev and meta carry on (it's the same device's save).
  */
 export const startOver: Recipe = (s) => {
   const fresh = freshSave();
-  return { ...fresh, rev: s.rev, settings: s.settings, meta: s.meta };
+  return {
+    ...fresh,
+    rev: s.rev,
+    settings: s.settings,
+    meta: s.meta,
+    app: { ...fresh.app, ...(s.app.soundMet ? { soundMet: true } : {}) },
+  };
 };
 
 // ---------------------------------------------------------------- selectors
@@ -88,3 +94,6 @@ export const didToday = (s: SaveV1, kind: StreakKind, now = new Date()): boolean
 
 /** The color-blind shapes setting has been mentioned (once, at the first mistake shown). */
 export const markShapesTip: Recipe = (s) => (s.app.shapesTip ? s : { ...s, app: { ...s.app, shapesTip: true } });
+
+/** The Sound switch was used, or shown on Solved, where it shows only once. */
+export const markSoundMet: Recipe = (s) => (s.app.soundMet ? s : { ...s, app: { ...s.app, soundMet: true } });
