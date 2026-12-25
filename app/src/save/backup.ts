@@ -1,7 +1,7 @@
 // Backup codes, in the live app's format both ways: 'GS1.' + base64url(deflate-raw(JSON)), or 'GS0.' + base64url(JSON)
 // where the browser can't compress. The JSON is the live app's stored save minus unfinished games and sessions
 // (see makeBackupCode / readBackupCode in the live app's js/app.js). A code from the live app restores here, and a
-// code from here restores in the live app. Three extras ride along that the live app ignores: stats,
+// code from here restores in the live app. Extras ride along that the live app ignores: stats,
 // games (every unfinished Play puzzle, one per difficulty, without its undo steps: T3) and learnSessions (the unfinished
 // lessons and the Practice and checkpoint bests, review 4 A3; not under 'sessions', which the live app would read).
 import { LESSON_IDS, PLAY_LEVELS } from './ids';
@@ -96,6 +96,7 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
     streak,
     stats: s.stats,
     ...(s.app.soundMet ? { soundMet: true } : {}),
+    ...(s.app.intro === 'done' ? { introDone: true } : {}),
     games: openGames(s),
     learnSessions: {
       ...carriedSessions(s.learn.sessions),
@@ -150,6 +151,8 @@ export interface DecodedCode {
   stats: Stats | null;
   /** the Sound switch was used, or shown on Solved */
   soundMet: boolean;
+  /** How sudoku works was finished: its day is in the streak, and finishing it again isn't another day's work (F1) */
+  introDone: boolean;
   /** unfinished Play puzzles, when the code carries them ('play:<level>:<n>' -> the saved game) */
   games: Record<string, unknown>;
   /**
@@ -224,6 +227,7 @@ export async function readBackupCode(code: string, limits: CodeLimits = CODE_LIM
     progress,
     stats: typeof r.stats === 'object' && r.stats !== null ? sanitizeStats(r.stats) : null,
     soundMet: r.soundMet === true,
+    introDone: r.introDone === true,
     games: codeGames(r.games, progress),
     sessions: codeSessions(r.learnSessions, progress.play.mode),
   };
@@ -372,7 +376,8 @@ export const restoreErrorMessage = (e: unknown): string =>
  * The save a restore would leave, from a decoded code and this device's save. Like the live app: the code replaces
  * progress and settings, Welcome counts as done. The code's unfinished Play puzzles and lessons come back, with its
  * Practice and checkpoint bests (A3); a code from the live app, or from before review 4, has none of those, and this
- * device's go, as they always did. This device keeps its intro, and its history of where the save came from.
+ * device's go, as they always did. The intro is finished if either side finished it, and otherwise as it is on this device,
+ * which keeps its history of where the save came from too.
  */
 export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'play' = 'home'): SaveV1 {
   const next = fromLegacy(
@@ -383,7 +388,8 @@ export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'p
       rev: current.rev,
     },
   );
-  if (current.app.intro) next.app.intro = current.app.intro;
+  const intro = d.introDone ? 'done' : current.app.intro;
+  if (intro) next.app.intro = intro;
   if (current.app.shapesTip) next.app.shapesTip = true;
   if (d.soundMet || current.app.soundMet || current.settings.sound) next.app.soundMet = true;
   return next;
