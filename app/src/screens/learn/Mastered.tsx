@@ -7,6 +7,7 @@ import { takeTitleFocus } from '../../shell/focus';
 import { useFieldTop } from '../../shell/theme';
 import { useSave } from '../../save';
 import { feedback } from '../../ui/feedback';
+import { endWinSound } from '../../ui/sound';
 import { StageTop } from '../../ui/ScreenHeader';
 import { SkillPic } from '../../ui/SkillPic';
 import { Stage, StageButtons } from '../../ui/stage/Stage';
@@ -24,7 +25,9 @@ export default function Mastered({ t }: StageProps) {
   useFieldTop();
   useEffect(() => {
     takeTitleFocus();
-    if (first) feedback('mastered');
+    if (!first) return;
+    feedback('mastered');
+    return endWinSound;
   }, [first]);
   const lessons = useSave((s) => s.learn.lessons);
   const mastered = (k: Technique) => !!lessons[idOf(k)]?.mastered;

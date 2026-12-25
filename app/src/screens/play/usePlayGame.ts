@@ -436,7 +436,7 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
       }
       let src = g;
       if (held) src = p.marks ? { ...g, markMode: g.markMode ? null : g.lastMark } : { ...g, noteMode: !g.noteMode };
-      let next = playEnter(src, n, p, Date.now());
+      let next = playEnter(src, n, p, Date.now(), !showMistakesRef.current);
       if (held) next = { ...next, noteMode: g.noteMode, markMode: g.markMode };
       if (next.toast) {
         // auto-notes refusing an erase: nothing changed, a short line says why

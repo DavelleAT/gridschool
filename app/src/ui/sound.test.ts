@@ -6,6 +6,8 @@ import type { Cue } from './tune/player';
 const heard: { cues: readonly Cue[]; ctx: unknown }[] = [];
 const loaded = vi.fn();
 const hush = vi.fn();
+const drop = vi.fn();
+const begin = vi.fn();
 vi.mock('./tune/player', () => {
   loaded();
   return {
@@ -14,6 +16,8 @@ vi.mock('./tune/player', () => {
       return Promise.resolve();
     },
     hush,
+    drop,
+    begin,
     endWin: vi.fn(),
   };
 });
@@ -57,6 +61,8 @@ beforeEach(async () => {
   heard.length = made.length = 0;
   loaded.mockClear();
   hush.mockClear();
+  drop.mockClear();
+  begin.mockClear();
   answer = 'runs';
   now = 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -87,6 +93,14 @@ describe('the switch', () => {
     await settle();
     expect(made).toHaveLength(1);
     expect(heard).toEqual([{ cues: [{ name: 'place', n: 4 }], ctx: ctx() }]);
+  });
+  it('gets the sounds ready only while it’s on', async () => {
+    sound.setSoundEnabled(true);
+    sound.setSoundEnabled(false);
+    await settle();
+    expect(begin).not.toHaveBeenCalled();
+    sound.setSoundEnabled(true);
+    expect(begin).toHaveBeenCalledTimes(1);
   });
   it('off again, everything stops', async () => {
     sound.setSoundEnabled(true);
@@ -182,6 +196,28 @@ describe('waking the audio', () => {
     sound.playSound('place', { n: 1 });
     await settle();
     expect(heard.map((h) => h.ctx)).toEqual([ctx(2)]);
+  });
+  it('stopping, it drops what was playing, and keeps what the next tap asks for', async () => {
+    ctx().state = 'interrupted';
+    ctx().onstatechange?.();
+    expect(drop).toHaveBeenCalledTimes(1);
+    sound.playSound('place', { n: 2 });
+    await settle();
+    ctx().onstatechange?.();
+    expect(drop).toHaveBeenCalledTimes(1);
+    expect(names()).toEqual(['place']);
+  });
+  it('a win still waiting is let go when its board goes; another sound isn’t', async () => {
+    answer = 'stuck';
+    for (const name of ['solved', 'tap'] as const) {
+      ctx().state = 'interrupted';
+      sound.playSound(name);
+      sound.endWinSound();
+      ctx().state = 'running';
+      ctx().onstatechange?.();
+    }
+    await settle();
+    expect(names()).toEqual(['tap']);
   });
   it('waking late, it plays the latest sound only, and none that’s too old', () => {
     ctx().state = 'interrupted';

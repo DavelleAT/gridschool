@@ -51,6 +51,8 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  // its drawing ahead ends with it
+  player.hush();
   vi.unstubAllGlobals();
 });
 
@@ -66,6 +68,58 @@ it('a win bows out when something else plays, or its board goes', async () => {
   await player.play(c, [{ name: 'best', n: 4 }], soon());
   player.endWin();
   expect(srcs.map((s) => s.stop.mock.calls.length)).toEqual([1, 0, 1]);
+});
+it('a win still being drawn never starts once its board goes', async () => {
+  const win = player.play(c, [{ name: 'solved', n: 4 }], soon());
+  player.endWin();
+  await win;
+  expect(srcs).toHaveLength(0);
+});
+it('a win still being drawn never starts once something else plays', async () => {
+  const win = player.play(c, [{ name: 'solved', n: 4 }], soon());
+  await Promise.all([win, player.play(c, [{ name: 'tap' }], soon())]);
+  expect(srcs).toHaveLength(1);
+  expect(ringing()).toBe(1);
+});
+it('a sound asked for before a win doesn’t call the win off', async () => {
+  const tap = player.play(c, [{ name: 'tap' }], soon());
+  await Promise.all([tap, player.play(c, [{ name: 'solved', n: 4 }], soon())]);
+  expect(ringing()).toBe(2);
+});
+it('when the audio stops, what’s playing or still to come is gone at once, not kept for later', async () => {
+  await player.play(
+    c,
+    [
+      { name: 'right', n: 3, at: 0.01 },
+      { name: 'right', n: 5, at: 0.31 },
+    ],
+    soon(),
+  );
+  const coming = player.play(c, [{ name: 'unit' }], soon());
+  player.drop();
+  await coming;
+  expect(srcs).toHaveLength(2);
+  // no time given: now, not after a fade the stopped clock would hold back
+  expect(srcs.map((s) => s.stop.mock.calls)).toEqual([[[]], [[]]]);
+  await player.play(c, [{ name: 'tap' }], soon());
+  expect(ringing()).toBe(1);
+});
+it('draws nothing until it’s told to, stops when switched off, and goes on when it’s back', async () => {
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await wait(40);
+  expect(drawn).toHaveLength(0);
+  player.begin();
+  await wait(40);
+  player.hush();
+  await wait(20);
+  const some = drawn.length;
+  expect(some).toBeGreaterThan(0);
+  expect(some).toBeLessThan(20);
+  await wait(60);
+  expect(drawn).toHaveLength(some);
+  player.begin();
+  await wait(60);
+  expect(drawn.length).toBeGreaterThan(some);
 });
 it('late, asleep or switched off, it stays silent', async () => {
   await player.play(c, [{ name: 'tap' }], performance.now() - 1);

@@ -58,6 +58,7 @@ import { usePadHold } from '../../ui/board/usePadHold';
 import { usePuzzleKeys } from '../../ui/board/usePuzzleKeys';
 import { Dialog } from '../../ui/Dialog';
 import { feedback } from '../../ui/feedback';
+import { endWinSound } from '../../ui/sound';
 import { IconChevron } from '../../ui/icons';
 import { StageTop } from '../../ui/ScreenHeader';
 import { SkillPic } from '../../ui/SkillPic';
@@ -245,6 +246,7 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
     }, TO_MASTERED_MS);
     return () => {
       window.clearTimeout(id);
+      endWinSound();
     };
   }, [leaving]);
 

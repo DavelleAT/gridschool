@@ -100,10 +100,12 @@ function bufferOf(rate: number, ask: Ask): Promise<AudioBuffer> {
 }
 
 let stocked = 0;
+let stocking = 0;
 /** The short sounds, one at a time, so the one a finger asks for never waits behind more than one of them. */
 async function stock(rate: number) {
   if (stocked === rate) return;
   stocked = rate;
+  const mine = ++stocking;
   const each = (name: SoundName, step = 0) => DIGITS.map((n): Ask => ({ name, n, step, row: [], take: 0 }));
   const all = [
     ...Array.from({ length: TAKES }, (_, take): Ask => ({ name: 'tap', n: 0, step: 0, row: [], take })),
@@ -115,14 +117,17 @@ async function stock(rate: number) {
     ...each('right', 3),
   ];
   for (const ask of all) {
-    if (stocked !== rate) return;
+    if (mine !== stocking) return;
     await bufferOf(rate, ask);
     if (noWorker) await new Promise((r) => setTimeout(r, 12));
   }
 }
 
-// ready before the first tap, at the rate nearly every phone has; another rate starts over when the audio is made
-stock(48000).catch(() => undefined);
+/** Sound is on: the short sounds are ready before the first tap, at the rate nearly every phone has. Another rate
+ *  starts over when the audio is made. */
+export function begin(): void {
+  stock(keptRate || 48000).catch(() => undefined);
+}
 
 // ---------------------------------------------------------------- playing
 interface Voice {
@@ -153,8 +158,11 @@ function start(c: AudioContext, buffer: AudioBuffer, win: boolean, at: number) {
 }
 
 let turn = 0;
+/** A win still being drawn plays only if nothing has been asked for since, and its board is still there. */
+let wins = 0;
 /** Plays these together, unless they're only ready after `until` (performance.now): late is worse than silent. */
 export async function play(c: AudioContext, cues: readonly Cue[], until: number): Promise<void> {
+  const win = ++wins;
   const asks = cues.map(askOf),
     rate = c.sampleRate;
   let buffers = asks.map((ask) => (keptRate === rate ? ready.get(idOf(ask)) : undefined));
@@ -164,22 +172,38 @@ export async function play(c: AudioContext, cues: readonly Cue[], until: number)
     const all = Promise.all(asks.map((ask) => bufferOf(rate, ask)));
     stock(rate).catch(() => undefined);
     buffers = await all;
-    if (mine !== turn || c.state !== 'running') return;
+    if (mine !== turn || c.state !== 'running' || (win !== wins && cues.some((q) => isWin(q.name)))) return;
   }
   if (performance.now() > until) return;
-  endWin();
+  fadeWins();
   cues.forEach((q, i) => {
     const buffer = buffers[i];
     if (buffer) start(c, buffer, isWin(q.name), q.at ?? 0);
   });
 }
 
-/** A win still playing bows out: something else was asked for, or its board has gone. */
-export function endWin(): void {
+/** A win still playing bows out. */
+function fadeWins() {
   for (const v of voices) if (v.win) fade(v, 0.25);
 }
-/** Everything stops, and nothing on its way starts. */
+/** The win's board has gone: it bows out, or never starts. */
+export function endWin(): void {
+  wins++;
+  fadeWins();
+}
+/** The audio stopped (a call, a locked screen): its clock stands still, so what's left would play on when it wakes. */
+export function drop(): void {
+  turn++;
+  for (const v of voices) {
+    v.src.stop();
+    v.gain.disconnect();
+  }
+  voices = [];
+}
+/** Sound is off: everything stops, nothing on its way starts, and nothing more is drawn. */
 export function hush(): void {
   turn++;
+  stocking++;
+  stocked = 0;
   for (const v of voices) fade(v, 0.04);
 }

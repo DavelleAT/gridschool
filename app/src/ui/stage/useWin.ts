@@ -64,7 +64,14 @@ export function useWin(
   useEffect(() => {
     if (!on) stop();
   }, [on]);
-  useEffect(() => endWinSound, []);
+  useEffect(() => {
+    // React's trial run in development opens and closes a screen at once: the win has only just been asked for
+    let open = false;
+    queueMicrotask(() => (open = true));
+    return () => {
+      if (open) endWinSound();
+    };
+  }, []);
 
   const show = (i: number) => {
     stop();

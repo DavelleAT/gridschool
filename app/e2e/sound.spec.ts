@@ -140,6 +140,20 @@ test('the audio stopped under it wakes at the next tap', async ({ page }) => {
   expect(await contexts(page)).toEqual(['running']);
 });
 
+test('stopped mid-phrase, the rest is gone: waking later doesn’t play it', async ({ page }) => {
+  await listen(page);
+  await page.goto('./#/settings');
+  await page.getByRole('switch', { name: 'Sound' }).click();
+  await expect.poll(() => page.evaluate(() => window.ears.started.length)).toBe(3);
+  await page.evaluate(() => window.ears.contexts[0]?.suspend());
+  await page.waitForTimeout(500);
+  await page.evaluate(() => (window.ears.record = true));
+  await page.getByRole('switch', { name: 'Show timer' }).click();
+  await expect.poll(() => contexts(page)).toEqual(['running']);
+  await page.waitForTimeout(1000);
+  expect(await loudest(page)).toBe(0);
+});
+
 test('thirty quick numbers: never too loud, and no clicks', async ({ page }) => {
   await play(page, (given) => given, { showMistakes: false });
   const g = await startPlay(0, 0, 'free');

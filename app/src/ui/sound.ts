@@ -30,6 +30,7 @@ function load(): void {
   import('./tune/player')
     .then((m) => {
       player = m;
+      if (enabled) m.begin();
       go();
     })
     // the next sound tries again
@@ -42,8 +43,10 @@ function load(): void {
 export function setSoundEnabled(on: boolean): void {
   if (on === enabled) return;
   enabled = on;
-  if (on) load();
-  else {
+  if (on) {
+    load();
+    player?.begin();
+  } else {
     next = null;
     player?.hush();
   }
@@ -70,7 +73,9 @@ function make(): void {
   ctx = c;
   asked = 0;
   c.onstatechange = () => {
-    if (c === ctx) go();
+    if (c !== ctx) return;
+    if (c.state !== 'running') player?.drop();
+    go();
   };
 }
 
@@ -133,16 +138,16 @@ function ask(cues: readonly Cue[], ms: number): void {
   }
 }
 
+const isWin = (name: SoundName) => name === 'solved' || name === 'best' || name === 'mastered';
 /** Play one sound, if Sound is on. */
 export function playSound(name: SoundName, of: SoundOf = {}): void {
-  const win = name === 'solved' || name === 'best' || name === 'mastered';
-  ask([{ name, ...of }], win ? 1500 : 400);
+  ask([{ name, ...of }], isWin(name) ? 1500 : 400);
 }
 
 /** Sound just went on in Settings: two right numbers and a finished row. The code may still be on its way. */
 export function playSample(): void {
-  setSoundEnabled(true);
   player?.hush();
+  setSoundEnabled(true);
   ask(
     [
       { name: 'right', n: 3, step: 0, at: 0.01 },
@@ -155,5 +160,6 @@ export function playSample(): void {
 
 /** The solved board has gone: its sound goes too. */
 export function endWinSound(): void {
+  if (next?.cues.some((q) => isWin(q.name))) next = null;
   player?.endWin();
 }

@@ -165,6 +165,8 @@ describe('Hint with Show mistakes off (A4, owner Q4)', () => {
     expect(right.settled.calls).toEqual(expect.arrayContaining(['sound:place', 'haptic:tap']));
     expect(screen.getByRole('button', { name: 'Yes, check' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
+    // nor does the save, whose record of why is only made when mistakes show
+    for (const { store } of [right, wrong]) expect(readPlayGame(store.get(), 0)?.data.log).toEqual([]);
     // nothing counted yet
     expect(readPlayGame(wrong.store.get(), 0)?.data.hints).toEqual([]);
   });
