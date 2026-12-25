@@ -44,7 +44,11 @@ const listed = playwright(['--list', '--reporter=json'], all, ['ignore', 'ignore
 if (listed.status !== 0) throw new Error('playwright --list failed');
 const every = tests(all);
 if (new Set(every).size !== every.length) throw new Error('two tests have the same name');
-const mine = every.filter((_, i) => i % parts === part - 1);
+// one project after the other: dealt test by test, the phone copy of each would go to one machine and the laptop copy,
+// often skipped, to the next
+const byProject = projects.flatMap((p) => every.filter((t) => t.startsWith(`[${p}] `)));
+if (byProject.length !== every.length) throw new Error('a test of another project is in the list');
+const mine = byProject.filter((_, i) => i % parts === part - 1);
 if (!mine.length) throw new Error('no tests in this part');
 writeFileSync(join(dir, 'list.txt'), mine.join('\n'));
 console.log(`part ${part} of ${parts}: ${mine.length} of ${every.length} tests`);

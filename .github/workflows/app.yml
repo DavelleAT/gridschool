@@ -171,16 +171,16 @@ jobs:
       # GitHub runs 20 jobs at once for the whole account, so more parts here means other branches wait
       matrix:
         include:
-          - { browser: chromium, part: 1, parts: 4 }
-          - { browser: chromium, part: 2, parts: 4 }
-          - { browser: chromium, part: 3, parts: 4 }
-          - { browser: chromium, part: 4, parts: 4 }
-          - { browser: webkit, part: 1, parts: 6 }
-          - { browser: webkit, part: 2, parts: 6 }
-          - { browser: webkit, part: 3, parts: 6 }
-          - { browser: webkit, part: 4, parts: 6 }
-          - { browser: webkit, part: 5, parts: 6 }
-          - { browser: webkit, part: 6, parts: 6 }
+          - { browser: chromium, part: 1, parts: 3 }
+          - { browser: chromium, part: 2, parts: 3 }
+          - { browser: chromium, part: 3, parts: 3 }
+          - { browser: webkit, part: 1, parts: 7 }
+          - { browser: webkit, part: 2, parts: 7 }
+          - { browser: webkit, part: 3, parts: 7 }
+          - { browser: webkit, part: 4, parts: 7 }
+          - { browser: webkit, part: 5, parts: 7 }
+          - { browser: webkit, part: 6, parts: 7 }
+          - { browser: webkit, part: 7, parts: 7 }
     steps:
       # the switch tests build the old app (tag legacy-v55) and the old preview (110d4fd) from history
       - uses: actions/checkout@v4

@@ -28,7 +28,8 @@ export default defineConfig({
   workers: process.env.CI ? 4 : 2,
   // scripts/e2e-part.mjs reads the json one: it names its file, and checks every test it was dealt ran
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ['json']] : 'list',
-  timeout: 20_000,
+  // the slowest take 16 seconds on a busy GitHub machine
+  timeout: process.env.CI ? 40_000 : 20_000,
   // a trace of every test, kept for the few that fail, slows them all; on GitHub a failed test runs again anyway
   use: { baseURL: base, trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure' },
   projects: [
