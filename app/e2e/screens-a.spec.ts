@@ -1132,7 +1132,7 @@ test('offline, held sideways: the note is beside Today’s days, which still fit
 }) => {
   await page.setViewportSize({ width: 874, height: 402 });
   await open(page, '#/today', MID);
-  // as above: Today shows before the other screens' code is in
+  // as above: offline only once the app is saved for it
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
   await context.setOffline(true);
   await expect(page.getByText(/^Offline\./)).toBeVisible();

@@ -24,10 +24,14 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: 2,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  timeout: 20_000,
-  use: { baseURL: base, trace: 'retain-on-failure' },
+  // GitHub's machines have four cores and nothing else to do; a Mac is shared
+  workers: process.env.CI ? 4 : 2,
+  // scripts/e2e-part.mjs reads the json one: it names its file, and checks every test it was dealt ran
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ['json']] : 'list',
+  // the slowest take 16 seconds on a busy GitHub machine
+  timeout: process.env.CI ? 40_000 : 20_000,
+  // a trace of every test, kept for the few that fail, slows them all; on GitHub a failed test runs again anyway
+  use: { baseURL: base, trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure' },
   projects: [
     { name: 'chromium-phone', use: { ...devices['Desktop Chrome'], ...phone } },
     { name: 'chromium-laptop', use: { ...devices['Desktop Chrome'], ...laptop } },

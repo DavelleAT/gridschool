@@ -329,6 +329,11 @@ test('the focus is never lost: a pressed answer that goes away hands it to the w
 });
 
 test('a yes-or-no question: two equal buttons, so the look never hints the answer (D6)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
   await ask(page, ['strong', S.STRONG, 'spot']);
   const look = (name: string) =>
     page
@@ -339,6 +344,7 @@ test('a yes-or-no question: two equal buttons, so the look never hints the answe
         e.getBoundingClientRect().width,
       ]);
   expect(await look('Yes')).toEqual(await look('No'));
+  expect(errors, 'console errors').toEqual([]);
 });
 
 // F4: CI's Linux text runs about 0.7px a letter wider than a Mac's or a phone's; a Mac checks at that width too
