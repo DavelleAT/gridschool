@@ -24,10 +24,10 @@
 .teach > .stage-board {
   align-self: center;
 }
-/* the same line under the board, so it doesn't run into the page. It's painted in the room above the buttons, and
-   takes none */
+/* a line under the board too, so it doesn't run into the page. It's the board's own color, which shows in the dark.
+   It's painted in the room above the buttons, and takes none */
 .stage-board + .teach-foot {
-  background: linear-gradient(var(--rule) 0 0) top / 100% var(--gap) no-repeat;
+  background: linear-gradient(var(--box-line) 0 0) top / 100% var(--gap) no-repeat;
 }
 .teach-say {
   position: relative;

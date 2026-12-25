@@ -1,4 +1,5 @@
-// The line under the board: the green area's own line, again, where the board ends on the open page. It takes no room.
+// The line under the board: as wide and thick as the one on top, in the color of the board's own box lines, where the
+// board ends on the open page. It takes no room.
 import { expect, test, type Page } from '@playwright/test';
 import { IDS, ORDER, S, playPuzzle, puzzleCode } from '../src/engine';
 import type { SaveV1 } from '../src/save';
@@ -46,13 +47,14 @@ const lines = (page: Page) =>
         color: /rgba?\([^)]*\)/.exec(under.backgroundImage)?.[0],
         gap: Math.round(f.y - b.bottom),
       },
+      box: getComputedStyle(board).backgroundColor,
       // nothing stands on it
       clear: Math.min(...[...foot.children].map((e) => e.getBoundingClientRect().y).filter((y) => y > 0)) - f.y,
     };
   });
 
 for (const [w, h] of SIZES)
-  test(`${String(w)}x${String(h)}: the board ends on the same line it starts under`, async ({ page }) => {
+  test(`${String(w)}x${String(h)}: the board ends on a line like the one it starts under`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: w, height: h });
     const given = (await playPuzzle(0, 3)).given.join('');
@@ -69,7 +71,7 @@ for (const [w, h] of SIZES)
         if (beside) expect(at, `${name}, ${theme}`).toMatchObject({ under: null });
         else {
           expect(at.top, `${name}, ${theme}`).toMatchObject({ high: 3, gap: 0 });
-          expect(at.under, `${name}, ${theme}`).toEqual(at.top);
+          expect(at.under, `${name}, ${theme}`).toEqual({ ...at.top, color: at.box });
           expect(at.clear, `${name}, ${theme}: the buttons are under it`).toBeGreaterThanOrEqual(6);
         }
       }
