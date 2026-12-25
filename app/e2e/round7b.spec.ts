@@ -51,10 +51,11 @@ test('D25: Restore asks with Back up first as the main button, and the same Canc
   ).toBeVisible();
 });
 
-test('E5, D25: About’s row says Why I made this, once', async ({ page }) => {
+test('E5, D25: About says made once, and has no fonts row', async ({ page }) => {
   await open(page, 'settings/about');
   await expect(page.getByText('The note from the person')).toHaveCount(0);
-  await expect(page.getByText('Why I made this')).toHaveCount(1);
+  await expect(page.getByText(/\bmade\b/)).toHaveCount(1);
+  await expect(page.getByText('Fonts')).toHaveCount(0);
 });
 
 test('E3, E4: Settings says Sound, and Haptics only where something can buzz', async ({ page }) => {

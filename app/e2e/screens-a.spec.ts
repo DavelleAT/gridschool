@@ -916,7 +916,7 @@ test.describe('About on an iPhone browser', () => {
 
 test('About on a laptop browser: no iPhone install steps', async ({ page }) => {
   await open(page, '#/settings/about', MID);
-  await expect(page.getByText('Why I made this').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hi, I’m Davelle.' })).toBeVisible();
   await expect(page.getByText('Install the app')).toHaveCount(0);
 });
 
@@ -1083,8 +1083,8 @@ test('About: the maker’s note; Start over is in Settings under Your progress (
   page,
 }) => {
   await open(page, '#/settings/about', MID);
-  await expect(page.getByRole('heading', { level: 1, name: 'Why I made this' })).toBeVisible();
-  await expect(page.getByText(/^It started as a project in my software development class/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hi, I’m Davelle.' })).toBeVisible();
+  await expect(page.getByText(/^I’m a college senior\. Gridschool started as a project/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Erase all progress' })).toHaveCount(0);
   await page.goto('./#/settings');
   // the last row under Your progress, after Back up and Restore

@@ -35,53 +35,73 @@
   }
 }
 
-/* ---- About: the note on the green, then what the app is made of ---- */
+/* ---- About: the note, green all the way down ---- */
 .app-frame:has(.about) .app-screen {
-  padding: 0 0 calc(var(--safe-b) + 32px);
+  padding: 0;
 }
-.about-field {
-  padding-top: calc(var(--safe-t) + 8px);
+/* wider than the page, and past its ends */
+html:has(.about),
+body:has(.about),
+#root:has(.about) {
+  background: var(--field);
+}
+.about {
+  --about-tile: var(--beam);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(var(--safe-t) + 8px) 0 calc(var(--safe-b) + 24px);
 }
 .about-note {
-  padding: 26px 20px 30px;
+  flex: 1;
+  padding: 22px 20px 30px;
+}
+.about-pair {
+  display: flex;
+  gap: var(--gap);
+  margin-bottom: 30px;
+}
+.about-pair > span {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  background: var(--about-tile);
+}
+.about-pair > span > b {
+  position: relative;
+  color: var(--pupil);
+  font: 800 63px/1 var(--num);
+}
+.about-pair .board-eyes {
+  margin-top: -0.07em;
+}
+:root[data-theme='dark'] .about {
+  --about-tile: var(--seen);
 }
 .about-note h1 {
-  margin-bottom: 0.5em;
-  font: 700 clamp(30px, 9.6vw, 42px) / 1.06 var(--num);
+  margin-bottom: 0.45em;
+  font: 800 clamp(30px, 10.4vw, 42px) / 1.06 var(--num);
   letter-spacing: var(--ls-title);
 }
 .about-note p {
-  font: 550 clamp(18px, 5.1vw, 21px) / 1.42 var(--text);
+  font: 550 clamp(18px, 5.1vw, 21px) / 1.4 var(--text);
   text-wrap: pretty;
 }
 .about-note p + p {
-  margin-top: 0.9em;
+  margin-top: 0.8em;
 }
 .about-note .ui-btn {
-  margin-top: 24px;
+  margin-top: 26px;
 }
-.about-facts {
-  margin: 0;
-  padding: 10px 20px 0;
+.about-foot {
+  padding: 0 20px;
+  font: 600 16px/1.4 var(--text);
 }
-.about-facts > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 60px;
-  border-bottom: 1px solid var(--line);
-  font: var(--type-row);
+.about-foot p + p {
+  margin-top: 14px;
 }
-.about-facts dd {
-  margin: 0;
-}
-.about-facts > .about-install {
+.about-foot b {
   display: block;
-  padding: 18px 0 14px;
-}
-.about-install dd {
-  margin-top: 4px;
-  font: var(--type-body);
-  color: var(--ink-2);
 }
