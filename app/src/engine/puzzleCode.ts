@@ -1,8 +1,9 @@
 // A puzzle in a link: its first numbers and nothing else. 81 numbers fit in 45 characters, and two more catch a link
 // that was cut off or changed on the way. Those are always letters or numbers: a phone leaves a mark at the end out of the
 // link it makes. Codes are out in the world, and in saves: never change what one means.
-import { isBoardText } from './position';
+// It imports nothing: the save module reads codes too.
 
+const isBoardText = (s: string) => /^[0-9]{81}$/.test(s);
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const SIZE = 45;
 // 61 letters and numbers: 61 * 61 checks, so one changed character, or two swapped, never gives the same one

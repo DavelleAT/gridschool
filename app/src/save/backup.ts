@@ -6,6 +6,7 @@
 // lessons and the Practice and checkpoint bests, review 4 A3; not under 'sessions', which the live app would read).
 import { LESSON_IDS, PLAY_LEVELS } from './ids';
 import { LEGACY_VERSION, kindStreakOf, sanitizeLegacyOrThrow } from './legacy';
+import { carriedExtras, extrasSolved, importedExtras, openExtras, readTyped } from './extraPuzzles';
 import {
   LESSON_COUNT,
   fromLegacy,
@@ -94,7 +95,11 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
     streak,
     stats: s.stats,
     games: openGames(s),
-    learnSessions: { ...carriedSessions(s.learn.sessions), ...(skill ? { [SKILL_KEY]: skill } : {}) },
+    learnSessions: {
+      ...carriedSessions(s.learn.sessions),
+      ...(skill ? { [SKILL_KEY]: skill } : {}),
+      ...carriedExtras(s),
+    },
   };
 }
 
@@ -309,6 +314,7 @@ function codeSessions(raw: unknown, mode: PlayMode): Record<string, unknown> {
   // the puzzle for a skill: a broken one is left out, and the rest still comes back
   const skill = importedSkill(raw[SKILL_KEY], mode);
   if (skill) out[SKILL_KEY] = skill;
+  Object.assign(out, importedExtras(raw, mode));
   for (const [k, v] of Object.entries(raw)) {
     const kind = SESSION_KINDS.find(([re]) => re.test(k));
     if (!kind) continue;
@@ -401,11 +407,13 @@ export function summaryOf(s: SaveV1, now = new Date()): ProgressSummary {
   return {
     learned: masteredCount(s.learn.lessons),
     started: startedCount(s.learn.lessons),
-    solved: s.stats.solved.reduce((a, b) => a + b, 0) + skillCounts(s).solved,
+    solved: s.stats.solved.reduce((a, b) => a + b, 0) + skillCounts(s).solved + extrasSolved(s),
     streak: kindStreakOf(s.today, now),
     open:
       puzzles +
       (skill && !skill.game?.data.finished ? 1 : 0) +
+      openExtras(s).length +
+      (readTyped(s) ? 1 : 0) +
       Object.keys(s.learn.sessions).filter((k) => UNFINISHED_LESSON.test(k)).length,
     empty: hasNoProgress(s),
   };
