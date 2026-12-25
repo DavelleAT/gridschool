@@ -691,7 +691,7 @@ test('Today: the run of days, what’s next with its picture, its parts and one 
   await expect(next.locator('.ui-parts li')).toHaveText([/^Watch/, /^Practice/, /^Use it/]);
   // the button says what's left and opens that step (A13, C10)
   await expect(next.getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '#/learn/elim/practice');
-  await expect(page.locator('.today-list .ui-item')).toHaveText(['Easy puzzle']);
+  await expect(page.locator('.today-list .ui-item')).toHaveText(['Puzzle of the day', 'Easy puzzle']);
   await expect(page.locator('.today-board')).toHaveCount(0);
 });
 

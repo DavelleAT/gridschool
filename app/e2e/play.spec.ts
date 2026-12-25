@@ -149,7 +149,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await contrastAA(page);
       await targets44(page);
       const stops = await focusRings(page);
-      expect(stops).toEqual(['Leave puzzle', 'Keep playing', 'Start over']);
+      expect(stops).toEqual(['Leave puzzle', 'Send', 'Keep playing', 'Start over']);
       await noRunningAnimations(page);
       await page.locator('body').press('Escape');
       await expect(board(page)).toBeVisible();
@@ -589,9 +589,9 @@ test.describe('behavior', () => {
     await page.getByRole('radio', { name: 'Medium' }).click();
     await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
-    await expect(page.locator('.play-others')).toBeVisible();
+    await expect(page.locator('.play-resume')).toHaveCount(2);
     await clear('Start a Medium puzzle');
-    await page.getByRole('button', { name: /^Keep playing: Easy/ }).click();
+    await page.locator('.play-resume', { hasText: 'Easy' }).getByRole('button').click();
     await solveWithHints(page);
     await fits('Solved');
   });
@@ -961,14 +961,13 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
     await expect(board(page)).toBeVisible();
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
-    const easy = page.getByRole('button', { name: /^Keep playing: Easy/ });
+    const easy = page.locator('.play-resume', { hasText: 'Easy' }).getByRole('button', { name: 'Keep playing' });
     await expect(easy).toBeVisible();
-    // the one played last is the pink one; the other a compact row under it (Codex C18)
-    await expect(page.locator('.play-resume')).toHaveCount(1);
-    await expect(page.locator('.play-resume')).toContainText('Medium');
-    await expect(page.locator('.play-others .ui-item')).toHaveText(/^Keep playing: Easy \d+% done$/);
-    // your numbers show on the small board of the one it opens with
-    await expect(page.locator('.play-mini > i')).toHaveCount(81);
+    // the one played last comes first; the other is beside it, in a strip to swipe
+    await expect(page.locator('.play-resume h2')).toHaveText(['Medium', 'Easy']);
+    await expect(page.locator('.play-resume').nth(1)).toContainText(/\d+% done/);
+    // your numbers show on the small board of each
+    await expect(page.locator('.play-mini > i')).toHaveCount(162);
     await expect.poll(async () => (await stored(page)).play.cur.slice(0, 2).every((n) => n >= 0)).toBe(true);
     await easy.click();
     await expect(board(page)).toBeVisible();

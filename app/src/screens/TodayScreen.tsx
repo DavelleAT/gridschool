@@ -3,7 +3,7 @@
 // a square a day, and what's next joins the rows.
 import { useEffect, useState, type CSSProperties } from 'react';
 import { S } from '../engine';
-import { localDay, useSave, useSaveStatus } from '../save';
+import { getSaveStore, localDay, readExtra, useSave, useSaveStatus } from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { navigate } from '../shell/router';
 import { useFieldTop } from '../shell/theme';
@@ -14,10 +14,13 @@ import { Parts } from '../ui/Progress';
 import { ItemRow } from '../ui/Rows';
 import { BrandTop } from '../ui/ScreenHeader';
 import { SkillPic } from '../ui/SkillPic';
+import { useToast } from '../ui/useToast';
 import { idOf, nameOf } from './learn/model';
 import { introHref, keepHref, playHref, settingsHref, spotHref } from './links';
-import { startNewPuzzle } from './play/model';
+import { dayName, loadDay } from './play/extraPuzzle';
+import { doneWords, startNewPuzzle } from './play/model';
 import { useOpen, useOpenPuzzle, type Place } from './play/openPuzzle';
+import { useStartExtra } from './play/useStartExtra';
 import {
   dayBoards,
   dayRun,
@@ -186,6 +189,52 @@ function PuzzleItem({ name, at, open }: { name: string; at: Place; open: boolean
     />
   );
 }
+/** The same puzzle for everyone on this date. A day that's missed leaves nothing; one left open waits with the others. */
+function DayPuzzle({ day }: { day: string }) {
+  const { canSave } = useSaveStatus();
+  const toast = useToast();
+  const { start, asking } = useStartExtra();
+  const open = useOpen();
+  const save = useSave((s) => s);
+  const [name, setName] = useState(() => dayName(day));
+  useEffect(() => {
+    let live = true;
+    loadDay(day).then(
+      (x) => {
+        if (live) setName(x);
+      },
+      () => {
+        /* the row does without how far it is; opening the puzzle asks again */
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [day]);
+  const p = name === null ? null : readExtra(save, name);
+  const given = p ? Array.from(p.given, Number) : [];
+  return (
+    <>
+      <ItemRow
+        title="Puzzle of the day"
+        note={p?.game?.data.finished ? 'done today' : p ? doneWords(p.game?.data.b ?? given, given) : undefined}
+        onClick={() => {
+          if (!canSave) navigate('play');
+          else
+            loadDay(day).then(
+              (x) => {
+                // solved: back to its Solved
+                if (readExtra(getSaveStore().get(), x)?.game?.data.finished) open({ x });
+                else start({ name: x, kind: 'day' });
+              },
+              () => toast('Couldn’t load your puzzle. Check your connection and try again.'),
+            );
+        }}
+      />
+      {asking}
+    </>
+  );
+}
 const Item = ({ item }: { item: TodayItem }) =>
   item.puzzle ? (
     <PuzzleItem name={item.name} at={item.puzzle.at} open={item.puzzle.open} />
@@ -236,6 +285,7 @@ export default function TodayScreen() {
             {allDone && hero.k !== 'play' ? (
               <ItemRow title={hero.k === 'lesson' ? next.name : next.button} href={next.href} />
             ) : null}
+            <DayPuzzle key={localDay(now)} day={localDay(now)} />
             {rows.map((r) => (
               <Item key={r.k} item={r} />
             ))}

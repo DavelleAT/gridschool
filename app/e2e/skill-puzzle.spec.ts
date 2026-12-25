@@ -122,8 +122,8 @@ test('a skill’s puzzle is kept like any other: leave, reload, Play, Today, pau
   await page.getByRole('radio', { name: 'Medium' }).click();
   await start(page).click();
   await page.getByRole('button', { name: 'Leave puzzle' }).click();
-  await expect(page.locator('.play-resume')).toContainText('Medium');
-  await expect(page.getByRole('button', { name: 'Keep playing: X-Wing 0% done' })).toBeVisible();
+  await expect(page.locator('.play-resume h2')).toHaveText(['Medium', 'X-Wing']);
+  await expect(page.locator('.play-resume').nth(1)).toContainText('0% done');
   await page.goto('./#/today');
   await expect(page.locator('.today-list')).toContainText('Medium puzzle');
 });
