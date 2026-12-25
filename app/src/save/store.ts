@@ -19,7 +19,7 @@ import { markSoundMet, startOver } from './actions';
 import { mergeSaves } from './merge';
 import { hasNoProgress, parseSave, playGameKey, toLegacy } from './model';
 import type { StorageAdapter } from './storage';
-import { reconcileFromLive, runSwitchMigration } from './switch';
+import { liveIsFrom, readSave, reconcileFromLive, runSwitchMigration } from './switch';
 import type { SaveV1, Settings } from './types';
 import { tabWriter, type Writer, type WriterState } from './writer';
 
@@ -115,6 +115,8 @@ export class SaveStore {
   private liveBehind = false;
   /** playing without saving (B5): the save play began on, kept to tell what was played on top of it */
   private temporary: { base: SaveV1 } | null = null;
+  /** what storage refused before this tab stopped saving, and the stored save it was made on */
+  private unsaved: { text: string | null; changes: Recipe[] } | null = null;
   private readonly unwatch: () => void;
   /** read it with getStatus() or useSaveStatus(); replaced (never mutated) on every change */
   status: SaveStatus;
@@ -176,7 +178,7 @@ export class SaveStore {
   private peek(): Loaded {
     const now = this.now();
     const text = this.adapter.get(NEXT_KEYS.save);
-    const main = parseSave(text, now);
+    const main = this.read(now);
     if (main.kind === 'ok') {
       this.lastText = text;
       return { save: main.save, loadedFrom: 'save', recovered: false, blocked: null, lastWriteOk: true };
@@ -190,6 +192,10 @@ export class SaveStore {
     };
   }
 
+  private read(now: number): ReturnType<typeof readSave> {
+    return this.ownLive ? readSave(this.adapter, now) : parseSave(this.adapter.get(NEXT_KEYS.save), now);
+  }
+
   /** The save to use when gsnext.save can't be: the last-good copy, else the live app's save (or a fresh one). */
   private fallback(now: number): { save: SaveV1; loadedFrom: LoadSource } {
     const lastGood = parseSave(this.adapter.get(NEXT_KEYS.lastGood), now);
@@ -201,7 +207,13 @@ export class SaveStore {
   /** Loads as the writer: the first run's import, recovery and the switch write here, and only here. */
   private load(): Loaded {
     const now = this.now();
+    const main = this.read(now);
     if (this.ownLive && this.adapter.get(NEXT_KEYS.switched) !== '1') {
+      // only the mark that the switch is done is gone: run again, it would put the save back to the day of the switch
+      if (main.kind === 'ok' && liveIsFrom(this.adapter, main.save) && this.adapter.set(NEXT_KEYS.switched, '1')) {
+        this.adapter.remove(LIVE_KEYS.oldStore);
+        return this.load();
+      }
       const r = runSwitchMigration(this.adapter, now);
       if (r.done) this.lastText = this.adapter.get(NEXT_KEYS.save);
       // a switch that stopped halfway runs again next load; until then nothing else is written
@@ -209,9 +221,11 @@ export class SaveStore {
       return { save: r.save, loadedFrom: 'switch', recovered: false, blocked, lastWriteOk: r.done };
     }
     const text = this.adapter.get(NEXT_KEYS.save);
-    const main = parseSave(text, now);
     if (main.kind === 'ok') {
       this.lastText = text;
+      // written whole again, if there's room as it is: the spare never gives way to a repair
+      const whole = JSON.stringify(main.save);
+      if (main.mended && this.writer.holds() && this.adapter.set(NEXT_KEYS.save, whole)) this.lastText = whole;
       // after the switch: progress made in the live app since this app last saved (a rollback) comes first
       const fromLive = this.ownLive ? reconcileFromLive(this.adapter, main.save, now) : null;
       if (fromLive) {
@@ -253,7 +267,9 @@ export class SaveStore {
     if (w === 'active') this.becomeActive();
     else {
       if (w === 'elsewhere') {
-        // changes another tab took over before they were written can't be saved here any more: show what's stored
+        // changes another tab took over before they were written can't be saved here any more: show what's stored. They
+        // are kept, for when this tab saves again and nothing else has been saved since
+        if (this.pending.length && !this.temporary) this.unsaved = { text: this.lastText, changes: this.pending };
         if (this.timer !== null) clearTimeout(this.timer);
         this.timer = null;
         // (playing without saving ends here too: the other tab's save is what's shown now, B5)
@@ -282,6 +298,16 @@ export class SaveStore {
       // still can't save: play on where you were; storage works again: what was played is saved now (B5)
       if (loaded.blocked) loaded = { ...loaded, save: temp };
       else loaded = this.savePlayed(loaded, temp);
+    }
+    if (this.unsaved && !loaded.blocked) {
+      const { text, changes } = this.unsaved;
+      this.unsaved = null;
+      // the save as it was, and nothing newer in the old app's copy either ('live'): those win, written or not
+      if (loaded.loadedFrom === 'save' && this.adapter.get(NEXT_KEYS.save) === text) {
+        this.pending = changes;
+        loaded = { ...loaded, save: changes.reduce((s, f) => f(s), loaded.save), lastWriteOk: false };
+        this.schedule();
+      }
     }
     if (loaded.save !== this.state) this.changes++;
     this.state = loaded.save;
@@ -378,6 +404,9 @@ export class SaveStore {
     const mark = fingerprint(liveText);
     const has = (k: string, v: string): boolean => this.adapter.get(k) === v || this.write(k, v);
     this.liveBehind = !(has(LIVE_KEYS.store, liveText) && has(NEXT_KEYS.liveSync, mark));
+    // refused, it names an older save, and proves nothing: the copy just isn't used to mend this one
+    const rev = String(save.rev);
+    if (!this.liveBehind && this.adapter.get(NEXT_KEYS.liveRev) !== rev) this.adapter.set(NEXT_KEYS.liveRev, rev);
     return !this.liveBehind;
   }
 

@@ -191,6 +191,42 @@ export type ParseResult =
   /** bad JSON, not a save, or a save from a newer version of the new app: never write over it unread */
   | { kind: 'unreadable'; reason: 'json' | 'shape' | 'newer' };
 
+const isList = (x: unknown): boolean => Array.isArray(x);
+/** The parts of a save the live app's copy holds too, each after the one it's in, and their kind. */
+const PARTS: [string[], (x: unknown) => boolean][] = [
+  ...[
+    'settings learn learn.lessons learn.sessions learn.keep learn.how today today.streak today.streak.did',
+    'play play.games app',
+    ...LESSON_IDS.map((id) => 'learn.lessons.' + id),
+  ]
+    .join(' ')
+    .split(' ')
+    .map((p): [string[], typeof isPlain] => [p.split('.'), isPlain]),
+  ...'learn.folded today.days today.streak.days play.n play.cur'
+    .split(' ')
+    .map((p): [string[], typeof isList] => [p.split('.'), isList]),
+];
+const partOf = (x: unknown, path: readonly string[]): unknown =>
+  path.reduce((o: unknown, k) => (isPlain(o) && Object.hasOwn(o, k) ? o[k] : undefined), x);
+
+/**
+ * A stored save with each part that's missing or the wrong kind taken from `copy`, whole. Null when no part is, or when
+ * the parts that are fine don't all agree with the copy: then it isn't this save's copy, and nothing is taken from it.
+ */
+export function mended(text: string, copy: SaveV1, now = Date.now()): SaveV1 | null {
+  const raw = JSON.parse(text) as Obj;
+  let damaged = false;
+  for (const [path, is] of PARTS) {
+    const into = partOf(raw, path.slice(0, -1));
+    const k = path[path.length - 1] ?? '';
+    if (!isPlain(into) || is(into[k])) continue;
+    into[k] = partOf(copy, path);
+    damaged = true;
+  }
+  const p = damaged ? parseSave(JSON.stringify(raw), now) : null;
+  return p?.kind === 'ok' && JSON.stringify(toLegacy(p.save)) === JSON.stringify(toLegacy(copy)) ? p.save : null;
+}
+
 /**
  * A stored gsnext.save, checked. Progress parts go through the same sanitizer as old saves (idempotent on its own
  * output), so a hand-edited or half-broken field falls back to its default without losing the rest.

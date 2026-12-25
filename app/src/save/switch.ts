@@ -17,7 +17,8 @@ import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive, readLiveSave } from './live';
 import { decodeJSON, sanitizeLegacy } from './legacy';
 import { liveIsMoreRecent, mergeSaves } from './merge';
-import { freshSave, fromLegacy, parseSave, toLegacy } from './model';
+import { freshSave, fromLegacy, mended, parseSave, toLegacy } from './model';
+import type { ParseResult } from './model';
 import type { StorageAdapter } from './storage';
 import type { SaveV1 } from './types';
 
@@ -156,6 +157,26 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
   const save = mergeSaves(current, old, recent, now);
   save.meta = { ...current.meta, liveFingerprint: live.fingerprint };
   return save;
+}
+
+/**
+ * Was the live key written from this very save, and by nobody since? Only then does it say what the save held: a copy
+ * that's behind (a write to it was refused, a cached preview saved) may still have what the player has since erased.
+ */
+export const liveIsFrom = (adapter: StorageAdapter, save: SaveV1): boolean =>
+  adapter.get(NEXT_KEYS.liveRev) === String(save.rev) &&
+  adapter.get(NEXT_KEYS.liveSync) === fingerprint(adapter.get(LIVE_KEYS.store) ?? '');
+
+/**
+ * gsnext.save, read. A part that's missing or the wrong kind comes back from the live key, when that was written from
+ * this very save. Never from the spare: that's an older save, and may have what the player has since erased.
+ */
+export function readSave(adapter: StorageAdapter, now: number): ParseResult & { mended?: true } {
+  const text = adapter.get(NEXT_KEYS.save);
+  const main = parseSave(text, now);
+  if (main.kind !== 'ok' || text === null || !liveIsFrom(adapter, main.save)) return main;
+  const save = mended(text, fromLegacy(readLiveSave(adapter).progress, { now }), now);
+  return save ? { kind: 'ok', save, mended: true } : main;
 }
 
 /** What only the new app keeps beyond stats (the old app drops it): the beginner intro's state. */
