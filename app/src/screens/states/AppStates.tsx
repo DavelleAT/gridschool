@@ -42,11 +42,11 @@ export function SettingsBridge() {
 
 // ---------------------------------------------------------------- offline
 
-/** On top of a page. The app works offline; this only reassures. */
+/** On top of a page. The app works offline, so it says nothing more. */
 export function OfflineBanner() {
   return (
     <Note className="state-note" icon={<IconOffline />}>
-      Offline. Everything still works.
+      Offline
     </Note>
   );
 }

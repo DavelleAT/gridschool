@@ -1123,11 +1123,11 @@ test('offline: a calm banner on Today, Learn and Settings', async ({ page, conte
   // offline works once the screens' code is saved: the worker controls the page (CI is slow to get there)
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
   await context.setOffline(true);
-  await expect(page.getByText('Offline. Everything still works.')).toBeVisible();
+  await expect(page.getByText('Offline', { exact: true })).toBeVisible();
   await page.goto('./#/settings');
-  await expect(page.getByText(/^Offline\./)).toBeVisible();
+  await expect(page.getByText(/^Offline$/)).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByText(/^Offline\./)).toHaveCount(0);
+  await expect(page.getByText(/^Offline$/)).toHaveCount(0);
 });
 
 test('offline, held sideways: the note is beside Today’s days, which still fit the screen', async ({
@@ -1139,7 +1139,7 @@ test('offline, held sideways: the note is beside Today’s days, which still fit
   // as above: offline only once the app is saved for it
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
   await context.setOffline(true);
-  await expect(page.getByText(/^Offline\./)).toBeVisible();
+  await expect(page.getByText(/^Offline$/)).toBeVisible();
   const days = await page.locator('.today-row').boundingBox();
   const note = await page.locator('.state-note').boundingBox();
   expect((days?.y ?? 999) + (days?.height ?? 999)).toBeLessThanOrEqual(402);
@@ -1156,7 +1156,7 @@ test('offline before a screen’s code arrived: it waits and opens when back onl
   await open(page, '#/today', MID);
   await context.setOffline(true);
   await page.goto('./#/settings');
-  await expect(page.getByText(/^Offline\./)).toBeVisible();
+  await expect(page.getByText(/^Offline$/)).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.getByText(/Something went wrong|LOAD-/)).toHaveCount(0);
   await context.unroute(/SettingsScreen-[^/]*\.js$/);

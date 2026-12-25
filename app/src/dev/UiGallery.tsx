@@ -687,7 +687,7 @@ export default function UiGallery() {
           {() => (
             <>
               <It label="On top of a page" wide>
-                <Note icon={<IconOffline />}>Offline. Everything still works.</Note>
+                <Note icon={<IconOffline />}>Offline</Note>
               </It>
               <It label="With something to do" wide>
                 <Note action={{ label: 'Use this tab', onClick: noop }}>Gridschool is open in another tab.</Note>
