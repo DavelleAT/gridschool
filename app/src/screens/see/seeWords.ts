@@ -11,12 +11,10 @@ export const OPENED: Words = ['That opened it.'];
 export const ASKED: readonly Words[] = [FIRST, ASK, NEXT, OPENED];
 
 export const SEE_LEAST_SIZE = 21;
-/** The most, in px: the words are as wide as the phone, or beside the board (Stage.css). */
+/** The most, in px: as wide as the green area they're in, so a headline never breaks into more than three lines. */
 export const sizeMost = (): number => {
-  const beside = window.matchMedia(
-    '(min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px)',
-  ).matches;
-  return Math.max(SEE_LEAST_SIZE, Math.min(56, window.innerWidth * (beside ? 0.036 : 0.08)));
+  const area = document.querySelector('.see .teach-say');
+  return Math.max(SEE_LEAST_SIZE, Math.min(56, (area?.clientWidth ?? 0) * 0.0895));
 };
 /** For useFitWords. */
 export const seeSizes = () => [SEE_LEAST_SIZE, sizeMost()] as const;

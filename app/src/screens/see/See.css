@@ -250,3 +250,38 @@
     margin-bottom: auto;
   }
 }
+/* a phone held sideways: the skills stand side by side, so all of them are on screen */
+@media (orientation: landscape) and (max-height: 599px) {
+  .see-end .ui-stage-top {
+    margin-bottom: -44px;
+  }
+  .see-end-in,
+  .see-end .teach-foot {
+    width: min(100%, 720px);
+  }
+  .see-end-in {
+    padding: 14px 0;
+  }
+  .see-end-in > section + section {
+    margin-top: 16px;
+  }
+  .see-end-in h2 {
+    padding: 0 16px 8px;
+    font: var(--type-section);
+  }
+  .see-end-in ul {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .see-end-in li,
+  .see-end-told li {
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 16px;
+    font-size: 17px;
+  }
+  .see-end-in .skill-pic {
+    width: 36px;
+    height: 36px;
+  }
+}
