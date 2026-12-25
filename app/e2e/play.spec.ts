@@ -162,12 +162,16 @@ for (const scheme of ['light', 'dark'] as const) {
       await targets44(page);
       await focusRings(page);
       await noRunningAnimations(page);
-      // the time, and why there's no best; a new player has reached no hinted skill yet, so nothing to practice (C1)
+      // the time, and why there's no best
       await expect(page.locator('.stage-time')).toHaveText(/^\d\d:\d\d$/);
       await expect(page.getByText('No best time with a hint.')).toBeVisible();
-      await expect(page.locator('.stage-practice')).toHaveCount(0);
-      // both ways on are on screen, whatever its size (Solved was cut off at 1280x800)
-      for (const way of [page.getByRole('link', { name: 'Done' }), page.getByRole('button', { name: 'New puzzle' })]) {
+      // every way on is on screen, whatever its size (Solved was cut off at 1280x800). A new player's first lesson is
+      // the way to the skill they had hints for (solved.spec.ts has the rest of Solved)
+      for (const way of [
+        page.getByRole('link', { name: 'Close' }),
+        page.getByRole('link', { name: 'Learn scanning' }),
+        page.getByRole('button', { name: 'New puzzle' }),
+      ]) {
         const b = await way.boundingBox();
         expect(b && b.y >= 0 && b.y + b.height <= size(page).height).toBe(true);
       }
@@ -429,7 +433,6 @@ test.describe('behavior', () => {
     ).toBeVisible();
     await expect(page.locator('.stage-time-old')).toHaveText('05:03');
     await expect(page.locator('.stage-time + p')).toHaveText('New best');
-    await expect(page.locator('.stage-practice')).toHaveCount(0); // on my own
     await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
     await page.goto('./#/play');
     await page.getByRole('radio', { name: 'Medium' }).click();

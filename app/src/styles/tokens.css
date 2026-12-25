@@ -138,6 +138,13 @@
   --type-sub: 700 28px/1.06 var(--num); /* a page with Back: Settings */
   --type-rest: 700 clamp(28px, min(10.7vw, 6.3dvh), 52px) / 1.06 var(--num); /* Paused, round end */
   --type-time: 800 clamp(38px, min(17.5vw, 9.4dvh), 78px) / 1 var(--num); /* the Solved time */
+  --type-won: 800 clamp(38px, min(15vw, 7.6dvh), 66px) / 1 var(--num); /* the time on Play's Solved, a note beside it */
+  --type-won-note: 650 clamp(15px, 4.2vw, 17px) / 1.2 var(--text);
+  --type-won-can: 700 clamp(16px, 4.6vw, 19px) / 1.2 var(--text); /* over the row of skills */
+  --type-won-skill: 700 clamp(19px, 5.6vw, 24px) / 1.1 var(--num); /* the skill being played */
+  --type-won-line: 600 clamp(15.5px, min(4.5vw, 2.35dvh), 19px) / 1.25 var(--text); /* why it works */
+  --type-won-tile: 700 13.5px/1 var(--text);
+  --type-won-mark: 700 13px/1 var(--text); /* Hint, New */
   --type-next: 700 clamp(25px, 7.3vw, 30px) / 1.06 var(--num); /* the next skill on Today */
   --type-sheet: 700 27px/1.06 var(--num);
   --type-section: 700 22px/1.06 var(--num); /* a Learn level, New puzzle */
@@ -296,6 +303,9 @@
   --type-voice: 600 22px/1.28 var(--text);
   --type-teach-line: 600 22px/1.27 var(--text);
   --type-note: 600 18px/1.25 var(--text);
+  --type-won-line: 600 clamp(17px, 4.6vw, 21px) / 1.2 var(--text);
+  --type-won-tile: 700 15px/1 var(--text);
+  --type-won-mark: 700 14.5px/1 var(--text);
   --type-skill: 700 16px/1.1 var(--text);
   --type-tool: 700 15px/1 var(--text);
 }

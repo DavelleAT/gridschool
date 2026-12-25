@@ -64,11 +64,9 @@ describe('codebase rules (audit B)', () => {
   it('one Solved, and one place that opens eyes', () => {
     const tsx = files(SRC, /\.tsx$/).filter((p) => !p.includes('.test.'));
     const uses = (what: RegExp) => tsx.filter((p) => what.test(readFileSync(p, 'utf8'))).map(rel);
-    expect(uses(/<SolvedStage/).sort()).toEqual([
-      'screens/intro/FirstSudoku.tsx',
-      'screens/learn/UseIt.tsx',
-      'screens/play/PlaySolved.tsx',
-    ]);
+    expect(uses(/<SolvedStage/).sort()).toEqual(['screens/intro/FirstSudoku.tsx', 'screens/learn/UseIt.tsx']);
+    // Play's Solved can play the puzzle's skills again, so it lays itself out; the win is the same one
+    expect(uses(/= useWin\(/).sort()).toEqual(['screens/play/PlaySolved.tsx', 'ui/stage/SolvedStage.tsx']);
     // the board counts the pairs (openEyes, never more than two); no screen draws its own but the number you push in a
     // lesson, which lies over the board (steps.test.ts counts it as a pair)
     expect(uses(/<Eyes/).sort()).toEqual(['screens/learn/PushNumbers.tsx', 'ui/board/Board.tsx']);

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAIN,
   S,
-  T,
   candidates,
-  freshSpot,
-  hasSpot,
   hintName,
   playCheck,
   playEnter,
@@ -20,7 +16,7 @@ import {
   type PlayGame,
 } from '../../engine';
 import { freshSave, repairBoard } from '../../save/model';
-import type { LessonProgress, SaveV1 } from '../../save';
+import type { SaveV1 } from '../../save';
 import {
   LEVELS,
   clashAt,
@@ -28,7 +24,6 @@ import {
   doneWords,
   lastPlaced,
   percentDone,
-  practiceLink,
   restartPuzzle,
   restingNumber,
   wrongSquares,
@@ -280,72 +275,5 @@ describe('what counts as wrong', () => {
     // two wrong ones that see each other don't blame each other
     const both = b.map((n, k) => (k === j ? free : n));
     if (g.solution[j] !== free) expect(clashAt({ ...g, data: { ...g.data, b: both } }, i).by).not.toContain(j);
-  });
-});
-
-describe('Solved after a hint: what to practice', () => {
-  const withLessons = (lessons: Record<string, object>, up?: string): SaveV1 => {
-    const s = freshSave();
-    const full = Object.fromEntries(
-      Object.entries(lessons).map(([k, v]) => [
-        k,
-        {
-          stage: 'learn',
-          step: 0,
-          attempts: [],
-          mastered: false,
-          applied: false,
-          passed: false,
-          seen: true,
-          recent: [],
-          ...v,
-        },
-      ]),
-    );
-    return {
-      ...s,
-      learn: { ...s.learn, lessons: full as Record<string, LessonProgress>, last: up ? { id: up, up } : null },
-    };
-  };
-
-  const hinted = async (...skills: (typeof S)[keyof typeof S][]) => {
-    const g = await startPlay(0, 0, 'coach', prefs);
-    g.data.hints = skills.map((t) => ({ t, tier: 1 }));
-    return g;
-  };
-  const done = { mastered: true, passed: true, learned: true, stage: 'done' };
-
-  it('nothing without a hint, and nothing for a skill not reached yet', async () => {
-    expect(practiceLink(withLessons({ nakedsingle: done }), await hinted())).toBeNull();
-    expect(practiceLink(withLessons({ scan: done }), await hinted(S.NAKED_SINGLE))).toBeNull();
-  });
-  // round 5a: a hint for a skill you haven't had yet used to be skipped, and the row named a later one
-  it('only the first skill a hint was needed for: nothing when it isn’t one you’ve had, whatever came after', async () => {
-    const s = withLessons({ nakedsingle: done });
-    expect(practiceLink(s, await hinted(S.XWING, S.NAKED_SINGLE))).toBeNull();
-    expect(practiceLink(s, await hinted(S.NAKED_SINGLE, S.XWING))?.t).toBe(S.NAKED_SINGLE);
-  });
-  it('named as the button does it', async () => {
-    const s = withLessons({ nakedsingle: done });
-    expect(practiceLink(s, await hinted(S.NAKED_SINGLE))).toEqual({
-      t: S.NAKED_SINGLE,
-      href: '#/learn/nakedsingle/spot',
-      label: `Practice ${(T[S.NAKED_SINGLE]?.name ?? '').toLowerCase()}`,
-    });
-    expect(practiceLink(withLessons({ xwing: done }), await hinted(S.XWING))?.label).toMatch(/^Practice X-Wing/);
-  });
-  // R4-C8: Naked singles' Spot practice ends after two found; the link opened the "that's enough" card
-  it('not mastered, no Spot practice, or Spot practice used up: the lesson’s own practice', async () => {
-    const own = { href: '#/learn/nakedsingle/practice' };
-    const learned = withLessons({ nakedsingle: { learned: true, stage: 'drill' } });
-    expect(practiceLink(learned, await hinted(S.NAKED_SINGLE))).toMatchObject(own);
-    const spent = withLessons({ nakedsingle: { ...done, spot: { ...freshSpot(), got: 2 } } });
-    expect(practiceLink(spent, await hinted(S.NAKED_SINGLE))).toMatchObject(own);
-    const t = MAIN.find((k) => !hasSpot(k));
-    if (t === undefined) throw new Error('every skill has Spot practice');
-    const id = T[t]?.id ?? '';
-    const g = await hinted();
-    g.data.hints = [{ t, tier: 1 }];
-    expect(practiceLink(withLessons({ [id]: done }), g)?.href).toBe(`#/learn/${id}/practice`);
   });
 });

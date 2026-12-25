@@ -3,11 +3,9 @@
 import {
   S,
   T,
-  hasSpot,
   learnDone,
   logicalNotes,
   notRight,
-  playHintsGiven,
   values,
   type MarkMode,
   type PlayGame,
@@ -17,8 +15,6 @@ import {
 } from '../../engine';
 import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type SaveV1, type Settings } from '../../save';
 import { clashWords, clashesOf } from '../../ui/board/boardLogic';
-import { nameInText, spotEnded } from '../learn/model';
-import { lessonStepHref, spotHref } from '../links';
 
 export const LEVELS = [
   { name: 'Easy', article: 'an' },
@@ -227,17 +223,3 @@ export const restartPuzzle =
     Reflect.deleteProperty(games, playGameKey(L, n));
     return { ...s, play: { ...s.play, games } };
   };
-
-/**
- * What a solve with hints offers to practice: the first skill you needed a hint for, once you've had its lesson. Null
- * when you haven't, even if a later hint was for one you have.
- */
-export function practiceLink(s: SaveV1, g: PlayGame): { t: Technique; href: string; label: string } | null {
-  const t = playHintsGiven(g)[0]?.t;
-  if (t === undefined) return null;
-  const id = T[t]?.id ?? '',
-    lesson = s.learn.lessons[id];
-  if (!lesson || !learnDone(lesson)) return null;
-  const href = lesson.mastered && hasSpot(t) && !spotEnded(s, t) ? spotHref(id) : lessonStepHref(id, 'drill');
-  return { t, href, label: `Practice ${nameInText(t)}` };
-}
