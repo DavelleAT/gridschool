@@ -24,7 +24,7 @@ import { logAttempt } from '../learn/model';
 import { StageTitle } from '../learn/TeachParts';
 import { DownloadError } from '../states/DownloadError';
 import { Waiting } from '../states/Waiting';
-import { seeSkillsOf } from '../today/todayModel';
+import { seeSkillsOf, turnOf } from '../today/todayModel';
 import { SeeRound } from './SeeRound';
 import { SeeEnd, type Got } from './SeeParts';
 
@@ -74,11 +74,12 @@ function SeeGame({ file, readOnly }: { file: SeeFile; readOnly: boolean }) {
   }, [ready]);
   if (!ready) return null;
 
-  /** Something was answered: it's a practice day, and the round's last board fills its row. */
+  /** Something was answered: it's a practice day, and the round's last board fills its row. Past midnight the row can be
+   *  the mix's, which is still to do. */
   const answered = (mv: Move | null, done: boolean) => {
     update((s) => {
       const s1 = mv && !isAhead(mv) && mix.has(mv.t) ? logAttempt(mv.t, true)(s) : s;
-      return markPractice('keep', done)(s1);
+      return markPractice('keep', done && turnOf(s) === 'see')(s1);
     });
   };
   const long = pickLong(file, mix, readSee(getSaveStore().get()).long);

@@ -35,7 +35,7 @@ import {
   seeBoard,
 } from './see';
 import { applyTools, logicOrder } from './curriculum';
-import { units } from './solver';
+import { canProveErase, units } from './solver';
 import type { Move } from './types';
 
 const pairs = SEE_SKILLS.flatMap((a, k) => SEE_SKILLS.slice(k + 1).map((b) => [a, b] as const));
@@ -86,6 +86,21 @@ describe('every move and every note on the round’s boards', () => {
       const last = skills.at(-1);
       proveBoard(at, new Set(last === undefined ? [] : [last]), answer, text);
     }
+  });
+  it('takes the 9 the first board’s own chain proves wrong, and every other note one does', () => {
+    const at = seeBoard(FILE.first[0]?.[0] ?? '');
+    const mix = new Set([S.NAKED_SUBSET, S.HIDDEN_SUBSET]);
+    // two squares of one color share row 4, so the other color is 9, and row 6, column 6 sees it
+    const mv = byStrike(at, movesOn(at), mix, 50, 9);
+    expect(mv?.t).toBe(S.COLORING);
+    if (!mv) return;
+    const [head, why] = foundWords(at, mv, 'saw');
+    expect(head).toBe('You saw Simple Coloring.');
+    expect(why).toMatch(
+      /^Two (green circles|pink diamonds) share a row, so (green|pink) can’t be 9\. (Pink|Green) is 9, so nothing it sees can be\.$/,
+    );
+    // and it still leaves the solver alone
+    expect(canProveErase(at.b, at.m, 50, 9)).toBe(false);
   });
   it('gives a strike the easiest move they’ve mastered, or else the easiest', () => {
     const at = seeBoard(round[0]?.[0] ?? '');

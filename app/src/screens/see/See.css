@@ -285,3 +285,19 @@
     height: 36px;
   }
 }
+/* Coloring's notes reach past their circle or diamond, onto the board: each is outlined in its shape's color */
+.see .board-cell.m-circle .board-notes {
+  --see-edge: var(--seen);
+}
+.see .board-cell.m-diamond .board-notes {
+  --see-edge: var(--open);
+}
+.see .board-cell:is(.m-circle, .m-diamond) .board-notes i {
+  text-shadow:
+    1px 1px 0 var(--see-edge),
+    -1px 1px 0 var(--see-edge),
+    1px -1px 0 var(--see-edge),
+    -1px -1px 0 var(--see-edge),
+    0 0 2px var(--see-edge),
+    0 0 2px var(--see-edge);
+}

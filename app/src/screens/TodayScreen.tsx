@@ -272,17 +272,28 @@ const Item = ({ item }: { item: TodayItem }) =>
     />
   );
 
-/** The mix and "What do you see?" take turns: today's is remembered, so it stays today's and the other has the next. */
+/**
+ * The mix and "What do you see?" take turns: today's is remembered, so it stays today's and the other has the next. A
+ * tab nobody is looking at takes none; back in front, it takes the day it is by then.
+ */
 function useTurn(s: SaveV1, now: Date) {
   const { canSave } = useSaveStatus();
   const { update } = useSaveActions();
-  const turn = seeSkillsOf(s).size < SEE_LEAST ? null : turnOf(s, now);
+  const ready = seeSkillsOf(s).size >= SEE_LEAST;
   const day = localDay(now);
   useEffect(() => {
-    if (canSave && turn) update(setTurn(turn, now));
-    // `now` moves on all day; only another day is news
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canSave, turn, day, update]);
+    if (!canSave || !ready) return;
+    const take = () => {
+      if (document.visibilityState !== 'visible') return;
+      const at = new Date();
+      update((x) => setTurn(turnOf(x, at), at)(x));
+    };
+    take();
+    document.addEventListener('visibilitychange', take);
+    return () => {
+      document.removeEventListener('visibilitychange', take);
+    };
+  }, [canSave, ready, day, update]);
 }
 
 export default function TodayScreen() {

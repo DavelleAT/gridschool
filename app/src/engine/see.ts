@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Indices into 81-square arrays and lists found non-empty. */
 import { rightWords } from './ask';
 import { S, logicOrder, type Technique } from './curriculum';
-import { facts } from './facts';
+import { facts, setName } from './facts';
 import { techLabel } from './lessons';
 import type { Question, Words } from './question';
 import { PUZZLE_SKILLS } from './skill-play';
@@ -53,9 +53,34 @@ function ease(mv: Move): number {
 }
 /** In one box. */
 const beside = (a: number, b: number) => units.slice(18).some((u) => u.includes(a) && u.includes(b));
+/** Two squares of one color see each other: the other color is the number. The color that is it, by its squares. */
+function trueColor({ b, m }: SeeBoard, mv: Move): { n: number; cells: number[]; name: string } | null {
+  const f = mv.t === S.COLORING ? facts(mv, b, m) : null;
+  const clash = f?.colour?.clash;
+  if (!f?.digit || !clash) return null;
+  const side = 1 - clash.side;
+  return { n: f.digit, cells: f.colour!.sides[side]!, name: setName(side) };
+}
+/** Then everything that proves goes, not only what the lessons ask for: nothing those squares see can be the number, and
+ *  they can't be another. */
+function wholeColoring(at: SeeBoard, mv: Move): Move {
+  const real = trueColor(at, mv);
+  if (!real) return mv;
+  const { n, cells } = real;
+  const more = at.m.flatMap((x, i) =>
+    at.b[i]
+      ? []
+      : values(x)
+          .filter((d) => (d === n ? cells.some((j) => peers[i]!.includes(j)) : cells.includes(i)))
+          .filter((d) => !mv.cut.some(([j, e]) => j === i && e === d))
+          .map((d): [number, number] => [i, d]),
+  );
+  return { ...mv, cut: [...mv.cut, ...more] };
+}
 /** Every move on the board that crosses out notes, the easiest to see first. */
-export const movesOn = ({ b, m }: SeeBoard): Move[] =>
-  SEE_SKILLS.flatMap((t) => movesFor(b, m, t))
+export const movesOn = (at: SeeBoard): Move[] =>
+  SEE_SKILLS.flatMap((t) => movesFor(at.b, at.m, t))
+    .map((mv) => wholeColoring(at, mv))
     .map((mv) => ({ mv, at: ease(mv) }))
     .sort((x, y) => x.at - y.at)
     .map(({ mv }) => mv);
@@ -102,6 +127,17 @@ export function lookAhead({ b, m }: SeeBoard, i: number, n: number): Ahead | und
         u,
       );
     }
+  // without this number here, a number has one place left in two areas, and those two squares see each other
+  for (const d of values(m[i]!)) {
+    if (d === n) continue;
+    const next = units
+      .filter((u) => u.includes(i))
+      .map((u) => u.filter((j) => j !== i && !b[j] && m[j]! & bit(d)))
+      .flatMap((left) => (left.length === 1 ? left : []));
+    for (const j of next)
+      for (const k of next)
+        if (j < k && peers[j]!.includes(k)) return found([j, k], `both green squares would be ${String(d)}.`);
+  }
   return;
 }
 
@@ -194,7 +230,15 @@ export const seenQuestion = ({ b, m }: SeeBoard, mv: Move): Question => ({
 export const moveName = (mv: Move): string => (isAhead(mv) ? 'one step ahead' : (techLabel(mv) ?? ''));
 const named = (mv: Move) => (isAhead(mv) || mv.t === S.COLORING ? moveName(mv) : aN(moveName(mv)));
 const whyOf = (at: SeeBoard, mv: Move): string =>
-  isAhead(mv) ? mv.ahead.why : (rightWords(seenQuestion(at, mv))[1] ?? '');
+  isAhead(mv) ? mv.ahead.why : withTrueColor(at, mv, rightWords(seenQuestion(at, mv))[1] ?? '');
+/** Which color can't be the number, and then what the other one rules out. */
+function withTrueColor(at: SeeBoard, mv: Move, why: string): string {
+  const real = trueColor(at, mv);
+  if (!real) return why;
+  const { n, name } = real;
+  const cap = name.charAt(0).toUpperCase() + name.slice(1);
+  return `${why.split('. ')[0]!.replace(/\.$/, '')}. ${cap} is ${String(n)}, so nothing it sees can be.`;
+}
 
 /** saw: they crossed it out. shown: the app did. also: something else to see here. */
 export type SeeHow = 'saw' | 'shown' | 'also';
@@ -214,10 +258,12 @@ export function lookWords(at: SeeBoard, mv: Move, rung: number): Words {
       : ['What do these rule out?'];
   }
   const n = lookDigit(at, mv);
-  return n ? [`Look at the ${String(n)}s.`] : [`Look in this ${unitKind(lookUnit(mv))}.`];
+  return n ? [`Look at the ${String(n)}s.`] : [`Look in this ${unitKind(lookUnit(at, mv))}.`];
 }
-/** The row, column or box a hint outlines: the one that holds the squares, and a note that goes if there is one. */
-export function lookUnit(mv: Move): number {
+/** The row, column or box a hint outlines: where a hidden pair's numbers have no other place; for the rest, the one that
+ *  holds the squares and a note that goes. */
+export function lookUnit({ b, m }: SeeBoard, mv: Move): number {
+  if (mv.t === S.HIDDEN_SUBSET) return facts(mv, b, m).unit ?? -1;
   const all = [...mv.key, ...mv.cut.map(([i]) => i)];
   const whole = units.findIndex((u) => all.every((i) => u.includes(i)));
   if (whole >= 0) return whole;

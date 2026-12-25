@@ -18,12 +18,65 @@ function breaks({ b, m }: SeeBoard, i: number, n: number): boolean {
     if (b[j]) return 0;
     return forced.reduce((y, k) => (k !== j && peers[k]?.includes(j) ? y & ~(near[k] ?? 0) : y), x);
   });
+  // or, with n taken for what goes there, does another number lose its place in two areas at once?
+  const twice = values(m[i] ?? 0).some((d) => {
+    if (d === n) return false;
+    const only = units
+      .filter((u) => u.includes(i))
+      .map((u) => u.filter((j) => j !== i && !b[j] && (m[j] ?? 0) & bit(d)))
+      .filter((u) => u.length === 1)
+      .flat();
+    return only.some((j) => only.some((k) => peers[j]?.includes(k)));
+  });
   return (
+    twice ||
     left.some((x, j) => !b[j] && !x) ||
     units.some((u) =>
       [1, 2, 3, 4, 5, 6, 7, 8, 9].some((d) => !u.some((j) => b[j] === d) && !u.some((j) => (left[j] ?? 0) & bit(d))),
     )
   );
+}
+
+/**
+ * Every note a whole Simple Coloring argument proves wrong, as "square,number". Written apart from the solver's: strong
+ * links on a number make a chain of any length, and one of its two colors is the number. A note that sees both goes. If
+ * two squares of a color see each other, that color isn't it, so the other one is: its squares are that number, and
+ * nothing they see can be.
+ */
+export function colored({ b, m }: SeeBoard): Set<string> {
+  const out = new Set<string>();
+  const sees = (i: number, all: readonly number[]) => all.some((j) => peers[i]?.includes(j));
+  for (let n = 1; n < 10; n++) {
+    const has = (i: number) => !b[i] && !!((m[i] ?? 0) & bit(n));
+    const links = units.map((u) => u.filter(has)).filter((two) => two.length === 2);
+    const left = new Set(links.flat());
+    for (const start of left) {
+      const sides = [new Set([start]), new Set<number>()] as const;
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const [x = -1, y = -1] of links)
+          for (const [a, c] of [
+            [x, y],
+            [y, x],
+          ] as const)
+            for (const k of [0, 1] as const)
+              if (sides[k].has(a) && !sides[1 - k]?.has(c)) grew = !!sides[1 - k]?.add(c);
+      }
+      const [p, q] = sides.map((x) => [...x]) as [number[], number[]];
+      for (const i of [...p, ...q]) left.delete(i);
+      const no = [p, q].find((all) => all.some((i) => sees(i, all)));
+      const yes = no === p ? q : p;
+      m.forEach((x, i) => {
+        if (b[i]) return;
+        if (has(i) && !p.includes(i) && !q.includes(i) && sees(i, p) && sees(i, q))
+          out.add(`${String(i)},${String(n)}`);
+        if (!no) return;
+        if (has(i) && (no.includes(i) || sees(i, yes))) out.add(`${String(i)},${String(n)}`);
+        if (yes.includes(i)) for (const d of values(x)) if (d !== n) out.add(`${String(i)},${String(d)}`);
+      });
+    }
+  }
+  return out;
 }
 
 const longest = (w: Words) =>
@@ -51,13 +104,18 @@ export function proveBoard(at: SeeBoard, mix: Mix, answer: readonly number[], na
   if (hint && !mix.has(hint.t)) wrong.push('Hint is about a skill they haven’t mastered');
   // every note the app's solver takes out, before its moves are sorted and merged
   const goes = new Set(logicOrder.flatMap((t) => findMoves(at.b, at.m, t).flatMap((mv) => mv.cut.map(String))));
+  const colors = colored(at);
   // every note there is to tap
   for (const [i, x] of at.m.entries())
     for (const n of at.b[i] ? [] : values(x)) {
       const say = `${String(n)} at ${String(i)}`;
       const mv = byStrike(at, all, mix, i, n);
       const takes = all.filter((y) => y.cut.some(([j, d]) => j === i && d === n));
-      if (goes.has(String([i, n])) !== takes.length > 0) wrong.push(`${say}: the app’s solver disagrees`);
+      const color = colors.has(String([i, n]));
+      if (goes.has(String([i, n])) && !takes.length) wrong.push(`${say}: the app’s solver has a move for it`);
+      // the one thing it does that the app's solver doesn't
+      if (takes.length && !goes.has(String([i, n])) && !color) wrong.push(`${say}: nothing takes it out`);
+      if (color && !mv) wrong.push(`${say} is refused, but Simple Coloring proves it goes`);
       if (!mv) {
         // refused: it's the answer, or neither a named move nor one look ahead takes it out
         if (answer[i] !== n && (takes.length || breaks(at, i, n))) wrong.push(`${say} is refused, but it goes`);
