@@ -10,7 +10,7 @@
 // A "Start over" on one side doesn't erase the other side's progress: keeping progress wins.
 import { localDay } from './legacy';
 import { mergedExtras } from './extraPuzzles';
-import { parseSave, readPlayGame } from './model';
+import { parseSave } from './model';
 import { mergedSkill } from './skillPuzzle';
 import type { Attempt, KeepProgress, LessonProgress, LessonStage, SaveV1, SpotProgress, StreakKind } from './types';
 
@@ -162,23 +162,4 @@ export function liveIsMoreRecent(app: SaveV1, live: SaveV1): boolean {
   if (app.rev === 0) return true;
   const sign = lastSign(live);
   return sign.answer >= app.updatedAt || (sign.day !== '' && sign.day >= localDay(new Date(app.updatedAt)));
-}
-
-const MINUTE = 60_000;
-/**
- * gsnext.save is lost: does the old app's copy, which this app wrote, hold something newer than the spare? Only on
- * proof: an answer or a practice day after the spare was saved, a puzzle started since, or the same one played for a
- * minute longer (every move saves, so a spare that's only one save behind is closer than that, and is used as it is).
- */
-export function liveIsAhead(spare: SaveV1, live: SaveV1): boolean {
-  const sign = lastSign(live);
-  return (
-    sign.answer > spare.updatedAt ||
-    sign.day > localDay(new Date(spare.updatedAt)) ||
-    live.play.n.some((n, l) => {
-      const was = spare.play.n[l] ?? 0;
-      if (n !== was || live.play.cur[l] !== spare.play.cur[l]) return n > was;
-      return (readPlayGame(live, l)?.elapsed ?? 0) > (readPlayGame(spare, l)?.elapsed ?? 0) + MINUTE;
-    })
-  );
 }

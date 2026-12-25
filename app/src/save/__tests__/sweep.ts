@@ -2,10 +2,9 @@
 // app's copy ('stillgrid-training', the mirror) and of gsnext.save, in turn set to null, {}, [], a wrong type and taken
 // out. Each time the same steps as Codex's checks: reopen, look, close without an edit, lose gsnext.save, reopen. Each
 // damage case runs four times, with the record R1 kept of which save the mirror holds (gsnext.live-sync.rev) as it is,
-// refused while the app reopens, taken out after it closes, and stale; R1-lite, like main, has no such record, so the
-// four must agree. The save is built twice: with every write going in, and with the spare copy's last write refused
-// (Codex's added case). This app must keep AT LEAST what main 87ff5c2 kept, at both looks, field by field: no case may
-// lose more. It keeps more since improve R1B, which mends a damaged part from its copies (damage.test.ts).
+// refused while the app reopens, taken out after it closes, and stale (main 87ff5c2 had no such record). The save is
+// built twice: with every write going in, and with the spare copy's last write refused (Codex's added case). This app must keep AT LEAST what main 87ff5c2 kept, at both looks, field by field: no case may
+// lose more. It keeps more since improve R1B, which mends a damaged part from the mirror (damage.test.ts).
 //
 // The save is a real one: Easy 0 with its givens, a placed number, notes, a mistake, undo and redo steps and its clock;
 // an X-Wing Use it board on its real puzzle with the coach flag; a Notes Use it box, a Practice round and a warm-up from
@@ -47,7 +46,7 @@ import { memoryAdapter } from '../storage';
 import { SaveStore } from '../store';
 import type { Attempt, PlayBoardSave, PlayGameSave, SaveV1 } from '../types';
 
-/** gsnext.live-sync.rev, by name: main 87ff5c2 has no such key (nothing there reads or writes it) */
+/** gsnext.live-sync.rev, by name: main 87ff5c2 has no such key (this app writes it: ids.ts, liveRev) */
 const REV = 'gsnext.live-sync.rev';
 const NOW = Date.UTC(2026, 11, 10, 15, 0, 0);
 const DAY = 86400000;

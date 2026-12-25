@@ -1,8 +1,10 @@
-// Damaged saves (improve R1B): damage is read as missing, never as a value, and a good copy is never written over by a
-// worse one. Each case is one that lost progress another copy, or the open tab, still had.
+// Damaged saves (improve R1B): what comes back when a part of the save, or the mark of the switch, goes missing, or
+// storage is full. Only from a copy written from that very save: one that's older may have what the player has since
+// erased, so everything else is as it was (the last describes).
 import { describe, expect, it } from 'vitest';
 import { fakeLocks, memoryTabs, settle } from './__tests__/tabs';
-import { markPractice, markSoundMet, recordSolve, setPlayGame, updateLesson } from './actions';
+import { markPractice, markSoundMet, markWelcomed, recordSolve, setPlayGame, updateLesson } from './actions';
+import { makeBackupCode } from './backup';
 import { extraName, readExtra, readTyped, setTyped, startExtra } from './extraPuzzles';
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { freshSave, readPlayGame, toLegacy } from './model';
@@ -84,6 +86,7 @@ function played(): MemoryAdapter {
     recordSolve(0, 200),
     markPractice('play', true, new Date(NOW)),
     markSoundMet,
+    markWelcomed,
     open(game(20, 5000)),
     startExtra({ name: SENT, kind: 'sent', mode: 'coach', now: NOW, today: '2026-12-20' }),
     setTyped({ now: { b: '5' + '0'.repeat(80), at: 1, max: 1 }, undo: [{ b: '0'.repeat(81), at: 0, max: 0 }] }),
@@ -120,6 +123,22 @@ function damage(a: MemoryAdapter, key: string, path: string, value: unknown): vo
   if (value === undefined) Reflect.deleteProperty(o, last);
   else o[last] = value;
   a.data.set(key, JSON.stringify(raw));
+}
+
+/** Writes to `key` are refused until the function it returns is called. */
+function refuse(a: MemoryAdapter, key: string): () => void {
+  const set = a.set.bind(a);
+  a.set = (k, v) => (k === key ? false : set(k, v));
+  return () => {
+    a.set = set;
+  };
+}
+/** Restores a code with one practice day and one puzzle solved, nothing else. */
+async function restoreDay(s: SaveStore): Promise<void> {
+  const day = markPractice('spot', true, new Date(NOW - 5 * 86_400_000));
+  const r = await s.checkRestore(await makeBackupCode(recordSolve(0, 99)(day(freshSave(NOW)))));
+  if (!r.ok) throw new Error(r.message);
+  expect(s.applyRestore(r).ok).toBe(true);
 }
 
 it('undamaged, everything is there', () => {
@@ -160,137 +179,180 @@ describe('one part of gsnext.save missing, or the wrong kind', () => {
     'play.n',
     'play.cur',
     'play.games',
-    'stats',
-    'stats.solved',
-    'stats.best',
-    'app',
   ];
   for (const path of PARTS)
-    it(`${path}: it comes back from the copies, and no copy gets worse`, () => {
+    it(`${path}: it comes back from the old app’s copy, and stays`, () => {
       for (const value of [undefined, null, 7]) {
         const a = played();
+        const before = a.data.get(NEXT_KEYS.save);
+        const spare = a.data.get(NEXT_KEYS.lastGood);
         damage(a, NEXT_KEYS.save, path, value);
         const s = on(a);
         expectAll(s.get());
+        // the very save it was, and the spare untouched
+        expect(JSON.parse(a.data.get(NEXT_KEYS.save) ?? '')).toEqual(JSON.parse(before ?? ''));
+        expect(a.data.get(NEXT_KEYS.lastGood)).toBe(spare);
         save(s, (x) => ({ ...x, app: { ...x.app, where: 'learn' } }));
         s.dispose();
-        // each copy on its own still has everything
-        a.data.delete(NEXT_KEYS.save);
-        const spare = on(a);
-        expectAll(spare.get());
-        spare.dispose();
+        const again = on(a);
+        expectAll(again.get());
+        again.dispose();
       }
     });
 
-  it('one open puzzle, sent or at a level, the wrong kind: that one comes back', () => {
+  it('no room to write it whole again: it shows, and the spare doesn’t give way', () => {
     const a = played();
-    damage(a, NEXT_KEYS.save, 'learn.sessions.play:x:' + SENT, null);
-    damage(a, NEXT_KEYS.save, 'play.games.play:0:0', null);
+    const spare = a.data.get(NEXT_KEYS.lastGood);
+    damage(a, NEXT_KEYS.save, 'learn', null);
+    refuse(a, NEXT_KEYS.save);
     const s = on(a);
     expectAll(s.get());
     s.dispose();
+    expect(a.data.get(NEXT_KEYS.lastGood)).toBe(spare);
   });
 
-  it('what is whole stays as it is: the newer save is not put back to the copy', () => {
-    const a = played();
-    const s = on(a);
-    save(s, master('elim'), open(game(30, 9000)));
-    s.dispose();
-    damage(a, NEXT_KEYS.save, 'stats', null);
-    const again = on(a);
-    expect(mastered(again.get())).toEqual(['scan', 'notes', 'elim']);
-    expect(numbers(again.get())).toBe(30);
-    expect(again.get().stats.solved[0]).toBe(1);
-    again.dispose();
-  });
-
-  it('a puzzle that ended is not brought back', () => {
-    const a = played();
-    const s = on(a);
-    save(s, setTyped(null), setPlayGame(0, 0, null));
-    s.dispose();
-    damage(a, NEXT_KEYS.save, 'stats', null);
-    const again = on(a);
-    expect(readTyped(again.get())).toBeNull();
-    expect(again.get().play.games).toEqual({});
-    again.dispose();
-  });
-});
-
-describe('gsnext.save cut short', () => {
-  const cut = (a: MemoryAdapter): void => {
-    a.data.set(NEXT_KEYS.save, (a.data.get(NEXT_KEYS.save) ?? '').slice(0, 200));
-  };
-
-  it('the last thing done comes back from the old app’s copy, which is newer than the spare', () => {
-    const a = played();
-    const s = on(a);
-    save(s, master('elim', clock + 1), open(game(30, 9000)));
-    s.dispose();
-    cut(a);
-    const again = on(a);
-    expect(mastered(again.get())).toEqual(['scan', 'notes', 'elim']);
-    expect(numbers(again.get())).toBe(30);
-    expect(again.get().stats.solved[0]).toBe(1);
-    again.dispose();
-  });
-
-  it('a spare from long before (no room for a newer one) costs only what the old app’s copy can’t hold', () => {
-    const a = played();
-    const old = a.data.get(NEXT_KEYS.lastGood) ?? '';
-    const s = on(a);
-    save(s, master('elim'), open(game(30, 9000)));
-    save(s, master('xwing'), open(game(40, 300_000)));
-    s.dispose();
-    a.data.set(NEXT_KEYS.lastGood, old);
-    cut(a);
-    const again = on(a);
-    expect(mastered(again.get())).toEqual(['scan', 'notes', 'elim', 'xwing']);
-    expect(numbers(again.get())).toBe(40);
-    again.dispose();
-  });
-
-  it('the old app’s copy is the one behind: the spare’s puzzle and settings stay', () => {
-    const a = played();
-    const live = a.data.get(LIVE_KEYS.store) ?? '',
-      sync = a.data.get(NEXT_KEYS.liveSync) ?? '';
-    const s = on(a);
-    s.setSettings({ theme: 'light' });
-    save(s, open(game(30, 9000)));
-    save(s, (x) => ({ ...x, app: { ...x.app, where: 'learn' } }));
-    s.dispose();
-    a.data.set(LIVE_KEYS.store, live);
-    a.data.set(NEXT_KEYS.liveSync, sync);
-    cut(a);
-    const again = on(a);
-    expect(numbers(again.get())).toBe(30);
-    expect(again.get().settings.theme).toBe('light');
-    again.dispose();
-  });
-});
-
-describe('the old app’s copy damaged, gsnext.save fine', () => {
-  for (const [what, hurt] of [
-    ['empty', (a: MemoryAdapter) => a.data.set(LIVE_KEYS.store, '{}')],
-    ['a number', (a: MemoryAdapter) => a.data.set(LIVE_KEYS.store, '7')],
-    ...['v', 'theme', 'prefs', 'play', 'play.n', 'play.cur', 'sessions', 'lessons'].map(
-      (p) =>
-        [
-          'without ' + p,
-          (a: MemoryAdapter) => {
-            damage(a, LIVE_KEYS.store, p, undefined);
-          },
-        ] as const,
-    ),
+  for (const [what, behind] of [
+    ['a write to it was refused', (a: MemoryAdapter) => refuse(a, LIVE_KEYS.store)],
+    ['the record of it was refused', (a: MemoryAdapter) => refuse(a, NEXT_KEYS.liveRev)],
   ] as const)
-    it(`${what}: the settings and the open puzzle stay`, () => {
+    it(`the old app’s copy may be older (${what}): nothing is taken from it`, () => {
       const a = played();
-      hurt(a);
       const s = on(a);
-      expectAll(s.get());
+      const again = behind(a);
+      s.update(setTyped(null));
+      s.flush();
       s.dispose();
-      expect(JSON.parse(a.data.get(LIVE_KEYS.store) ?? '')).toMatchObject({ v: 7, theme: 'dark' });
+      again();
+      damage(a, NEXT_KEYS.save, 'learn.sessions', undefined);
+      const t = on(a);
+      expect(readTyped(t.get())).toBeNull();
+      t.dispose();
     });
+});
+
+describe('what the player erased, restored over or cleared stays gone, whatever is damaged after', () => {
+  const REMOVALS: Record<string, (s: SaveStore) => unknown> = {
+    'Start over': (s) => s.startOver(),
+    'a restore': (s) => restoreDay(s),
+    'a typed puzzle cleared': (s) => {
+      save(s, setTyped(null));
+    },
+  };
+  const DAMAGE: [string, string | null, string][] = [
+    ...['settings', 'learn', 'learn.lessons', 'learn.sessions', 'today', 'play', 'play.games', 'stats', 'app'].map(
+      (p): [string, string, string] => [p + ' missing', NEXT_KEYS.save, p],
+    ),
+    ...['theme', 'play', 'sessions', 'lessons'].map((p): [string, string, string] => [
+      p + ' missing from the old app’s copy',
+      LIVE_KEYS.store,
+      p,
+    ]),
+    ['the mark of the switch missing', null, NEXT_KEYS.switched],
+    ['the record of the old app’s copy missing', null, NEXT_KEYS.liveRev],
+  ];
+  for (const [what, remove] of Object.entries(REMOVALS))
+    it(what, async () => {
+      for (const [damaged, key, at] of DAMAGE) {
+        const a = played();
+        const s = on(a);
+        await remove(s);
+        s.dispose();
+        if (key) damage(a, key, at, undefined);
+        else a.data.delete(at);
+        for (let k = 0; k < 2; k++) {
+          const t = on(a);
+          expect(readTyped(t.get()), damaged).toBeNull();
+          if (what !== 'a typed puzzle cleared') {
+            expect(mastered(t.get()), damaged).toEqual([]);
+            expect(numbers(t.get()), damaged).toBeUndefined();
+            expect(readExtra(t.get(), SENT), damaged).toBeNull();
+            expect(t.get().stats.best[0], damaged).not.toBe(200);
+          }
+          save(t, (x) => ({ ...x, app: { ...x.app, where: k ? 'home' : 'learn' } }));
+          t.dispose();
+        }
+      }
+    });
+});
+
+// the review's five cases (IMPROVE-R1B-REVIEW-REPORT.md), each as it was before this round
+describe('never less than before', () => {
+  it('1. the old app played on, and its copy lacks its theme: its newer board stays', () => {
+    const a = memoryAdapter();
+    const s = on(a);
+    save(s, open(game(1, 1000)));
+    const live = toLegacy(open(game(3, 9000))(s.get())) as unknown as Record<string, unknown>;
+    s.dispose();
+    delete live.theme;
+    a.data.set(LIVE_KEYS.store, JSON.stringify(live));
+    const again = on(a);
+    expect(numbers(again.get())).toBe(3);
+    again.dispose();
+    expect(numbers(on(a).get())).toBe(3);
+  });
+
+  it('2. storage full, and the old app saved newer moves meanwhile: they stay', () => {
+    const a = memoryAdapter();
+    const s = on(a);
+    save(s, open(game(1, 1000)));
+    const again = refuse(a, NEXT_KEYS.save);
+    s.update(open(game(2, 2000)));
+    s.pause();
+    a.data.set(LIVE_KEYS.store, JSON.stringify(toLegacy(open(game(4, 4000))(s.get()))));
+    s.takeOver();
+    expect(numbers(s.get())).toBe(4);
+    again();
+    s.flush();
+    s.dispose();
+    expect(numbers(on(a).get())).toBe(4);
+  });
+
+  it('3. a restore, then the skills go missing: the ones from before it don’t come back', async () => {
+    const a = memoryAdapter();
+    const s = on(a);
+    save(s, master('scan'));
+    await restoreDay(s);
+    s.dispose();
+    damage(a, NEXT_KEYS.save, 'learn', undefined);
+    const again = on(a);
+    expect(mastered(again.get())).toEqual([]);
+    expect(again.get().today.streak.days).toHaveLength(1);
+    again.dispose();
+    expect(a.data.get(LIVE_KEYS.store)).not.toContain('"mastered":true');
+  });
+
+  it('4. a restore the old app’s copy never got, then the save is cut short: the restore stays', async () => {
+    const a = memoryAdapter();
+    const s = on(a);
+    save(s, master('scan'), open(game(1, 1000)));
+    s.dispose();
+    const preview = new SaveStore({ adapter: a, ownLiveKeys: false, now: () => (clock += 60_000) });
+    await restoreDay(preview);
+    preview.setSettings({ theme: 'dark' });
+    preview.dispose();
+    a.data.set(NEXT_KEYS.save, (a.data.get(NEXT_KEYS.save) ?? '').slice(0, 200));
+    const again = on(a);
+    expect(mastered(again.get())).toEqual([]);
+    expect(numbers(again.get())).toBeUndefined();
+    again.dispose();
+  });
+
+  it('5. the stats go missing while storage refuses the save: the spare still has them', () => {
+    const a = memoryAdapter();
+    const s = on(a);
+    save(s, recordSolve(0, 42));
+    save(s, master('scan'));
+    s.dispose();
+    damage(a, NEXT_KEYS.save, 'stats', undefined);
+    const again = refuse(a, NEXT_KEYS.save);
+    on(a).dispose();
+    again();
+    a.data.set(NEXT_KEYS.save, (a.data.get(NEXT_KEYS.save) ?? '').slice(0, 200));
+    const t = on(a);
+    expect(t.get().stats.solved[0]).toBe(1);
+    expect(t.get().stats.best[0]).toBe(42);
+    t.dispose();
+  });
 });
 
 describe('storage full, then this tab stops saving', () => {

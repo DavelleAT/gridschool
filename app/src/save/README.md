@@ -31,10 +31,11 @@ The full write-up (API, save shape, import table, accounts) is in the step 3 rep
   space. A refused write to the live key or to `gsnext.live-sync` is a failed save (`saveFailed`, `flush()` false),
   retried on every flush and at the next start (gsnext.live-sync still names what the live key holds, so a start that
   finds the live key behind the save writes it again).
-- **Damage is read as missing, never as a value** (improve R1B, damage.test.ts): a part of `gsnext.save` that's missing
-  or the wrong kind comes from its copy (the spare, or the old app's key when that is provably newer), and the damaged
-  text never becomes the spare. An old app's copy with a part missing only adds progress. Changes storage refused stay
-  with the tab, and go in when it saves again if nothing else was saved since.
+- **Only a copy written from that very save mends it** (improve R1B, damage.test.ts). `gsnext.live-sync.rev` names the
+  save the old app's copy was written from. When it's this one, and every part that's fine agrees, a part that's missing
+  or the wrong kind comes from that copy, and a missing `gsnext.switched` doesn't run the switch again. An older copy may
+  hold what the player has since erased, so the spare is never used for this. Changes storage refused stay with the tab,
+  and go in when it saves again if nothing newer was saved, here or by the old app.
 - **Nothing either side made is lost** (merge.ts, switch review B2/B3): at the switch for a player who used the preview
   and the old app after it, and after a rollback and back, the two saves are merged: per skill the furthest stage
   and every step reached, every answer, the best Spot level, all days, the best stats; settings and the open Play

@@ -73,4 +73,6 @@ export const NEXT_KEYS = {
    * the live key holds something else, the live app wrote it (a rollback): its progress comes first.
    */
   liveSync: 'gsnext.live-sync',
+  /** the rev of the save that text was written from: proof that the live key holds that very save, and no older one */
+  liveRev: 'gsnext.live-sync.rev',
 } as const;

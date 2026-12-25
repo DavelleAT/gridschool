@@ -186,24 +186,23 @@ export function toLegacy(s: SaveV1): LegacyStored {
 export const freshSave = (now = Date.now()): SaveV1 => fromLegacy(freshLegacy(), { now });
 
 export type ParseResult =
-  /** damaged: a part was missing or the wrong kind, so the text is worse than the save read from it */
-  | { kind: 'ok'; save: SaveV1; damaged?: true }
+  | { kind: 'ok'; save: SaveV1 }
   | { kind: 'missing' }
   /** bad JSON, not a save, or a save from a newer version of the new app: never write over it unread */
   | { kind: 'unreadable'; reason: 'json' | 'shape' | 'newer' };
 
 const isList = (x: unknown): boolean => Array.isArray(x);
-/** The parts every save is written with, each after the one it's in. */
+/** The parts of a save the live app's copy holds too, each after the one it's in, and their kind. */
 const PARTS: [string[], (x: unknown) => boolean][] = [
   ...[
     'settings learn learn.lessons learn.sessions learn.keep learn.how today today.streak today.streak.did',
-    'play play.games stats app',
+    'play play.games app',
     ...LESSON_IDS.map((id) => 'learn.lessons.' + id),
   ]
     .join(' ')
     .split(' ')
     .map((p): [string[], typeof isPlain] => [p.split('.'), isPlain]),
-  ...'learn.folded today.days today.streak.days play.n play.cur stats.solved stats.best'
+  ...'learn.folded today.days today.streak.days play.n play.cur'
     .split(' ')
     .map((p): [string[], typeof isList] => [p.split('.'), isList]),
 ];
@@ -211,43 +210,28 @@ const partOf = (x: unknown, path: readonly string[]): unknown =>
   path.reduce((o: unknown, k) => (isPlain(o) && Object.hasOwn(o, k) ? o[k] : undefined), x);
 
 /**
- * Parts of a stored save that are missing or the wrong kind come from its copy, whole; everything else stays as it is.
- * True when there were any. A puzzle or session counts only if the copy has it: one that ended is gone, not damaged.
+ * A stored save with each part that's missing or the wrong kind taken from `copy`, whole. Null when no part is, or when
+ * the parts that are fine don't all agree with the copy: then it isn't this save's copy, and nothing is taken from it.
  */
-function mend(raw: Obj, copyOf: () => SaveV1): boolean {
-  let copy: SaveV1 | undefined;
+export function mended(text: string, copy: SaveV1, now = Date.now()): SaveV1 | null {
+  const raw = JSON.parse(text) as Obj;
   let damaged = false;
-  const take = (path: readonly string[]): unknown => partOf((copy ??= copyOf()), path);
   for (const [path, is] of PARTS) {
     const into = partOf(raw, path.slice(0, -1));
     const k = path[path.length - 1] ?? '';
     if (!isPlain(into) || is(into[k])) continue;
-    into[k] = take(path);
+    into[k] = partOf(copy, path);
     damaged = true;
   }
-  for (const path of [
-    ['learn', 'sessions'],
-    ['play', 'games'],
-  ]) {
-    const all = partOf(raw, path);
-    if (!isPlain(all)) continue;
-    for (const k of Object.keys(all)) {
-      if (isPlain(all[k])) continue;
-      const kept = take([...path, k]);
-      if (!isPlain(kept)) continue;
-      all[k] = kept;
-      damaged = true;
-    }
-  }
-  return damaged;
+  const p = damaged ? parseSave(JSON.stringify(raw), now) : null;
+  return p?.kind === 'ok' && JSON.stringify(toLegacy(p.save)) === JSON.stringify(toLegacy(copy)) ? p.save : null;
 }
 
 /**
- * A stored gsnext.save, checked. With `copyOf`, damaged parts come from that copy (mend). Progress parts go through the
- * same sanitizer as old saves (idempotent on its own output), so a hand-edited or half-broken field falls back to its
- * default without losing the rest.
+ * A stored gsnext.save, checked. Progress parts go through the same sanitizer as old saves (idempotent on its own
+ * output), so a hand-edited or half-broken field falls back to its default without losing the rest.
  */
-export function parseSave(text: string | null, now = Date.now(), copyOf?: () => SaveV1): ParseResult {
+export function parseSave(text: string | null, now = Date.now()): ParseResult {
   if (text === null) return { kind: 'missing' };
   let raw: unknown;
   try {
@@ -258,7 +242,6 @@ export function parseSave(text: string | null, now = Date.now(), copyOf?: () => 
   if (!isPlain(raw) || !Number.isInteger(raw.schema)) return { kind: 'unreadable', reason: 'shape' };
   if ((raw.schema as number) > SCHEMA) return { kind: 'unreadable', reason: 'newer' };
   if (raw.schema !== SCHEMA) return { kind: 'unreadable', reason: 'shape' };
-  const damaged = !!copyOf && mend(raw, copyOf);
   const sec = (k: string): Obj => (isPlain(raw[k]) ? raw[k] : {});
   const learn = sec('learn'),
     today = sec('today'),
@@ -296,7 +279,7 @@ export function parseSave(text: string | null, now = Date.now(), copyOf?: () => 
   if (app.intro === 'done' || app.intro === 'skipped') save.app.intro = app.intro;
   if (app.shapesTip === true) save.app.shapesTip = true;
   if (app.soundMet === true) save.app.soundMet = true;
-  return { kind: 'ok', save, ...(damaged ? { damaged } : {}) };
+  return { kind: 'ok', save };
 }
 
 // ---------------------------------------------------------------- Play games

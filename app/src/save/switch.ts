@@ -16,8 +16,9 @@
 import { LIVE_KEYS, NEXT_KEYS } from './ids';
 import { fingerprint, importFromLive, readLiveSave } from './live';
 import { decodeJSON, sanitizeLegacy } from './legacy';
-import { liveIsAhead, liveIsMoreRecent, mergeSaves } from './merge';
-import { freshSave, fromLegacy, isPlain, parseSave, toLegacy } from './model';
+import { liveIsMoreRecent, mergeSaves } from './merge';
+import { freshSave, fromLegacy, mended, parseSave, toLegacy } from './model';
+import type { ParseResult } from './model';
 import type { StorageAdapter } from './storage';
 import type { SaveV1 } from './types';
 
@@ -144,34 +145,39 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
  * the intro) and the save's history come from `current`.
  * Null when the live key holds this save (or is as this app left it, or empty). If this app's save went further than
  * the live key (a write to it was refused, or a cached preview saved), the caller writes the live key again.
- * `lost`: gsnext.save can't be read and `current` is its spare, so what this app wrote to the live key counts too, when it
- * is provably the newer of the two. A live key with a part missing only adds progress: what it says of the settings and
- * the open puzzles may be the damage.
  */
-export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now: number, lost = false): SaveV1 | null {
+export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now: number): SaveV1 | null {
   const live = readLiveSave(adapter);
   if (live.source !== 'stillgrid-training') return null;
   if (live.fingerprint === fingerprint(JSON.stringify(toLegacy(current)))) return null;
   const synced = adapter.get(NEXT_KEYS.liveSync);
-  const ours = live.fingerprint === synced;
-  if (ours && !lost) return null;
+  if (live.fingerprint === synced) return null;
   const old = fromLegacy(live.progress, { now });
-  if (ours && !liveIsAhead(current, old)) return null;
-  const newer = ours || synced !== null || liveIsMoreRecent(current, old);
-  const recent = newer && isWhole(decodeJSON(live.text)) ? 'live' : 'app';
+  const recent = synced === null && !liveIsMoreRecent(current, old) ? 'app' : 'live';
   const save = mergeSaves(current, old, recent, now);
   save.meta = { ...current.meta, liveFingerprint: live.fingerprint };
   return save;
 }
 
-/** The old app's save with every part it always writes. */
-const isWhole = (raw: unknown): boolean =>
-  isPlain(raw) &&
-  typeof raw.v === 'number' &&
-  typeof raw.theme === 'string' &&
-  [raw.prefs, raw.play, raw.lessons, raw.sessions].every(isPlain) &&
-  isPlain(raw.play) &&
-  [raw.play.n, raw.play.cur].every(Array.isArray);
+/**
+ * Was the live key written from this very save, and by nobody since? Only then does it say what the save held: a copy
+ * that's behind (a write to it was refused, a cached preview saved) may still have what the player has since erased.
+ */
+export const liveIsFrom = (adapter: StorageAdapter, save: SaveV1): boolean =>
+  adapter.get(NEXT_KEYS.liveRev) === String(save.rev) &&
+  adapter.get(NEXT_KEYS.liveSync) === fingerprint(adapter.get(LIVE_KEYS.store) ?? '');
+
+/**
+ * gsnext.save, read. A part that's missing or the wrong kind comes back from the live key, when that was written from
+ * this very save. Never from the spare: that's an older save, and may have what the player has since erased.
+ */
+export function readSave(adapter: StorageAdapter, now: number): ParseResult & { mended?: true } {
+  const text = adapter.get(NEXT_KEYS.save);
+  const main = parseSave(text, now);
+  if (main.kind !== 'ok' || text === null || !liveIsFrom(adapter, main.save)) return main;
+  const save = mended(text, fromLegacy(readLiveSave(adapter).progress, { now }), now);
+  return save ? { kind: 'ok', save, mended: true } : main;
+}
 
 /** What only the new app keeps beyond stats (the old app drops it): the beginner intro's state. */
 function withOwnExtras(save: SaveV1, from: SaveV1 | null): SaveV1 {
