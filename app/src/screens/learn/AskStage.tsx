@@ -213,10 +213,9 @@ export function AskStage(props: AskStageProps) {
     feedback('tap');
     onChange(q);
   };
-  const check = (q: Question) => {
+  const check = (q: Question, one = findOne(q)) => {
     if (!open) return;
-    const at = findOne(q) ? [...q.sel] : [];
-    setLocal({ id, ruled: at.length ? new Set([...ruled, ...at]) : ruled, stale: answerOf(q) });
+    setLocal({ id, ruled: one && q.sel.size ? new Set([...ruled, ...q.sel]) : ruled, stale: answerOf(q) });
     props.onCheck(q);
   };
   const square = (i: number) => board.current?.querySelector(`.board-cell[data-i="${String(i)}"]`);
@@ -224,12 +223,18 @@ export function AskStage(props: AskStageProps) {
   const last = spotTapCount(task);
   const tap = (i: number) => {
     if (!open) return;
-    const q =
-      kind === 'tap' ? toggleSel(last && isMissed(task) ? afterMiss(task, i) : task, i) : setQuestionCell(task, i);
-    if (!cells.has(i) || (findOne(task) && ruled.has(i))) {
+    if (!cells.has(i)) {
       if (kind === 'tap' || cells.size) shake(square(i));
-    } else if (kind === 'tap' && q.sel.size && (findOne(task) || q.sel.size === last)) check(q);
-    else change(q);
+      return;
+    }
+    // finding out if one square is the answer searches the board: once for each tap
+    const one = findOne(task);
+    if (one && ruled.has(i)) shake(square(i));
+    else if (kind === 'tap') {
+      const q = toggleSel(last && isMissed(task) ? afterMiss(task, i) : task, i, one);
+      if (q.sel.size && (one || q.sel.size === last)) check(q, one);
+      else change(q);
+    } else change(setQuestionCell(task, i));
   };
   const press = (d: number) => {
     if (!open || kind !== 'pad') return;

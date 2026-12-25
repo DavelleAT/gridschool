@@ -19,11 +19,12 @@ function canTapCell(question: Question, cell: number) {
   return question.state === 'open' && boardView(question).clickable?.has(cell);
 }
 
-// A new pick replaces the old one for a one-square question, and tapping it again clears it.
-export function toggleSel<Q extends Question>(question: Q, cell: number): Q {
+// A new pick replaces the old one for a one-square question, and tapping it again clears it. `one` is findOne's answer,
+// where the caller has it already: it takes a search of the board.
+export function toggleSel<Q extends Question>(question: Q, cell: number, one?: boolean): Q {
   if (question.kind !== 'find' && !(question.kind === 'spot' && spotTaps(question.x.t))) return question;
   if (!canTapCell(question, cell)) return question;
-  const sel = findOne(question) ? new Set(question.sel.has(cell) ? [] : [cell]) : toggled(question.sel, cell);
+  const sel = (one ?? findOne(question)) ? new Set(question.sel.has(cell) ? [] : [cell]) : toggled(question.sel, cell);
   return withInput(question, { sel });
 }
 
