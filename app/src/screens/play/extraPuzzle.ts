@@ -57,6 +57,14 @@ export const extraInText = (p: Pick<ExtraPuzzle, 'kind' | 'day'>, now = new Date
         : `the puzzle of ${title}`;
 };
 
+/** Twice a real code (engine/puzzleCode.ts): room for the marks a message leaves after a link. */
+const LONGEST = 94;
+/**
+ * The code in a link, without the marks after it; '' for none, and for one that's far too long. Its length is looked at
+ * first: the pattern can take seconds on a very long one.
+ */
+export const codeInLink = (part = ''): string => (part.length > LONGEST ? '' : part.replace(/[^\w-]+$/, ''));
+
 /** "an Easy puzzle"; null when the coach can't explain all of it. */
 export function levelWords(given: Board): string | null {
   const L = levelOfPuzzle(given);

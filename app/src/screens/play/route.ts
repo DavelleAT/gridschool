@@ -68,8 +68,15 @@ function nameOf({ t, key }: Move): string {
   return LONG[name] ?? name;
 }
 
-/** `order`: the skills to try, the easiest first (a skill's own puzzles try the ones Learn teaches before it first). */
-export function routeOf(given: readonly number[], order: readonly Technique[] = logicOrder): Route {
+/**
+ * `order`: the skills to try, the easiest first (a skill's own puzzles try the ones Learn teaches before it first).
+ * `solution`: its answer, where it's known: looking for it can take most of a second on a puzzle typed in or sent.
+ */
+export function routeOf(
+  given: readonly number[],
+  order: readonly Technique[] = logicOrder,
+  solution: number[] = solutions([...given], 1)[0]!,
+): Route {
   const b = [...given],
     m = candidates(b),
     steps: Step[] = [];
@@ -95,7 +102,7 @@ export function routeOf(given: readonly number[], order: readonly Technique[] = 
   }
   return {
     given: [...given],
-    solution: solutions([...given], 1)[0]!,
+    solution,
     steps,
     uses: [...by.values()].sort((a, c) => techRank[c.t]! - techRank[a.t]! || a.at[0]! - c.at[0]!),
   };

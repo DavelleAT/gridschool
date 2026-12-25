@@ -3,7 +3,7 @@
 // a skill's own in routeSkills.test.ts.
 import { describe, expect, it } from 'vitest';
 import { S, playPuzzle, techRank } from '../../engine';
-import { candidates } from '../../engine/solver';
+import { candidates, solutions } from '../../engine/solver';
 import { inWords, proves, routeOf, type Step, type Use } from './route';
 import { faults } from './routeProof';
 
@@ -22,6 +22,14 @@ describe.each([0, 1, 2, 3])('level %i', (L) => {
     }
     expect(out).toEqual([]);
   });
+});
+
+it('uses the answer it’s given, and doesn’t search for it again', async () => {
+  const { given } = await playPuzzle(0, 0);
+  const answer = solutions(given, 1)[0];
+  if (!answer) throw new Error('no answer');
+  expect(routeOf(given, undefined, answer).solution).toBe(answer);
+  expect(routeOf(given).solution).toEqual(answer);
 });
 
 describe('the proof itself', () => {

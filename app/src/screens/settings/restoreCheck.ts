@@ -6,6 +6,7 @@ import {
   applySessionKey,
   boardHash,
   buildLearnTask,
+  dayPuzzle,
   lessonSteps,
   oneAnswer,
   playPuzzle,
@@ -16,6 +17,7 @@ import {
   resumesUseIt,
   resumeWarmStep,
   runSliced,
+  soundMarks,
   tIndex,
   type SavedPracticeRound,
   type Question,
@@ -26,8 +28,10 @@ import {
   openExtras,
   readPlayGame,
   readSkillPuzzle,
+  setExtraGame,
   withoutExtras,
   withoutSkillPuzzle,
+  type ExtraPuzzle,
   type RestoreVerify,
   type SaveV1,
 } from '../../save';
@@ -149,12 +153,37 @@ export function skillOpens(pending: SaveV1): SaveV1 {
 
 /** Milliseconds for one puzzle's check. A real one takes a few; past this it counts as one that can't be checked. */
 const CHECK_MS = 1000;
-/** Puzzles typed in, sent or a day's: any without exactly one answer is left out, and the rest still comes back. */
+/** A day's has to be that date's puzzle: one that isn't would take its place, or fill the open ones. */
+async function isOfItsDay({ day, given }: ExtraPuzzle): Promise<boolean> {
+  if (day === null) return true;
+  try {
+    const at = new Date(day + 'T00:00:00Z');
+    // 2026-02-31 isn't a date
+    return at.toISOString().startsWith(day) && (await dayPuzzle(day)).join('') === given;
+  } catch {
+    // not a date, or its numbers couldn't be downloaded: one that can't be checked
+    return false;
+  }
+}
+/**
+ * Puzzles typed in, sent or a day's: any without exactly one answer, or that isn't its date's, is left out, and the rest
+ * still comes back. A mark that rules out a right number goes from the ones that do.
+ */
 export async function extrasOpen(pending: SaveV1): Promise<SaveV1> {
   const out: string[] = [];
-  for (const p of openExtras(pending))
-    if (!(await runSliced(oneAnswer(readBoard(p.given)), { most: CHECK_MS }))) out.push(p.name);
-  return out.length ? withoutExtras(pending, out) : pending;
+  let kept = pending;
+  for (const p of openExtras(pending)) {
+    const solution = (await isOfItsDay(p)) ? await runSliced(oneAnswer(readBoard(p.given)), { most: CHECK_MS }) : null;
+    if (!solution) out.push(p.name);
+    else if (p.game) {
+      const { data } = p.game;
+      const removed = soundMarks(data.removed, solution),
+        proven = soundMarks(data.proven, solution);
+      if (removed !== data.removed || proven !== data.proven)
+        kept = setExtraGame(p.name, { ...p.game, data: { ...data, removed, proven } }, p.at)(kept);
+    }
+  }
+  return out.length ? withoutExtras(kept, out) : kept;
 }
 
 /**

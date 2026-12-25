@@ -132,23 +132,28 @@ export interface NewExtra {
   now: number;
   /** today's date: its finished puzzle stays, so Today knows it's done */
   today: string;
-  /** the one that ends to make room, by the player's own yes */
-  end?: string | null;
+  /** the one that ends to make room, by the player's own yes, as it was when they were asked */
+  end?: Pick<ExtraPuzzle, 'name' | 'at'> | null;
 }
 /**
  * It opens: a new one, or the one with this name that's still open. In the same change, so in the same write, the
- * finished ones go.
+ * finished ones go. With no room, one ends only if it's still the one the player said yes to, and hasn't been played
+ * since; otherwise nothing changes, and there's another to ask about (extraToEnd). With room, nothing ends.
  */
 export const startExtra =
   ({ name, kind, mode, now, today, end }: NewExtra): Recipe =>
   (s) => {
     const is = readExtraName(name);
     if (!is) return s;
+    const full = extraToEnd(s, name);
+    if (full && (full.name !== end?.name || full.at !== end.at)) return s;
     const was = readExtra(s, name);
     let next = s;
     if (!was || solved(was))
       next = put(without(s, [EXTRA + name]), EXTRA + name, { kind: is.day ? 'day' : kind, at: now, game: null });
-    const over = allExtras(next).filter((p) => p.name !== name && (p.name === end || (solved(p) && p.day !== today)));
+    const over = allExtras(next).filter(
+      (p) => p.name !== name && (p.name === full?.name || (solved(p) && p.day !== today)),
+    );
     next = without(
       next,
       over.map((p) => EXTRA + p.name),

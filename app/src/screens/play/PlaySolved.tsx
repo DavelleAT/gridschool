@@ -34,9 +34,12 @@ export function PlaySolved({ game, onNew }: Props) {
   useEffect(takeTitleFocus, []);
   const save = useSave((s) => s);
   const [{ showTimer }] = useSettings();
-  const { given, data, skill } = game;
+  const { given, solution, data, skill } = game;
   // a skill's own puzzle is played with the skills taught up to it first
-  const route = useMemo(() => routeOf(given, skill === undefined ? undefined : skillOrder(skill)), [given, skill]);
+  const route = useMemo(
+    () => routeOf(given, skill === undefined ? undefined : skillOrder(skill), solution),
+    [given, skill, solution],
+  );
   const givens = useMemo(() => given.map(Boolean), [given]);
   const known = knownSkills(save),
     hinted = hintedSkills(game);

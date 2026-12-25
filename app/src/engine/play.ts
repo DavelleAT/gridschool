@@ -217,12 +217,12 @@ function openGame(
   };
   if (saved) {
     const copy = structuredClone(saved),
-      data = repairPlayData(copy.data, given);
+      data = repairPlayData(copy.data, given, g.solution);
     if (data) {
       Object.assign(g, copy, {
         data,
-        undo: (copy.undo ?? []).flatMap((d) => repairPlayData(d, given) ?? []),
-        redo: (copy.redo ?? []).flatMap((d) => repairPlayData(d, given) ?? []),
+        undo: (copy.undo ?? []).flatMap((d) => repairPlayData(d, given, g.solution) ?? []),
+        redo: (copy.redo ?? []).flatMap((d) => repairPlayData(d, given, g.solution) ?? []),
         mode: copy.mode ?? (data.hints.length ? 'coach' : mode),
       });
       if (!data.finished && Number.isInteger(g.hint) && g.hint > 0 && g.hint < 4) {
@@ -234,7 +234,13 @@ function openGame(
   }
   return g;
 }
-function repairPlayData(d: PlayData, given: Board): PlayData | null {
+/**
+ * What the coach has ruled out, less any mark on a right number: a damaged save can have one, and the coach would build
+ * on it and put in a wrong number. The same array when there's none.
+ */
+export const soundMarks = (marks: Notes, solution: Board): Notes =>
+  marks.some((m, i) => m & bit(solution[i]!)) ? marks.map((m, i) => m & ~bit(solution[i]!)) : marks;
+function repairPlayData(d: PlayData, given: Board, solution: Board): PlayData | null {
   if (
     !d ||
     !Array.isArray(d.b) ||
@@ -247,6 +253,8 @@ function repairPlayData(d: PlayData, given: Board): PlayData | null {
     if (!Array.isArray(a) || a.length !== 81 || !a.every((n) => Number.isInteger(n) && n >= 0 && n < 1024))
       d[k] = emptyNotes();
   }
+  d.removed = soundMarks(d.removed, solution);
+  d.proven = soundMarks(d.proven, solution);
   d.mistakes = Number.isInteger(d.mistakes) && d.mistakes >= 0 ? d.mistakes : 0;
   d.log = Array.isArray(d.log)
     ? d.log.filter((e) => Number.isInteger(e) || (Array.isArray(e) && Number.isInteger(e[0])))

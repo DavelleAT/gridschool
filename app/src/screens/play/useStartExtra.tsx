@@ -14,8 +14,12 @@ interface Start {
   /** the page it's started from doesn't come back (a link) */
   replace?: boolean;
 }
-/** Opens it with its clock running: the one with these numbers that's still open, or a new one. */
-function open({ name, kind, replace }: Start, end: string | null): boolean {
+/**
+ * Opens it with its clock running: the one with these numbers that's still open, or a new one. With no room it ends the
+ * one they said yes to (`told`), and only as they were told about it: played since in another tab, say, and nothing
+ * changes. Returns the one to ask about then, or null.
+ */
+function open({ name, kind, replace }: Start, told: ExtraPuzzle | null): ExtraPuzzle | null {
   const store = getSaveStore();
   const now = new Date();
   const change = startExtra({
@@ -24,14 +28,20 @@ function open({ name, kind, replace }: Start, end: string | null): boolean {
     mode: store.get().play.mode,
     now: now.getTime(),
     today: localDay(now),
-    end,
+    end: told,
   });
-  // one that was typed in is done being typed
-  if (!store.update((s) => (kind === 'own' ? setTyped(null)(change(s)) : change(s)))) return false;
+  const saved = store.update((s) => {
+    const next = change(s);
+    // one that was typed in is done being typed, once it's open
+    return kind === 'own' && !extraToEnd(next, name) ? setTyped(null)(next) : next;
+  });
+  if (!saved) return null;
+  const full = extraToEnd(store.get(), name);
+  if (full) return full;
   openPuzzle('resume');
   if (replace) window.location.replace(hrefFor('play', 'x', name));
   else navigate('play', 'x', name);
-  return true;
+  return null;
 }
 
 export function useStartExtra(): { start: (puzzle: Start) => void; asking: ReactNode } {
@@ -39,16 +49,20 @@ export function useStartExtra(): { start: (puzzle: Start) => void; asking: React
   const close = () => {
     setAsk(null);
   };
+  const start = (puzzle: Start, told: ExtraPuzzle | null) => {
+    const over = open(puzzle, told);
+    setAsk(over && { puzzle, over });
+  };
   const over = ask?.over;
   const given = over ? Array.from(over.given, Number) : [];
   return {
     start: (puzzle) => {
-      const full = extraToEnd(getSaveStore().get(), puzzle.name);
-      if (full) setAsk({ puzzle, over: full });
-      else open(puzzle, null);
+      start(puzzle, null);
     },
     asking: (
       <Dialog
+        // asked again, it's a new question: it opens afresh, and is read out
+        key={over && `${over.name} ${String(over.at)}`}
         open={!!ask}
         title="Too many puzzles are open"
         onClose={close}
@@ -64,8 +78,7 @@ export function useStartExtra(): { start: (puzzle: Start) => void; asking: React
             label: 'Yes, end it',
             destructive: true,
             onClick: () => {
-              close();
-              if (ask) open(ask.puzzle, ask.over.name);
+              if (ask) start(ask.puzzle, ask.over);
             },
           },
         ]}

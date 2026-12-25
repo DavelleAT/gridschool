@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   S,
+  bit,
+  dayPuzzle,
   playEnter,
   playHistory,
   playPuzzle,
@@ -200,11 +202,21 @@ describe('ten at most', () => {
     expect(extraToEnd(await many(MOST_OPEN - 1), eleventh)).toBeNull();
     expect(extraToEnd(s, first)).toBeNull();
     expect(extraToEnd(s, eleventh)?.name).toBe(first);
-    const next = start(eleventh, { end: first, now: 500 })(s);
+    const asked = extraToEnd(s, eleventh);
+    const next = start(eleventh, { end: asked, now: 500 })(s);
     expect(openExtras(next)).toHaveLength(MOST_OPEN);
     expect(readExtra(next, first)).toBeNull();
     // nothing goes without being named
-    expect(openExtras(start(eleventh)(s))).toHaveLength(MOST_OPEN + 1);
+    expect(start(eleventh)(s)).toBe(s);
+    // nor once it has been played since, or when it's no longer the oldest
+    const again = setExtraGame(first, null, 99)(s);
+    expect(extraToEnd(again, eleventh)?.name).toBe(first);
+    expect(start(eleventh, { end: asked })(again)).toBe(again);
+    const played = setExtraGame(first, null, 900)(s);
+    expect(start(eleventh, { end: asked })(played)).toBe(played);
+    // and with room again, nothing ends
+    const nine = await many(MOST_OPEN - 1);
+    expect(openExtras(start(eleventh, { end: asked })(nine))).toHaveLength(MOST_OPEN);
   });
   it('fits: ten Expert puzzles, four levels’ and a skill’s, all with 40 steps, stored three times', async () => {
     let s = freshSave();
@@ -350,7 +362,7 @@ describe('a record that can’t be read', () => {
 describe('backup and restore', () => {
   it('every open one comes over with its kind and board; the undo steps stay behind', async () => {
     const a = await played(5, 0);
-    const day = extraName(puzzleCode(await givenOf(1)), DAY),
+    const day = extraName(puzzleCode((await dayPuzzle(DAY)).join('')), DAY),
       sent = extraName(puzzleCode(await givenOf(2)));
     const s = solve(start(sent, { kind: 'sent', now: 30 })(start(day, { now: 20 })(a.s)), sent);
     const r = await restored(start(day)(s));
@@ -368,6 +380,32 @@ describe('backup and restore', () => {
     const r = await restored(start(empty, { kind: 'sent' })(s));
     expect(openExtras(r).map((p) => p.name)).toEqual([name]);
     expect(await extrasOpen(s)).toBe(s);
+  });
+  it('a day’s that isn’t that date’s puzzle is left out, and so is a date that isn’t one; the rest comes back', async () => {
+    const { s, name } = await played();
+    const right = extraName(puzzleCode((await dayPuzzle(DAY)).join('')), DAY);
+    let full = start(right, { now: 50 })(s);
+    for (let d = 10; d < 15; d++) {
+      const other = await dayPuzzle(`2026-12-${String(d)}`);
+      full = start(extraName(puzzleCode(other.join('')), DAY), { now: 60 + d })(full);
+    }
+    const never = '2026-02-31';
+    full = start(extraName(puzzleCode((await dayPuzzle(never)).join('')), never), { now: 90 })(full);
+    expect(openExtras(full)).toHaveLength(8);
+    expect(openExtras(await restored(full)).map((p) => p.name)).toEqual([right, name]);
+  });
+  it('a damaged mark that rules out a right number is dropped, and the rest of the game comes back', async () => {
+    const { s, name, g } = await played(5);
+    const i = g.data.b.indexOf(0);
+    const right = bit(g.solution[i] ?? 0),
+      wrong = bit(((g.solution[i] ?? 0) % 9) + 1);
+    const hurt = structuredClone(savePlay(g));
+    hurt.data.removed[i] = right | wrong;
+    hurt.data.proven[i] = right;
+    const r = readExtra(await restored(setExtraGame(name, hurt, 5)(s)), name);
+    expect(r?.game?.data.removed[i]).toBe(wrong);
+    expect(r?.game?.data.proven[i]).toBe(0);
+    expect(r).toMatchObject({ at: 5, game: { data: { b: g.data.b, notes: g.data.notes } } });
   });
   it('a code with a thousand brings back the ones played last, and doesn’t hang', async () => {
     const sessions: Record<string, unknown> = {};

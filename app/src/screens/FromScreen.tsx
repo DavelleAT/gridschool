@@ -14,16 +14,13 @@ import { IconClose } from '../ui/icons';
 import { StageTop } from '../ui/ScreenHeader';
 import { Stage } from '../ui/stage/Stage';
 import { introHref, playHref, welcomeHref } from './links';
-import { CANT_EXPLAIN, levelWords } from './play/extraPuzzle';
+import { CANT_EXPLAIN, codeInLink, levelWords } from './play/extraPuzzle';
 import { useStartExtra } from './play/useStartExtra';
 import './FromScreen.css';
 
-/** A code as it arrives: a message can leave a mark after it. */
-const codeOf = (part: string | undefined): string => (part ?? '').replace(/[^\w-]+$/, '');
-
 export default function FromScreen() {
   const { rest } = useRoute();
-  const code = codeOf(rest[0]);
+  const code = codeInLink(rest[0]);
   const text = useMemo(() => readPuzzleCode(code), [code]);
   const [checked, setChecked] = useState<{ text: string; ok: boolean } | null>(null);
   useEffect(() => {
