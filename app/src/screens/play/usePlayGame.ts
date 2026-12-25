@@ -12,6 +12,7 @@ import {
   savePlay,
   startPlay,
   startSkillPlay,
+  startedOver,
   wholeSecs,
   type PlayGame,
   type PlayPreferences,
@@ -584,7 +585,7 @@ export function usePlayGame(intent: OpenIntent, skill = false): PlayApi {
     restart: () => {
       const g = gameRef.current;
       if (!g || !getSaveStore().getStatus().canSave) return;
-      startFresh(keep(g, null));
+      startFresh((s) => keep(g, startedOver(g, s.play.mode))(s));
       setAttempt((n) => n + 1);
     },
   };

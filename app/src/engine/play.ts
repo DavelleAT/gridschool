@@ -55,6 +55,8 @@ export interface PlayGame {
   L: number;
   /** the skill this puzzle is for, when it's not a level's */
   skill?: Technique;
+  /** its number meant this puzzle when a level had 40, and means another now (playPuzzle). Not saved. */
+  held?: true;
   s: number;
   key: string;
   given: Board;
@@ -94,15 +96,31 @@ export interface PlayPreferences {
   /** the skills whose names the coach may use (their Watch is done); left out, it names every one (C2) */
   learned?: readonly Technique[];
 }
-export async function playPuzzle(L: number, s: number) {
+const keeps = (b: readonly number[], given: Board) => given.every((d, i) => !d || b[i] === d);
+/**
+ * Puzzle number s of level L: the first 40, then the ones in level-puzzles.ts (their own download, fetched only past 40),
+ * then all of them again, turned and renumbered. `board`, a saved game's, settles which puzzle a game left open is on:
+ * a level used to have only the 40, which came round from number 40, so one that doesn't keep this number's givens is
+ * on the puzzle the number meant then (`held`). The first 40 never change their number.
+ */
+export async function playPuzzle(L: number, s: number, board?: readonly number[]) {
   const key = PLAY_KEYS[L];
   if (!key || !Number.isInteger(L) || !Number.isSafeInteger(s) || s < 0) throw new RangeError('Invalid puzzle');
-  const library = await loadPlayLibrary();
-  const list = library[key];
-  const puzzle = list[s % list.length];
-  if (!puzzle) throw new RangeError('Missing puzzle');
-  const [p, hardest, uses] = puzzle;
-  return { given: symBoard(symmetry(spotSeed(L + 1, s + 1, 4099)), readBoard(p), []).b, hardest, uses };
+  const first = (await loadPlayLibrary())[key];
+  const read = (puzzle: Readonly<PlayPuzzle> | undefined, asMade = false) => {
+    if (!puzzle) throw new RangeError('Missing puzzle');
+    const [p, hardest, uses] = puzzle,
+      b = readBoard(p);
+    return { given: asMade ? b : symBoard(symmetry(spotSeed(L + 1, s + 1, 4099)), b, []).b, hardest, uses };
+  };
+  const before = () => read(first[s % first.length]);
+  if (s < first.length) return before();
+  const more = (await import('./level-puzzles')).morePuzzles[key];
+  const all = first.length + more.length,
+    k = s % all;
+  // a new one is already turned and renumbered as it was made: it shows as written the first time round
+  const now = k < first.length ? read(first[k]) : read(more[k - first.length], s < all);
+  return !board || keeps(board, now.given) ? now : { ...before(), held: true as const };
 }
 /* eslint-disable @typescript-eslint/no-non-null-assertion, @typescript-eslint/restrict-plus-operands -- Below, Play uses validated puzzle indices and legacy messages. */
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- Older saved games may omit fields added later. */
@@ -113,9 +131,16 @@ export async function startPlay(
   prefs: PlayPreferences = { auto: false, marks: false },
   saved?: SavedPlay,
 ): Promise<PlayGame> {
-  const { given, hardest } = await playPuzzle(L, s);
-  return openGame({ L, s, key: 'play:' + L + ':' + s, given, hardest }, mode, prefs, saved);
+  const { given, hardest, ...was } = await playPuzzle(L, s, saved?.data.b);
+  const held = 'held' in was ? { held: was.held } : {};
+  return openGame({ L, s, key: 'play:' + L + ':' + s, given, hardest, ...held }, mode, prefs, saved);
 }
+/**
+ * Start over: what the save should keep. null drops the game, and its number opens this same puzzle again; a held one is
+ * kept, blank, or its number would open the other.
+ */
+export const startedOver = ({ L, s, key, given, hardest, held }: PlayGame, mode: PlayMode): SavedPlay | null =>
+  held ? savePlay(openGame({ L, s, key, given, hardest, held }, mode, { auto: false, marks: false })) : null;
 /** A skill's own puzzle (skill-play.ts): the coach tries the skills taught up to it first. */
 export const startSkillPlay = (
   skill: Technique,
@@ -128,7 +153,7 @@ export const startSkillPlay = (
 const orderOf = (g: Pick<PlayGame, 'skill'>) => (g.skill === undefined ? logicOrder : skillOrder(g.skill));
 
 function openGame(
-  puzzle: Pick<PlayGame, 'L' | 's' | 'key' | 'given' | 'hardest' | 'skill'>,
+  puzzle: Pick<PlayGame, 'L' | 's' | 'key' | 'given' | 'hardest' | 'skill' | 'held'>,
   mode: PlayMode,
   prefs: PlayPreferences,
   saved?: SavedPlay,

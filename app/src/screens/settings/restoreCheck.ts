@@ -27,7 +27,7 @@ export const gamesOpen: RestoreVerify = async (pending) => {
     const n = pending.play.cur[L] ?? -1;
     const game = readPlayGame(pending, L);
     if (n < 0 || !game) continue;
-    const { given } = await playPuzzle(L, n);
+    const { given } = await playPuzzle(L, n, game.data.b);
     if (!game.data.b.every((v, i) => !given[i] || v === given[i])) return false;
   }
   return true;
