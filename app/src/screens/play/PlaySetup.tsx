@@ -203,7 +203,7 @@ export function PlaySetup() {
         ]}
       >
         {picked?.done
-          ? `Your ${name} puzzle is ${picked.done}. A new one ends it.`
+          ? `Your ${name} puzzle ${picked.board.includes(0) ? `is ${picked.done}` : 'has a full board'}. A new one ends it.`
           : `You left ${LEVELS[pick].article} ${name} puzzle open. A new one ends it.`}
       </Dialog>
     </div>

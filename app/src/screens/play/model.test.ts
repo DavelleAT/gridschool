@@ -25,6 +25,7 @@ import {
   LEVELS,
   clashAt,
   countWarning,
+  doneWords,
   percentDone,
   practiceLink,
   restartPuzzle,
@@ -190,8 +191,25 @@ describe('Paused', () => {
     expect(percentDone([0, ...Array<number>(80).fill(1)], long)).toBe(98);
   });
   it('rests the number with the most left to place', () => {
-    expect(restingNumber([1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9])).toBe(3);
+    expect(restingNumber([0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9])).toBe(3);
     expect(restingNumber([])).toBe(1);
+  });
+  it('a full board says only that: not 100% done, and not which number is one short', async () => {
+    const g = await startPlay(0, 0, 'coach', prefs);
+    const at = g.given.indexOf(0);
+    expect(doneWords(g.given, g.given)).toBe('0% done');
+    expect(
+      doneWords(
+        g.solution.map((n, i) => (i === at ? 0 : n)),
+        g.given,
+      ),
+    ).toMatch(/^9\d% done$/);
+    const rests = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => {
+      const b = g.solution.map((n, i) => (i === at ? d : n));
+      expect(doneWords(b, g.given)).toBe('Board full');
+      return restingNumber(b);
+    });
+    expect(new Set(rests).size).toBe(1);
   });
   it('Start over drops this puzzle’s saved game and nothing else', () => {
     const s = freshSave();

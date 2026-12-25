@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { playPuzzle } from '../../engine';
 import { readPlayGame, useSave } from '../../save';
-import { percentDone } from './model';
+import { doneWords } from './model';
 
 /** The first numbers of puzzle n at a difficulty; null until they're here, or when they can't be fetched. */
 export function useGiven(L: number, n: number): readonly number[] | null {
@@ -31,7 +31,7 @@ export interface OpenPuzzle {
   board: readonly number[];
   /** null until its first numbers are here */
   given: readonly number[] | null;
-  /** "40% done"; '' until its first numbers are here */
+  /** "40% done" or "Board full"; '' until its first numbers are here */
   done: string;
   /** ms played */
   elapsed: number;
@@ -46,7 +46,7 @@ export function useOpenPuzzle(L: number): OpenPuzzle | null {
   return {
     board: g.data.b,
     given,
-    done: given ? `${String(percentDone(g.data.b, given))}% done` : '',
+    done: given ? doneWords(g.data.b, given) : '',
     elapsed: g.elapsed,
   };
 }

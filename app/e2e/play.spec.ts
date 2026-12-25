@@ -520,6 +520,40 @@ test.describe('behavior', () => {
         await expect(page.getByRole('heading', { level: 1, name: /^Solved in/ })).toBeVisible();
       });
 
+  test('a full board that isn’t solved says Board full everywhere, and nothing about a wrong number', async ({
+    page,
+  }) => {
+    const g = await startPlay(0, 0, 'coach');
+    const at = g.given.indexOf(0);
+    const b = g.solution.map((n, i) => (i === at ? (n % 9) + 1 : n));
+    await startEasy(page);
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
+    await patchSave(
+      page,
+      `s.app.intro = 'done'; s.settings.showMistakes = false; s.play.games['play:0:0'].data.b = ${JSON.stringify(b)};`,
+    );
+    const quiet = async () => {
+      await expect(page.getByText(/100%|mistake|wrong|not right|isn’t right|aren’t right/i)).toHaveCount(0);
+      await expect(page.locator('.is-wrong')).toHaveCount(0);
+    };
+    await expect(page.locator('.play-resume')).toContainText('Board full');
+    await quiet();
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Start a new puzzle?' });
+    await expect(dlg).toContainText('Your Easy puzzle has a full board. A new one ends it.');
+    await quiet();
+    await page.keyboard.press('Escape');
+    await page.goto('./#/today');
+    await expect(page.locator('.today-list')).toContainText('Easy puzzle Board full');
+    await quiet();
+    await page.goto('./#/play');
+    await page.getByRole('button', { name: 'Keep playing' }).click();
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Board full' })).toBeVisible();
+    await quiet();
+  });
+
   // the owner, 12/24: on your own a wrong number is shown as wrong, but not explained
   for (const [w, h] of [
     [320, 568],

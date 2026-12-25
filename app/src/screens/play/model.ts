@@ -188,8 +188,10 @@ export function canErase(g: PlayGame, prefs: PlayPreferences): boolean {
 export const toolMode = (g: PlayGame, prefs: PlayPreferences): 'off' | 'notes' | MarkMode =>
   prefs.marks ? (g.markMode ?? 'off') : g.noteMode ? 'notes' : 'off';
 
-/** The number with the most left to place: it rests on the Paused screen. */
+/** The number with the most left to place: it rests on the Paused screen. On a full board that would be one you got
+ *  wrong somewhere, so there it's always 1. */
 export function restingNumber(b: readonly number[]): number {
+  if (!b.includes(0)) return 1;
   const n = Array.from({ length: 10 }, (_, d) => b.filter((x) => x === d).length);
   return [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((a, d) => ((n[d] ?? 0) < (n[a] ?? 0) ? d : a), 1);
 }
@@ -199,6 +201,10 @@ export function percentDone(b: readonly number[], given: readonly number[]): num
   const { filled, total } = filledOf(b, given);
   return total ? Math.floor((filled / total) * 100) : 0;
 }
+
+/** How far an open puzzle is, in words. Full but still open, it's never "100% done", and it doesn't say why. */
+export const doneWords = (b: readonly number[], given: readonly number[]): string =>
+  b.includes(0) ? `${String(percentDone(b, given))}% done` : 'Board full';
 
 /** The same puzzle again from its first numbers (Paused, Start over): its saved game goes. */
 export const restartPuzzle =
