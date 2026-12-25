@@ -84,6 +84,46 @@ describe('theme store', () => {
     expect(bar()).toBe(THEME_COLOR.dark);
   });
 
+  it('the strip behind the iPhone’s clock follows the screen’s top, and a pull past it', () => {
+    fakeMatchMedia(false);
+    const root = document.documentElement;
+    document.body.innerHTML = '<div id="app-top"></div>';
+    const strip = () => document.getElementById('app-top');
+    const scrollTo = (y: number) => {
+      vi.stubGlobal('scrollY', y);
+      window.dispatchEvent(new Event('scroll'));
+    };
+    getThemeState();
+    expect(root.dataset.top).toBe('paper');
+    let last = strip();
+    const { unmount } = renderHook(() => {
+      useFieldTop();
+    });
+    expect(root.dataset.top).toBe('field');
+    // iOS reads each strip's color once, so a new color needs a new element
+    expect(strip()).not.toBe(last);
+    last = strip();
+    setThemePref('dark');
+    expect(strip()).not.toBe(last);
+    last = strip();
+    setThemePref('dark');
+    expect(strip()).toBe(last);
+    scrollTo(-20);
+    expect(root.hasAttribute('data-pulled')).toBe(true);
+    scrollTo(0);
+    expect(root.hasAttribute('data-pulled')).toBe(false);
+    unmount();
+    expect(root.dataset.top).toBe('paper');
+  });
+
+  it('iOS only takes the strip’s color from an element of its own, 6px tall or more', () => {
+    expect(readFileSync('index.html', 'utf8')).toContain('<div id="app-top" aria-hidden="true"></div>');
+    const css = readFileSync('src/styles/base.css', 'utf8');
+    const rule = /#app-top \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toContain('position: fixed');
+    expect(Number(/height: (\d+)px/.exec(rule)?.[1])).toBeGreaterThanOrEqual(6);
+  });
+
   it('the colors written outside tokens.css match it (theme.ts, index.html)', () => {
     const css = readFileSync('src/styles/tokens.css', 'utf8');
     const [light = '', dark = ''] = css.split("[data-theme='dark'] {");
