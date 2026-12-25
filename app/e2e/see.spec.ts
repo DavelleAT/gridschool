@@ -149,6 +149,19 @@ for (const [w, h] of [...SIZES, [844, 390] as const])
       await threeBoardsFrom(page, still);
       const end = page.locator('.see-end .teach-field');
       expect(await end.evaluate((e) => e.scrollHeight - e.clientHeight), 'the end fits').toBeLessThanOrEqual(0);
+      // each one opens its own board again, with the answer on it, where the round's boards were (F4)
+      const rows = page.locator('.see-end li');
+      const place = await rows.last().boundingBox();
+      for (const k of [0, 1, 2]) {
+        const name = (await rows.nth(k).innerText()).trim().toLowerCase();
+        await rows.nth(k).click();
+        await expect(headline(page)).toHaveText(new RegExp(`${name}\\.$`, 'i'));
+        await expect(page.locator('.stage .board-cell[aria-label*="crossed out"]').first()).toBeAttached();
+        await still(`looking back at ${name}`);
+        await button(page, 'Back').click();
+        await expect(rows.nth(k).getByRole('button')).toBeFocused();
+        expect(await rows.last().boundingBox()).toEqual(place);
+      }
       await button(page, 'Solve one long puzzle').click();
       await expect(headline(page)).toHaveText('What do you see?');
       await still('the long puzzle');
@@ -170,6 +183,21 @@ async function threeBoardsFrom(page: Page, still: (what: string) => Promise<void
     await button(page, 'Next').click();
   }
 }
+
+test('looking back at a board by keyboard: Escape goes to the end, and from there it leaves', async ({ page }) => {
+  await open(page, 'see', 'light', ready);
+  await threeBoards(page);
+  const row = page.locator('.see-end li').first().getByRole('button');
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(headline(page)).toHaveText(/^You saw an? .+\.$/);
+  await expect(button(page, 'Hint')).toHaveCount(0);
+  await expect(button(page, 'Next')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(row).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#\/today$/);
+});
 
 test('every square’s open notes are on the board, 44px or more, and never over their own square', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });

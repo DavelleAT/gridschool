@@ -25,6 +25,7 @@ import { StageTitle } from '../learn/TeachParts';
 import { DownloadError } from '../states/DownloadError';
 import { Waiting } from '../states/Waiting';
 import { seeSkillsOf, turnOf } from '../today/todayModel';
+import { SeeAgain } from './SeeAgain';
 import { SeeRound } from './SeeRound';
 import { SeeEnd, type Got } from './SeeParts';
 
@@ -59,7 +60,10 @@ export default function See() {
   return <SeeGame key={status.writer === 'active' ? 'a' : 'b'} file={file} readOnly={!status.canSave} />;
 }
 
-type Place = { at: 'boards'; n: readonly number[]; k: number } | { at: 'end' } | { at: 'long'; n: number; k: number };
+type Place =
+  | { at: 'boards'; n: readonly number[]; k: number }
+  | { at: 'end'; again?: Got; back?: Got }
+  | { at: 'long'; n: number; k: number };
 
 function SeeGame({ file, readOnly }: { file: SeeFile; readOnly: boolean }) {
   const { update } = useSaveActions();
@@ -89,7 +93,28 @@ function SeeGame({ file, readOnly }: { file: SeeFile; readOnly: boolean }) {
       : () => {
           setPlace((p) => ({ at: 'long', n: long, k: 'k' in p ? p.k + 1 : 0 }));
         };
-  if (place.at === 'end') return <SeeEnd got={got} onLong={toLong} />;
+  if (place.at === 'end') {
+    const { again, back = null } = place;
+    if (again)
+      return (
+        <SeeAgain
+          one={again}
+          onBack={() => {
+            setPlace({ at: 'end', back: again });
+          }}
+        />
+      );
+    return (
+      <SeeEnd
+        got={got}
+        back={back}
+        onOpen={(one) => {
+          setPlace({ at: 'end', again: one });
+        }}
+        onLong={toLong}
+      />
+    );
+  }
   if (place.at === 'long')
     return (
       <SeeRound

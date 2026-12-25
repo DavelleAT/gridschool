@@ -176,6 +176,12 @@
   stroke-width: 2.6;
 }
 
+/* a board looked at again: nothing to press under it, and the board is where it was */
+.see-again .teach-foot::before {
+  content: '';
+  height: var(--btn-h);
+}
+
 /* ---- the end of the round ---- */
 .see-end .teach-field {
   overflow-y: auto;
@@ -207,9 +213,16 @@
   list-style: none;
 }
 .see-end-in li {
+  animation: grow-in var(--t-sheet) var(--spring) backwards;
+}
+.see-end.is-back .see-end-in li {
+  animation: none;
+}
+.see-end-in button {
   display: flex;
   align-items: center;
   gap: 16px;
+  width: 100%;
   min-height: 84px;
   padding: 10px 20px;
   background: var(--field-ink);
@@ -217,14 +230,20 @@
   --tile: var(--field-ink);
   font: 700 22px/1.1 var(--num);
   letter-spacing: -0.04em;
-  animation: grow-in var(--t-sheet) var(--spring) backwards;
+  text-align: left;
+}
+.see-end-in button > svg:last-child {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
 }
 .see-end-in .skill-pic {
   flex: none;
   width: 52px;
   height: 52px;
 }
-.see-end-told li {
+.see-end-told button {
   min-height: 64px;
   background: none;
   color: var(--field-ink);
@@ -273,8 +292,8 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
   }
-  .see-end-in li,
-  .see-end-told li {
+  .see-end-in button,
+  .see-end-told button {
     gap: 12px;
     min-height: 60px;
     padding: 8px 16px;

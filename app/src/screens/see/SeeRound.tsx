@@ -189,7 +189,7 @@ export function SeeRound(props: SeeRoundProps) {
     const t = window.setTimeout(() => {
       const mv = byStrike(at, all, mix, i, n);
       if (!mv) return;
-      const one = { mv, told: false };
+      const one = { at, mv, told: false };
       setNow((s) => ({ ...s, sel: -1, pen: 0, found: one }));
       setGot((g) => [...g, one]);
     }, PROVE_MS);
@@ -228,7 +228,7 @@ export function SeeRound(props: SeeRoundProps) {
       return;
     }
     guardDoubleTap(e);
-    const one = { mv: easiest, told: true };
+    const one = { at, mv: easiest, told: true };
     setNow({ ...FRESH, found: one });
     setGot((g) => [...g, one]);
     onAnswer(null, last);

@@ -1,12 +1,12 @@
 // A button that is only an icon: a 48px circle, a 26px icon. As a link when given href, else a button.
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import './IconButton.css';
 
 interface Props {
   label: string;
   children: ReactNode;
   href?: string;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent) => void;
   current?: boolean;
   className?: string;
   disabled?: boolean;

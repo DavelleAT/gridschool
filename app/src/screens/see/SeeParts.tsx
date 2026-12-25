@@ -1,8 +1,9 @@
 // The parts of "What do you see?" around the board: a move's pattern, the words, and the end of a round.
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { MOST_WORDS, isAhead, moveName, type Move, type Words } from '../../engine';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { MOST_WORDS, isAhead, moveName, type Move, type SeeBoard, type Words } from '../../engine';
 import { Button } from '../../ui/Button';
 import { guardDoubleTap } from '../../ui/guard';
+import { IconChevron } from '../../ui/icons';
 import { StageTop } from '../../ui/ScreenHeader';
 import { SkillPic } from '../../ui/SkillPic';
 import { Stage } from '../../ui/stage/Stage';
@@ -12,8 +13,9 @@ import { CloseLesson, StageTitle } from '../learn/TeachParts';
 import { largestThatFits, type Fit } from '../learn/useFitWords';
 import { ASKED, sizeMost, toToday } from './seeWords';
 
-/** A move that was found, or that the app showed (`told`). */
+/** A move that was found, or that the app showed (`told`), and its board. */
 export interface Got {
+  at: SeeBoard;
   mv: Move;
   told: boolean;
 }
@@ -120,18 +122,42 @@ export function SeeSay({
   );
 }
 
-/** What you saw, by name, and the long puzzle. */
-export function SeeEnd({ got, onLong }: { got: readonly Got[]; onLong: (() => void) | null }) {
+/** What you saw, by name, each of them a way back to its board (F4), and the long puzzle. `back`: the one just looked at. */
+export function SeeEnd({
+  got,
+  back,
+  onOpen,
+  onLong,
+}: {
+  got: readonly Got[];
+  back: Got | null;
+  onOpen: (one: Got) => void;
+  onLong: (() => void) | null;
+}) {
+  const from = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    from.current?.focus({ preventScroll: true });
+  }, []);
   const tiles = (head: string, told: boolean) => {
     const list = got.filter((g) => g.told === told);
     return list.length ? (
       <section className={told ? 'see-end-told' : undefined}>
         <h2>{head}</h2>
         <ul>
-          {list.map(({ mv }, k) => (
+          {list.map((one, k) => (
             <li key={k} style={{ animationDelay: `${String(k * 0.09)}s` }}>
-              <MovePic mv={mv} />
-              <span>{capital(moveName(mv))}</span>
+              <button
+                type="button"
+                ref={one === back ? from : undefined}
+                onClick={(e) => {
+                  guardDoubleTap(e);
+                  onOpen(one);
+                }}
+              >
+                <MovePic mv={one.mv} />
+                <span>{capital(moveName(one.mv))}</span>
+                <IconChevron />
+              </button>
             </li>
           ))}
         </ul>
@@ -139,7 +165,7 @@ export function SeeEnd({ got, onLong }: { got: readonly Got[]; onLong: (() => vo
     ) : null;
   };
   return (
-    <Stage className="teach see-end">
+    <Stage className={'teach see-end' + (back ? ' is-back' : '')}>
       <div className="teach-field ui-field">
         <StageTop leading={<CloseLesson {...toToday} />} />
         <StageTitle name="What do you see?" />
