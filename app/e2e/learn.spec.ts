@@ -368,12 +368,12 @@ test('Learn: the next skill is the one pink tile, whole and in view above the ta
     const b = await nextTile(page).boundingBox();
     expect((b?.y ?? 999) + (b?.height ?? 999), `above the bar at ${String(w)}`).toBeLessThanOrEqual(bar?.y ?? 0);
     await nextTile(page).click();
-    for (const name of ['Start lesson', 'Go to Practice', 'Close'])
+    for (const name of ['Start lesson', 'Practice', 'Close'])
       await expect(sheet(page, 'Full notes').getByRole('button', { name })).toBeInViewport({ ratio: 1 });
   }
 });
 
-test('Learn: Start lesson opens the next skill on Watch; Go to Practice goes straight to its questions (owner 12/24)', async ({
+test('Learn: Start lesson opens the next skill on Watch; Practice goes straight to its questions (owner 12/24)', async ({
   page,
 }) => {
   await open(page, 'learn');
@@ -386,7 +386,7 @@ test('Learn: Start lesson opens the next skill on Watch; Go to Practice goes str
 
   await page.goto('./#/learn');
   await nextTile(page).click();
-  await sheet(page, 'Scanning').getByRole('button', { name: 'Go to Practice' }).click();
+  await sheet(page, 'Scanning').getByRole('button', { name: 'Practice' }).click();
   await expect(page).toHaveURL(/#\/learn\/scan\/practice$/);
   await expect(page.locator('.ask .board')).toBeVisible();
   // from there Learn and Today carry on with Practice, and Watch is still a tap away
@@ -395,7 +395,7 @@ test('Learn: Start lesson opens the next skill on Watch; Go to Practice goes str
   await expect(page.locator('.today-go')).toHaveText('Practice');
   await page.goto('./#/learn');
   await nextTile(page).click();
-  await expect(sheet(page, 'Scanning').getByRole('button')).toHaveText(['Practice', 'Watch again', 'Close']);
+  await expect(sheet(page, 'Scanning').getByRole('button')).toHaveText(['Practice', 'Watch', '']);
 });
 
 test('Learn: a mastered skill can be watched, practiced or spotted again, from a tile or a finished level’s strip', async ({
@@ -409,18 +409,18 @@ test('Learn: a mastered skill can be watched, practiced or spotted again, from a
   await expect(page.locator('.learn-shelf button')).toHaveCount(5);
   await page.locator('.learn-shelf').getByRole('button', { name: 'Hidden singles, mastered' }).click();
   await expect(sheet(page, 'Hidden singles').getByRole('button')).toHaveText([
-    'Watch again',
-    'Go to Practice',
+    'Spot hidden singles',
+    'Watch',
+    'Practice',
     'Use it',
-    'Spot practice',
-    'Close',
+    '',
   ]);
   // Escape closes it and gives the focus back
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.learn-shelf button').last()).toBeFocused();
   await tile(page, 'Naked pairs').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Go to Practice' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Practice' }).click();
   await expect(page).toHaveURL(/#\/learn\/nakedsubset\/practice$/);
 });
 
@@ -432,7 +432,7 @@ test('Learn: a locked skill’s sheet says which skill comes first, and opens no
   ] as const) {
     await tile(page, name).click();
     await expect(sheet(page, name).getByText(says)).toBeVisible();
-    await expect(sheet(page, name).getByRole('button')).toHaveText(['Close']);
+    await expect(sheet(page, name).getByRole('button')).toHaveText(['']);
     await sheet(page, name).getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page).toHaveURL(/#\/learn$/);

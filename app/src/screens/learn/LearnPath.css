@@ -161,10 +161,6 @@
     --art: clamp(96px, 100dvh - 400px, min(62vw, 300px));
   }
 }
-/* four ways on: the room is what the buttons and a name on two lines leave */
-.learn-art.is-many {
-  --art: clamp(96px, 100dvh - 5 * var(--btn-h) - 200px - var(--safe-b), min(62vw, 300px));
-}
 @media (max-width: 359px) {
   .learn-tile .skill-pic {
     --side-pic: 46px;

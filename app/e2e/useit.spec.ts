@@ -102,7 +102,7 @@ test.describe('it fits', () => {
         });
         await expect(solved(page)).toBeVisible();
         await expect(page.getByText('1 mistake', { exact: true })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Spot practice' })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Spot hidden singles' })).toBeVisible();
         await fits(page, 'solved');
       });
     }
@@ -412,13 +412,7 @@ test('a mastered skill’s sheet: Use it goes back to the half-finished puzzle, 
   await expect(solved(page)).toBeVisible();
   await page.goto('./#/learn');
   await mastered(page, 'Hidden singles').click();
-  await expect(sheet(page).getByRole('button')).toHaveText([
-    'Watch again',
-    'Go to Practice',
-    'Use it',
-    'Spot practice',
-    'Close',
-  ]);
+  await expect(sheet(page).getByRole('button')).toHaveText(['Spot hidden singles', 'Watch', 'Practice', 'Use it', '']);
   await sheet(page).getByRole('button', { name: 'Use it' }).click();
   await expect(page).toHaveURL(/learn\/hiddensingle\/useit$/);
   const before = await readSave(page);
@@ -438,7 +432,7 @@ test('a mastered skill’s sheet: Use it goes back to the half-finished puzzle, 
   await page.goto('./#/learn');
   await mastered(page, 'Hidden singles').click();
   await expect(sheet(page).getByRole('button', { name: 'Use it' })).toHaveCount(0);
-  await expect(sheet(page).getByRole('button', { name: 'Spot practice' })).toBeVisible();
+  await expect(sheet(page).getByRole('button', { name: 'Spot hidden singles' })).toBeVisible();
 });
 
 test.describe('a mastered skill’s sheet fits with Use it on it', () => {
@@ -446,10 +440,11 @@ test.describe('a mastered skill’s sheet fits with Use it on it', () => {
     ({ browserName, viewport }) => browserName !== 'chromium' || (viewport?.width ?? 0) > 900,
     'the sizes are set here: once is enough',
   );
-  for (const theme of ['light', 'dark'] as const)
+  for (const theme of ['light', 'dark', 'bigger'] as const)
     test(theme, async ({ page }) => {
       test.setTimeout(60_000);
-      await open(page, 'learn/scan/watch', theme, (x) => {
+      await open(page, 'learn/scan/watch', theme === 'dark' ? theme : 'light', (x) => {
+        x.settings.textSize = theme === 'bigger' ? 'bigger' : 'default';
         for (const t of ORDER) lesson(x, IDS[t] ?? '', { ...MASTERED, applyDone: [] });
       });
       for (const [w, h] of SIZES) {

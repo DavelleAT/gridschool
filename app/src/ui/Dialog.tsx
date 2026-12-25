@@ -7,6 +7,8 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { Button, type ButtonVariant } from './Button';
 import { GUARD_MS, useQuiet } from './guard';
+import { IconButton } from './IconButton';
+import { IconClose } from './icons';
 import './Dialog.css';
 
 export interface DialogAction {
@@ -49,6 +51,10 @@ export interface DialogProps {
   /** Stacked under the words, the main one first. None where the rows inside are the answers: Close is then only there
    *  for a keyboard and a screen reader (a tap outside closes it). */
   actions?: readonly DialogAction[];
+  /** Up to three quieter ones, side by side under those. */
+  row?: readonly DialogAction[];
+  /** An x at the top closes it, so no button has to. Its color: what `art` draws in. */
+  x?: string;
   onClose: () => void;
   /** inline: just the sheet, in the flow, not modal (the gallery). */
   placement?: 'modal' | 'inline';
@@ -57,7 +63,7 @@ export interface DialogProps {
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])';
 
-export function Dialog({ open, title, art, children, actions, onClose, placement = 'modal' }: DialogProps) {
+export function Dialog({ open, title, art, children, actions, row, x, onClose, placement = 'modal' }: DialogProps) {
   const id = useId();
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
@@ -117,7 +123,7 @@ export function Dialog({ open, title, art, children, actions, onClose, placement
         {title}
       </h2>
       {children ? <div className="ui-dialog-body">{children}</div> : null}
-      {actions ? (
+      {actions && !actions.length ? null : actions ? (
         <div className="ui-dialog-actions">
           {actions.map((a, k) => {
             const variant = a.variant ?? (k === 0 ? 'main' : a.destructive ? 'line' : 'quiet');
@@ -129,12 +135,27 @@ export function Dialog({ open, title, art, children, actions, onClose, placement
               </Button>
             );
           })}
+          {row?.length ? (
+            <div className="ui-dialog-row">
+              {row.map((a) => (
+                <Button key={a.label} variant="quiet" onClick={a.onClick} disabled={a.disabled ?? false}>
+                  {a.label}
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : (
         <button type="button" className="ui-dialog-close" onClick={onClose}>
           Close
         </button>
       )}
+      {/* last, so the sheet opens with focus on its main button */}
+      {x ? (
+        <IconButton className="ui-dialog-x" style={{ color: x }} label="Close" onClick={onClose}>
+          <IconClose />
+        </IconButton>
+      ) : null}
     </div>
   );
   if (!modal) return box;

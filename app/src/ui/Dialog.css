@@ -53,6 +53,22 @@
   gap: 10px;
   margin-top: 22px;
 }
+/* side by side, as wide as each other; a little less room round the words, so three fit on a 320px phone */
+.ui-dialog-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.ui-dialog-row .ui-btn {
+  padding-inline: 4px;
+}
+/* on the picture, where a full screen has its own */
+.ui-dialog-x {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
 /* a sheet of rows: Close is for a keyboard and a screen reader, and shows only while a keyboard is on it */
 .ui-dialog-close {
   position: absolute;
@@ -94,6 +110,9 @@
   }
   .ui-dialog-actions .ui-btn {
     padding-inline: 8px;
+  }
+  .ui-dialog-row {
+    display: contents;
   }
 }
 /* in the page flow (the gallery) */

@@ -26,6 +26,7 @@ import {
   pathLevel,
   pathNow,
   spotEnded,
+  spotName,
   type NodeState,
 } from './model';
 import { leftUseIt, openLeftUseIt } from './useItSave';
@@ -44,6 +45,8 @@ const toneStyle = (tone: Tone, level: number): CSSProperties | undefined =>
   tone === 'later'
     ? ({ '--bg': `var(--d${String(level + 1)})`, '--fg': `var(--d${String(level + 1)}i)` } as CSSProperties)
     : undefined;
+const inkOf = (tone: Tone, level: number): string =>
+  `var(--${tone === 'done' ? 'seen-ink' : tone === 'now' ? 'open-ink' : `d${String(level + 1)}i`})`;
 const toneOf = (state: NodeState): Tone => (state === 'done' ? 'done' : state === 'now' ? 'now' : 'later');
 
 /** What a tile's state says to a screen reader; its color shows it. */
@@ -206,8 +209,10 @@ const passed = (save: SaveV1, c: Check): boolean => {
 interface SheetView {
   title: string;
   art: ReactNode;
+  /** what its picture is drawn in */
+  ink: string;
   line: string;
-  /** The first one is the main button. `first`: what it changes in the save before it opens. */
+  /** The first one is the main button, the rest are a row under it. `first`: what it changes in the save before it opens. */
   ways: { label: string; href: string; first?: Recipe }[];
 }
 
@@ -217,32 +222,34 @@ function skillSheet(save: SaveV1, t: Technique): SheetView {
   const level = isSide(t) ? SIDE_BRANCH.level : levelOf(t);
   const before = openAfter(t);
   const locked = state === 'lock' && !isOpen(save, t);
-  const practice = { label: 'Go to Practice', href: lessonHref(t, 'drill') };
+  const watch = { label: 'Watch', href: lessonHref(t, 'learn') };
+  const practice = { label: 'Practice', href: lessonHref(t, 'drill') };
   const next = lessonNext(save, t);
   const ways = locked
     ? []
     : state === 'done'
       ? [
-          { label: 'Watch again', href: lessonHref(t, 'learn') },
+          // what you'd come back to a mastered skill for first: spotting it, else a puzzle it's in, else its questions
+          ...(hasSpot(t) && !spotEnded(save, t) ? [{ label: spotName(t), href: lessonHref(t, 'spot') }] : []),
+          watch,
           practice,
           // puzzles not solved before it was mastered are still here
           ...(leftUseIt(save, t) === undefined
             ? []
             : [{ label: 'Use it', href: lessonHref(t, 'apply'), first: openLeftUseIt(t) }]),
-          ...(hasSpot(t) && !spotEnded(save, t) ? [{ label: 'Spot practice', href: lessonHref(t, 'spot') }] : []),
         ]
       : [
           { label: next.label, href: next.href },
           // for someone who knows the skill already (owner, 12/24); past Watch, a way back to it
-          ...(next.stage === 'learn'
-            ? [practice]
-            : lessonStarted(lessonOf(save, t))
-              ? [{ label: 'Watch again', href: lessonHref(t, 'learn') }]
-              : []),
+          ...(next.stage === 'learn' ? [practice] : lessonStarted(lessonOf(save, t)) ? [watch] : []),
         ];
+  // nothing to spot: the last of them is the main one
+  const last = state === 'done' && ways[0] === watch ? ways.pop() : undefined;
+  if (last) ways.unshift(last);
   return {
     title: nameOf(t),
-    art: <Art tone={toneOf(state)} level={level} t={t} many={ways.length > 3} />,
+    art: <Art tone={toneOf(state)} level={level} t={t} />,
+    ink: inkOf(toneOf(state), level),
     line: locked && before !== undefined ? `Opens after ${nameOf(before)}.` : '',
     ways,
   };
@@ -262,6 +269,7 @@ function checkSheet(save: SaveV1, c: Check): SheetView {
   return {
     title: checkName(c),
     art: <Art tone={passed(save, c) ? 'done' : 'later'} level={c.level} t="check" />,
+    ink: inkOf(passed(save, c) ? 'done' : 'later', c.level),
     line: line + (record ? ` Your best is ${String(record.best)}${line.startsWith('Get') ? '' : ' right'}.` : ''),
     ways: open
       ? [{ label: record ? 'Take the check again' : 'Take the check', href: hrefFor('learn', 'checkpoint', c.id) }]
@@ -269,9 +277,8 @@ function checkSheet(save: SaveV1, c: Check): SheetView {
   };
 }
 
-/** `many`: four ways on and Close, so the picture gives them more room. */
-const Art = ({ tone, level, t, many }: { tone: Tone; level: number; t: Technique | 'check'; many?: boolean }) => (
-  <div className={`learn-art is-${tone}` + (many ? ' is-many' : '')} style={toneStyle(tone, level)}>
+const Art = ({ tone, level, t }: { tone: Tone; level: number; t: Technique | 'check' }) => (
+  <div className={`learn-art is-${tone}`} style={toneStyle(tone, level)}>
     <SkillPic t={t} draws="loops" />
   </div>
 );
@@ -327,17 +334,13 @@ export function LearnPath() {
     setPick(null);
   };
   const sheet = pick === null ? null : typeof pick === 'object' ? checkSheet(save, pick) : skillSheet(save, pick);
-  const actions: DialogAction[] = [
-    ...(sheet?.ways ?? []).map(({ label, href, first }, i) => ({
-      label,
-      variant: i ? ('quiet' as const) : ('main' as const),
-      onClick: () => {
-        if (first && canSave) update(first);
-        window.location.hash = href;
-      },
-    })),
-    { label: 'Close', variant: 'quiet' as const, onClick: close },
-  ];
+  const [main, ...row] = (sheet?.ways ?? []).map(({ label, href, first }): DialogAction => ({
+    label,
+    onClick: () => {
+      if (first && canSave) update(first);
+      window.location.hash = href;
+    },
+  }));
   return (
     <div className="learn" ref={page}>
       <ScreenHeader title="Learn" />
@@ -350,7 +353,15 @@ export function LearnPath() {
           onPick={setPick}
         />
       ))}
-      <Dialog open={!!sheet} title={sheet?.title ?? ''} art={sheet?.art} actions={actions} onClose={close}>
+      <Dialog
+        open={!!sheet}
+        title={sheet?.title ?? ''}
+        art={sheet?.art}
+        actions={main ? [main] : []}
+        row={row}
+        x={sheet?.ink ?? 'inherit'}
+        onClose={close}
+      >
         {sheet?.line ? <p>{sheet.line}</p> : null}
       </Dialog>
     </div>
