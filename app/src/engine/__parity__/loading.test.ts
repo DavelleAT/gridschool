@@ -19,7 +19,8 @@ test('The engine entry keeps the Play library and all 22 lessons in separate laz
   const entry = chunks.find((chunk) => chunk.isEntry);
   if (!entry) throw new Error('Expected an engine entry chunk');
   const dataModules = (id: string) =>
-    id.endsWith('/engine/play-library.ts') || (id.includes('/engine/steps/') && !/\/(?:index|format|your-move)\.ts$/.test(id));
+    id.endsWith('/engine/play-library.ts') ||
+    (id.includes('/engine/steps/') && !/\/(?:index|format|your-move)\.ts$/.test(id));
   expect(Object.keys(entry.modules).some(dataModules)).toBe(false);
 
   const dataChunks = chunks.filter((chunk) => Object.keys(chunk.modules).some(dataModules));
