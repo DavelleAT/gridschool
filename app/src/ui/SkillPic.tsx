@@ -382,9 +382,18 @@ const CHECK = (
   </>
 );
 
+/** How sudoku works: one box with a square still to fill. */
+const INTRO = (
+  <>
+    {NINE.map(({ x, y, k }) => (
+      <Sq key={k} x={x * 2} y={y * 2} solid={k !== 5} s={2} />
+    ))}
+  </>
+);
+
 export interface SkillPicProps {
-  /** A skill, or a level's check. */
-  t: Technique | 'check';
+  /** A skill, a level's check, or How sudoku works. */
+  t: Technique | 'check' | 'intro';
   /** Its moving parts draw themselves: over and over (the next skill), or once (mastered). */
   draws?: 'loops' | 'once';
   className?: string;
@@ -398,7 +407,7 @@ export function SkillPic({ t, draws, className }: SkillPicProps) {
       aria-hidden="true"
       focusable="false"
     >
-      {t === 'check' ? CHECK : PIC[t]}
+      {t === 'check' ? CHECK : t === 'intro' ? INTRO : PIC[t]}
     </svg>
   );
 }
