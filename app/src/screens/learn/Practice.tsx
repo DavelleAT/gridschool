@@ -29,7 +29,18 @@ import { requestTitleFocus } from '../../shell/focus';
 import { AskStage } from './AskStage';
 import { isOver } from './askView';
 import type { StageProps } from './Lesson';
-import { changeLesson, idOf, lessonHref, lessonOf, logAttempt, nameOf, nextLesson, setHow, setSession } from './model';
+import {
+  answeredNumber,
+  changeLesson,
+  idOf,
+  lessonHref,
+  lessonOf,
+  logAttempt,
+  nameOf,
+  nextLesson,
+  setHow,
+  setSession,
+} from './model';
 import { RoundEnd } from './RoundEnd';
 import { useAsked } from './useAsked';
 import { roundCount, roundEnd, roundSteps } from './roundEndModel';
@@ -104,7 +115,7 @@ function WarmUp({ t, readOnly }: StageProps) {
       onCheck={(q) => {
         const { question } = submitQuestion(q);
         const ok = question.state === 'right';
-        feedback(ok ? 'right' : 'wrong');
+        feedback(ok ? 'right' : 'wrong', { n: answeredNumber(q) });
         put(question, markPractice('lesson', ok));
       }}
       onHint={() => {
@@ -247,7 +258,7 @@ function Round({ t, go, readOnly }: StageProps) {
       onCheck={(q) => {
         const r = submitQuestion(q);
         const ok = r.question.state === 'right';
-        feedback(ok ? 'right' : 'wrong');
+        feedback(ok ? 'right' : 'wrong', { n: answeredNumber(q) });
         put(withTask(r.question), (s) => {
           const s1 = r.attempt === undefined ? s : logAttempt(t, r.attempt)(s);
           return markPractice('lesson', ok)(s1);

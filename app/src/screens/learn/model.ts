@@ -21,6 +21,7 @@ import {
   skillOpen,
   spotDone,
   tIndex,
+  type Question,
   type Stage,
   type Technique,
 } from '../../engine';
@@ -28,6 +29,9 @@ import { freshLessonFor } from './fresh';
 import { hrefFor } from '../../shell/router';
 import type { LessonProgress, Recipe, SaveV1 } from '../../save';
 import type { SpotProgress as EngineSpot } from '../../engine';
+
+/** The number an answer puts in a square, whose note it plays; the other kinds of answer have none. */
+export const answeredNumber = (q: Question) => (q.kind === 'place' && q.digit > 0 ? q.digit : undefined);
 
 export type StageRoute = 'watch' | 'practice' | 'useit' | 'spot' | 'mastered';
 export const ROUTE_OF: Record<Stage, StageRoute> = {

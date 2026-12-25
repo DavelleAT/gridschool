@@ -197,6 +197,10 @@ export function doneUnits(values: readonly number[], i: number, solution?: reado
     .map(([name, cells]) => ({ name, cells }));
 }
 
+/** The nine numbers of the first line just finished, in reading order: its sound plays them. */
+export const numbersOf = (values: readonly number[], units: readonly { cells: readonly number[] }[]) =>
+  units[0]?.cells.map((j) => values[j] ?? 0);
+
 const LINES = ['row', 'column', 'box'] as const;
 /** How far apart two squares are. */
 export const apart = (a: number, b: number) => Math.hypot(rowOf(a) - rowOf(b), colOf(a) - colOf(b));

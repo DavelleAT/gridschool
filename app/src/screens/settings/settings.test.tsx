@@ -7,6 +7,10 @@ import { setSaveStoreForTests } from '../../save/hooks';
 import { ToastProvider } from '../../ui/Toast';
 import { BackupSheet } from './BackupSheet';
 import { RestoreSheet } from './RestoreSheet';
+import { SettingsMain } from './SettingsMain';
+
+const playSample = vi.hoisted(() => vi.fn());
+vi.mock('../../ui/sound', async (orig) => ({ ...(await orig<typeof import('../../ui/sound')>()), playSample }));
 
 const noop = () => undefined;
 const flushAsync = async (n = 20) => {
@@ -150,5 +154,25 @@ describe('Restore while a code is being read (A18)', () => {
     await flushAsync();
     expect(store.get().learn.lessons.scan?.mastered).toBe(false);
     expect(screen.queryByText('Progress restored.')).toBeNull();
+  });
+});
+
+describe('Sound', () => {
+  it('is off by default; turning it on saves it and plays a little, turning it off plays nothing', async () => {
+    render(
+      <ToastProvider>
+        <SettingsMain />
+      </ToastProvider>,
+    );
+    await flushAsync();
+    const sound = screen.getByRole('switch', { name: 'Sound' });
+    expect(sound.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('Off in silent mode')).toBeTruthy();
+    fireEvent.click(sound);
+    expect(store.get().settings.sound).toBe(true);
+    expect(playSample).toHaveBeenCalledTimes(1);
+    fireEvent.click(sound);
+    expect(store.get().settings.sound).toBe(false);
+    expect(playSample).toHaveBeenCalledTimes(1);
   });
 });

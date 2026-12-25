@@ -1,97 +1,188 @@
-// The Glass sound set: off by default, no audio context until Sound is on and a tap has happened, one sound per call.
+// Sound's switch and the phone's audio: off by default, nothing made or loaded until Sound is on and a tap has
+// happened, woken after a call or a locked screen, and only the latest sound kept while it isn't ready.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Cue } from './tune/player';
 
-class FakeNode {
-  frequency = { value: 0 };
-  Q = { value: 0 };
-  gain = { value: 1, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() };
-  detune = { value: 0 };
-  threshold = { value: 0 };
-  ratio = { value: 0 };
-  type = '';
-  buffer: unknown = null;
-  connect(n: unknown) {
-    return n;
-  }
-  start = vi.fn();
-  stop = vi.fn();
-}
-let made = 0;
-let oscillators = 0;
-class FakeCtx {
-  state = 'running';
-  currentTime = 0;
-  sampleRate = 8000;
-  destination = new FakeNode();
-  constructor() {
-    made++;
-  }
-  resume() {
-    return Promise.resolve();
-  }
-  createDynamicsCompressor = () => new FakeNode();
-  createBiquadFilter = () => new FakeNode();
-  createGain = () => new FakeNode();
-  createBufferSource = () => new FakeNode();
-  createOscillator = () => {
-    oscillators++;
-    return new FakeNode();
+const heard: { cues: readonly Cue[]; ctx: unknown }[] = [];
+const loaded = vi.fn();
+const hush = vi.fn();
+vi.mock('./tune/player', () => {
+  loaded();
+  return {
+    play: (ctx: unknown, cues: readonly Cue[]) => {
+      heard.push({ cues, ctx });
+      return Promise.resolve();
+    },
+    hush,
+    endWin: vi.fn(),
   };
-  createBuffer = (_c: number, len: number) => ({ getChannelData: () => new Float32Array(len) });
+});
+
+const made: FakeCtx[] = [];
+/** How a context answers resume(): it runs, it's refused, or it's stuck and never answers. */
+let answer: 'runs' | 'refused' | 'stuck' = 'runs';
+class FakeCtx {
+  state = 'suspended';
+  onstatechange: (() => void) | null = null;
+  resume = vi.fn(() => {
+    if (answer === 'refused') return Promise.reject(new Error('no'));
+    if (answer === 'stuck') return new Promise<void>(() => undefined);
+    this.state = 'running';
+    return Promise.resolve();
+  });
+  close = vi.fn(() => {
+    this.state = 'closed';
+    return Promise.resolve();
+  });
+  constructor() {
+    made.push(this);
+  }
 }
+const ctx = (i = made.length - 1) => {
+  const c = made[i];
+  if (!c) throw new Error('no audio context');
+  return c;
+};
+const tap = () => window.dispatchEvent(new Event('pointerup'));
+const names = () => heard.map((h) => h.cues.map((q) => q.name).join('+'));
 
-describe('Glass sound', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    made = 0;
-    oscillators = 0;
-    vi.stubGlobal('AudioContext', FakeCtx);
-    (window as unknown as { AudioContext: unknown }).AudioContext = FakeCtx;
+let now = 0;
+let sound: typeof import('./sound');
+/** Lets promises and the loading of the player finish. */
+const settle = async () => {
+  for (let k = 0; k < 5; k++) await new Promise((r) => setTimeout(r, 0));
+};
+beforeEach(async () => {
+  vi.resetModules();
+  heard.length = made.length = 0;
+  loaded.mockClear();
+  hush.mockClear();
+  answer = 'runs';
+  now = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('AudioContext', FakeCtx);
+  sound = await import('./sound');
+});
+afterEach(() => {
+  sound.setSoundEnabled(false);
+  vi.unstubAllGlobals();
+});
+
+describe('the switch', () => {
+  it('is off by default: no code loaded, no audio made', async () => {
+    tap();
+    sound.playSound('place', { n: 4 });
+    await settle();
+    expect(loaded).not.toHaveBeenCalled();
+    expect(made).toHaveLength(0);
   });
-  afterEach(() => {
-    vi.unstubAllGlobals();
+  it('on, it loads the code, and still makes no audio before a tap', async () => {
+    sound.setSoundEnabled(true);
+    sound.playSound('mastered');
+    await settle();
+    expect(loaded).toHaveBeenCalledTimes(1);
+    expect(made).toHaveLength(0);
+    tap();
+    sound.playSound('place', { n: 4 });
+    await settle();
+    expect(made).toHaveLength(1);
+    expect(heard).toEqual([{ cues: [{ name: 'place', n: 4 }], ctx: ctx() }]);
+  });
+  it('off again, everything stops', async () => {
+    sound.setSoundEnabled(true);
+    await settle();
+    sound.setSoundEnabled(false);
+    expect(hush).toHaveBeenCalled();
+    tap();
+    sound.playSound('tap');
+    await settle();
+    expect(heard).toHaveLength(0);
+  });
+  it('going on in Settings plays two right numbers and a finished row, though the code is still loading', async () => {
+    tap();
+    sound.playSample();
+    // in the tap itself, which is when an iPhone allows it
+    expect(ctx().resume).toHaveBeenCalled();
+    now += 2000;
+    await settle();
+    expect(names()).toEqual(['right+right+unit']);
+  });
+  it('leaves the player’s music alone: the ambient session', async () => {
+    const audioSession = { type: 'auto' };
+    vi.stubGlobal('navigator', Object.create(navigator, { audioSession: { value: audioSession } }));
+    sound.setSoundEnabled(true);
+    tap();
+    sound.playSound('tap');
+    await settle();
+    expect(audioSession.type).toBe('ambient');
+  });
+});
+
+describe('waking the audio', () => {
+  beforeEach(async () => {
+    sound.setSoundEnabled(true);
+    tap();
+    sound.playSound('tap');
+    await settle();
+    heard.length = 0;
+    ctx().resume.mockClear();
   });
 
-  it('retries a refused resume on the next gesture', async () => {
-    const resume = vi.spyOn(FakeCtx.prototype, 'resume').mockRejectedValueOnce(new Error('suspended'));
-    vi.stubGlobal(
-      'AudioContext',
-      class extends FakeCtx {
-        override state = 'suspended';
-      },
-    );
-    const s = await import('./sound');
-    s.setSoundEnabled(true);
-    window.dispatchEvent(new Event('pointerdown'));
-    s.playSound('tap');
-    await Promise.resolve();
-    window.dispatchEvent(new Event('keydown'));
-    expect(resume).toHaveBeenCalledTimes(2);
+  it.each(['suspended', 'interrupted'])('wakes from %s at the next tap, and plays', async (state) => {
+    ctx().state = state;
+    tap();
+    expect(ctx().resume).toHaveBeenCalled();
+    sound.playSound('right', { n: 7 });
+    await settle();
+    expect(names()).toEqual(['right']);
+    expect(made).toHaveLength(1);
   });
-  it('is off by default: nothing is made', async () => {
-    const s = await import('./sound');
-    window.dispatchEvent(new Event('pointerdown'));
-    expect(s.playSound('place')).toBe(0);
-    expect(made).toBe(0);
+  it('a refused wake is asked again at the next tap', async () => {
+    ctx().state = 'interrupted';
+    answer = 'refused';
+    tap();
+    await settle();
+    expect(ctx().resume).toHaveBeenCalledTimes(1);
+    tap();
+    expect(ctx().resume).toHaveBeenCalledTimes(2);
   });
-  it('makes no audio context before the first tap, even with Sound on', async () => {
-    const s = await import('./sound');
-    s.setSoundEnabled(true);
-    expect(s.playSound('mastered')).toBe(0);
-    expect(made).toBe(0);
-    window.dispatchEvent(new Event('pointerdown'));
-    expect(s.playSound('place')).toBeGreaterThan(0);
-    expect(made).toBe(1);
+  it('stuck for a second, it’s replaced; still stuck, not again for ten', async () => {
+    ctx().state = 'interrupted';
+    answer = 'stuck';
+    tap();
+    now += 900;
+    tap();
+    expect(made).toHaveLength(1);
+    now += 200;
+    tap();
+    expect(made).toHaveLength(2);
+    expect(ctx(0).close).toHaveBeenCalled();
+    expect(ctx(1).resume).toHaveBeenCalled();
+    now += 5000;
+    tap();
+    expect(made).toHaveLength(2);
+    now += 6000;
+    answer = 'runs';
+    tap();
+    expect(made).toHaveLength(3);
+    sound.playSound('place', { n: 1 });
+    await settle();
+    expect(heard.map((h) => h.ctx)).toEqual([ctx(2)]);
   });
-  it('plays all eight sounds, and Right starts one step higher on each in a row', async () => {
-    const s = await import('./sound');
-    s.setSoundEnabled(true);
-    window.dispatchEvent(new Event('pointerdown'));
-    for (const n of ['tap', 'place', 'right', 'wrong', 'unit', 'solved', 'best', 'mastered'] as const)
-      expect(s.playSound(n), n).toBeGreaterThan(0);
-    expect(made).toBe(1); // one shared context
-    expect(oscillators).toBeGreaterThan(0);
-    // the scale is E major pentatonic: E, F#, G#, B, C#
-    expect(s.SCALE.slice(0, 5).map(Math.round)).toEqual([330, 370, 415, 494, 554]);
+  it('waking late, it plays the latest sound only, and none that’s too old', () => {
+    ctx().state = 'interrupted';
+    answer = 'stuck';
+    for (const n of [1, 2, 3]) sound.playSound('place', { n });
+    now += 100;
+    ctx().state = 'running';
+    ctx().onstatechange?.();
+    expect(heard.map((h) => h.cues[0]?.n)).toEqual([3]);
+
+    ctx().state = 'interrupted';
+    sound.playSound('place', { n: 4 });
+    now += 500;
+    ctx().state = 'running';
+    ctx().onstatechange?.();
+    expect(heard).toHaveLength(1);
   });
 });

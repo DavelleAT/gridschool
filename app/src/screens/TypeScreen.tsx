@@ -114,7 +114,7 @@ export default function TypeScreen() {
     const wrong = n > 0 && clashing(readBoard(b)).includes(i);
     setLast(i);
     setFlash((f) => (n ? { cell: i, kind: wrong ? 'wrong' : 'pop', id: (f?.id ?? 0) + 1 } : null));
-    feedback(n ? (wrong ? 'wrong' : 'place') : 'tap');
+    feedback(n ? (wrong ? 'wrong' : 'place') : 'tap', { n });
     if (!wrong && at >= 0) announce(`${n ? String(n) : 'Empty'}. Next, ${place(at)}.`);
   };
   const back = () => {
