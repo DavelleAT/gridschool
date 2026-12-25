@@ -38,6 +38,13 @@ function save(mastered: Technique[], due: Technique[] = []): SaveV1 {
 const list = (s: SaveV1) => listOf(s, heroOf(s), new Date(NOW));
 
 describe('the run of days', () => {
+  it('names each day of the week as the browser does', () => {
+    for (let d = 1; d <= 7; d++) {
+      const today = new Date(2026, 11, d, 9);
+      const tomorrow = dayRun(freshSave(), today).squares[1]?.name;
+      expect(tomorrow).toBe(new Date(2026, 11, d + 1).toLocaleDateString('en-US', { weekday: 'long' }));
+    }
+  });
   // Wednesday
   const now = new Date(2026, 11, 9, 9);
   const key = (back: number) => {

@@ -127,7 +127,19 @@ export function spotShift(b0: Board, m0: Notes, g: Board | null, f: number[] = [
 export function spotSources(cat: Catalog, t: Technique): Record<SpotLevel, { pos: SpotPosition[] }> {
   const C = cat[t],
     read = (s: string) => Array.from(s, Number);
-  const mk = (key: string, b: Board, m: Notes) => ({ key, b, m, e: spotEmpty(b), move: movesFor(b, m, t)[0] });
+  // the pattern is worked out when its board is dealt: finding it on all of them took half a second on an old phone
+  const mk = (key: string, b: Board, m: Notes): SpotPosition => {
+    let move: Move | undefined;
+    return {
+      key,
+      b,
+      m,
+      e: spotEmpty(b),
+      get move() {
+        return (move ??= movesFor(b, m, t)[0]);
+      },
+    };
+  };
   const pos = [
     ...C!.drill!.map((p, k) => ['drill:' + k, p] as const),
     ...C!.ex!.map((p, k) => ['ex:' + k, p] as const),
@@ -148,9 +160,8 @@ export function spotSources(cat: Catalog, t: Technique): Record<SpotLevel, { pos
       const list = Array.from(sq, (c) => SPOT_SQ.indexOf(c)),
         fwd = lv === 1 || kind === 'apply';
       const { b, m } = fwd ? spotShift(b0, m0, solutions(b0, 1)[0]!, list, []) : spotShift(b0, m0, null, [], list);
-      // (a board without the move would be from an older build: left out)
-      const x = mk((lv === 1 ? 'late:' : 'early:') + key, b, m);
-      if (x.move) out.pos.push(x);
+      // (every one has the move: spotShared.test.ts)
+      out.pos.push(mk((lv === 1 ? 'late:' : 'early:') + key, b, m));
     }
     return out;
   };
