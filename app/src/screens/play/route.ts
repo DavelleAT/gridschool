@@ -309,10 +309,12 @@ export function why(s: Step): string {
     case S.ER:
       return `In ${unitName(f.er!.boxU)}, ${n} goes in ${lineName(f.er!.rowU)} or ${lineName(f.er!.colU)}. Either way, ${sq} ${see} ${aN(n)}.`;
     case S.COLORING: {
-      const { rule, clash: two } = f.colour!;
+      const { rule, clash: two, outside } = f.colour!;
       if (rule !== 'wrap') return `The circles are all ${n}, or the diamonds are. Either way, ${sq} ${see} ${aN(n)}.`;
       const [out, left] = two!.side ? ['diamonds', 'circles'] : ['circles', 'diamonds'];
-      return `The circles are all ${n}, or the diamonds are. Two ${out} share ${unitName(two!.u)}, so it’s the ${left}.`;
+      return `The circles are all ${n}, or the diamonds are. Two ${out} share ${unitName(two!.u)}, so it’s the ${left}${
+        !outside.length ? '' : `, and the pink ${outside.length > 1 ? 'squares see' : 'square sees'} one`
+      }.`;
     }
     case S.XYWING:
       return `The lines meet in a square that’s ${values(m[f.pivot!]!).join(' or ')}. Either way, one end is ${n}, and ${sq} ${see} it.`;
