@@ -184,6 +184,19 @@ export function canErase(g: PlayGame, prefs: PlayPreferences): boolean {
   return prefs.marks ? !!(g.data.corner[i] || g.data.center[i]) : !!g.data.notes[i];
 }
 
+/**
+ * The square of the last number placed, for someone coming back to the puzzle; null when the last move was a note, an
+ * erase or an undo, or when the save can't say. It's read from the undo steps: the last one and the board differ in that
+ * square alone. It never looks at the answer.
+ */
+export function lastPlaced({ data, undo, redo }: PlayGame): number | null {
+  const before = undo.at(-1)?.b;
+  if (!before || redo.length || data.finished) return null;
+  const changed = data.b.flatMap((n, i) => (n === before[i] ? [] : [i]));
+  const at = changed.length === 1 ? changed[0] : undefined;
+  return at !== undefined && data.b[at] ? at : null;
+}
+
 /** The note mode as the tool row shows it. */
 export const toolMode = (g: PlayGame, prefs: PlayPreferences): 'off' | 'notes' | MarkMode =>
   prefs.marks ? (g.markMode ?? 'off') : g.noteMode ? 'notes' : 'off';

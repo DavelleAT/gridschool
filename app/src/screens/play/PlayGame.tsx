@@ -237,6 +237,7 @@ export function PlayGame() {
         highlightSame={settings.highlightMatching && !hint}
         shapes={settings.colorBlindShapes}
         flash={api.flash}
+        last={api.last}
       />
       <StageSide
         words={words}

@@ -30,12 +30,24 @@ import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import type { BoardFlash } from '../../ui/board/Board';
 import { doneUnits, type UnitName } from '../../ui/board/boardLogic';
-import { countWarning, fromSave, fullWords, playPrefs, restartPuzzle, tipSeen, toSave, whyWrong } from './model';
+import {
+  countWarning,
+  fromSave,
+  fullWords,
+  lastPlaced,
+  playPrefs,
+  restartPuzzle,
+  tipSeen,
+  toSave,
+  whyWrong,
+} from './model';
 
 /** How the puzzle opens: resume (Continue, Start: the clock runs) or paused (a reload, as the live app opens it). */
 export type OpenIntent = 'resume' | 'paused';
 
 const PERSIST_TICKS = 15;
+/** How long the last number placed stays outlined on coming back (Board.css, board-last). */
+const LAST_MS = 2000;
 const PICK_FIRST = 'Tap a square first.';
 
 export type NoteModeChoice = 'off' | 'notes' | 'corner' | 'center';
@@ -71,6 +83,8 @@ export interface PlayApi {
   /** this tab saves and the puzzle is open and running: moves are taken */
   canAct: boolean;
   flash: BoardFlash | null;
+  /** you've just come back to the puzzle: the square of the last number placed, for a moment */
+  last: number | null;
   /** a short line about the last key: what to do first, or why nothing changed ('' for none) */
   nudge: string;
   /** a wrong number just went in, or a check just showed one: its id, 0 before any */
@@ -121,6 +135,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
   const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState<PlayApi['phase']>('loading');
   const [flash, setFlash] = useState<BoardFlash | null>(null);
+  const [last, setLast] = useState<number | null>(null);
   const [why, setWhy] = useState('');
   const [nudge, setNudge] = useState('');
   const [mistake, setMistake] = useState(0);
@@ -143,6 +158,20 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     [clock],
   );
 
+  /** Back to an open puzzle: where you left off. Not over a hint, whose own outlines it would mix with. */
+  const cameBack = useCallback((g: PlayGame) => {
+    setLast(g.paused || g.hint || g.message ? null : lastPlaced(g));
+  }, []);
+  useEffect(() => {
+    if (last === null) return;
+    const t = window.setTimeout(() => {
+      setLast(null);
+    }, LAST_MS);
+    return () => {
+      window.clearTimeout(t);
+    };
+  }, [last]);
+
   // ---------------------------------------------------------------- load (and again when this tab takes over)
   useEffect(() => {
     if (cur < 0) return;
@@ -161,6 +190,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
         // the intent is for this opening only
         if (canSave) intentRef.current = 'paused';
         setGame(g);
+        cameBack(g);
         setPhase('ready');
         // a saved game that didn't fit its puzzle starts fresh, and that is saved (the live startGame)
         persist(g);
@@ -172,7 +202,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     return () => {
       live = false;
     };
-  }, [level, cur, canSave, persist, setGame, attempt]);
+  }, [level, cur, canSave, persist, setGame, cameBack, attempt]);
 
   // ---------------------------------------------------------------- the clock
   // It runs while the puzzle is on screen, open, not paused, and this tab saves.
@@ -206,7 +236,9 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       persist(tick(true));
     });
     const onVisibility = () => {
-      if (!document.hidden) lastTick.current = Date.now();
+      if (document.hidden) return;
+      lastTick.current = Date.now();
+      if (gameRef.current) cameBack(gameRef.current);
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
@@ -217,7 +249,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       offLeave();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [running, tick, persist]);
+  }, [running, tick, persist, cameBack]);
 
   // leaving the puzzle (another tab, the back button): it's kept, paused
   const leave = useCallback(() => {
@@ -308,6 +340,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       feedback('tap');
       setWhy('');
       setNudge('');
+      setLast(null);
       setFlash(null);
       // with a coach, a wrong number says again what it clashes with
       const clash = whyWrong(g, i, showMistakes);
@@ -322,6 +355,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       const p = prefsRef.current;
       setWhy('');
       setNudge('');
+      setLast(null);
       if (n && g.selected < 0) {
         setNudge(PICK_FIRST);
         announce(PICK_FIRST);
@@ -366,6 +400,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
         : helped;
     setWhy('');
     setNudge('');
+    setLast(null);
     if (bad?.length) setMistake(++flashId.current);
     commit(next);
     if (next.message) announce(next.message);
@@ -414,6 +449,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       if (next === g) return;
       setWhy('');
       setNudge('');
+      setLast(null);
       setFlash(null);
       setGame(next);
       persist(next);
@@ -429,9 +465,10 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       // a resumed board shows its numbers, not the last one's feedback again
       setFlash(null);
       setGame(next);
+      cameBack(next);
       persist(next);
     },
-    [persist, setGame, tick],
+    [persist, setGame, cameBack, tick],
   );
   const startFresh = useCallback((recipe: Recipe) => {
     if (!getSaveStore().getStatus().canSave) return;
@@ -441,6 +478,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     setGameState(null);
     setWhy('');
     setNudge('');
+    setLast(null);
     setFlash(null);
     setPhase('loading');
     getSaveStore().update(recipe);
@@ -457,6 +495,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     prefs,
     canAct: canSave && !!game && !game.paused && !game.data.finished,
     flash,
+    last,
     nudge,
     mistake,
     why,

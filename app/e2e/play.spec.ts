@@ -672,6 +672,78 @@ test.describe('behavior', () => {
       }
     });
 
+  for (const show of [true, false])
+    test(`coming back outlines the last number placed for a moment, right or wrong alike, Show mistakes ${show ? 'on' : 'off'}`, async ({
+      page,
+    }) => {
+      const g = await startPlay(0, 0, 'coach');
+      const i = g.given.indexOf(0);
+      const right = g.solution[i] ?? 0;
+      const outline = page.locator('.board-last');
+      const back = async () => {
+        await page.getByRole('button', { name: 'Pause' }).click();
+        await page.getByRole('button', { name: 'Keep playing' }).click();
+        await expect(board(page)).toBeVisible();
+      };
+      await startEasy(page);
+      await expect(outline).toHaveCount(0);
+      if (!show) {
+        await page.getByRole('button', { name: 'Leave puzzle' }).click();
+        await patchSave(page, 's.settings.showMistakes = false;');
+        await page.getByRole('button', { name: 'Keep playing' }).click();
+      }
+      const looks: string[] = [];
+      for (const n of [right, (right % 9) + 1]) {
+        await board(page)
+          .locator(`[data-i="${String(i)}"]`)
+          .click();
+        await page.keyboard.press(String(n));
+        await expect(outline).toHaveCount(0); // only on coming back
+        await back();
+        await expect(outline).toHaveCount(1);
+        looks.push(
+          await outline.evaluate((el) => {
+            const c = getComputedStyle(el);
+            const [a, b] = [el.getBoundingClientRect(), el.closest('.board')?.getBoundingClientRect()];
+            return JSON.stringify([
+              c.boxShadow,
+              c.opacity,
+              c.animationName,
+              a.x - (b?.x ?? 0),
+              a.y - (b?.y ?? 0),
+              a.width,
+            ]);
+          }),
+        );
+        await noRunningAnimations(page);
+        await expect(outline).toHaveCount(0, { timeout: 4000 });
+      }
+      expect(looks[0]).toBe(looks[1]);
+      // the page reloaded, and back from another app
+      await page.reload();
+      await page.getByRole('button', { name: 'Keep playing' }).click();
+      await expect(outline).toHaveCount(1);
+      // the next tap on the board and it's gone
+      await empties(page).last().click();
+      await expect(outline).toHaveCount(0);
+      const away = (hidden: boolean) =>
+        page.evaluate((hidden) => {
+          Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }, hidden);
+      await away(true);
+      await away(false);
+      await expect(outline).toHaveCount(1);
+      // a note, then an undo: nothing
+      await page.keyboard.press('n');
+      await page.keyboard.press('5');
+      await back();
+      await expect(outline).toHaveCount(0);
+      await page.keyboard.press('Control+z');
+      await back();
+      await expect(outline).toHaveCount(0);
+    });
+
   // the owner, 12/24: on your own a wrong number is shown as wrong, but not explained
   for (const [w, h] of [
     [320, 568],
