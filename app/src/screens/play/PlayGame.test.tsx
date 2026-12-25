@@ -182,6 +182,38 @@ describe('Hint with Show mistakes off (A4, owner Q4)', () => {
   });
 });
 
+describe('while “Check your numbers?” is open, the puzzle’s keys are off (Improve 4 review, 1)', () => {
+  it.each([
+    ['with a coach from the start', false],
+    ['with the coach brought in', true],
+  ])('no key says Yes, changes a number or closes the question, %s', async (_, joins) => {
+    const { asking, store } = await guessThenHint(false, joins);
+    const before = readPlayGame(store.get(), 0)?.data;
+    const mine = document.querySelector<HTMLElement>('.board .is-user') as HTMLElement;
+    // on the page, and on a square of the board, which has keys of its own
+    for (const at of [document.body, mine])
+      for (const key of ['h', 's', '1', '2', 'Backspace', 'n']) {
+        fireEvent.keyDown(at, { key });
+        await flush();
+      }
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    await flush(1000);
+    expect(document.querySelector('.stage-words-text')?.textContent).toBe(asking.line);
+    expect(document.querySelectorAll('.board .is-wrong')).toHaveLength(0);
+    expect(readPlayGame(store.get(), 0)?.data).toEqual(before);
+    // the answers keep their own keys: Enter and Space on them aren't taken
+    for (const name of ['Not now', 'Yes, check'])
+      for (const key of ['Enter', ' '])
+        expect(fireEvent.keyDown(screen.getByRole('button', { name }), { key }), `${name} ${key}`).toBe(true);
+    // answered, the keys are back
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    await flush();
+    fireEvent.keyDown(document.body, { key: 'h' });
+    await flush();
+    expect(document.querySelector('.stage-words-text')?.textContent).toBe(asking.line);
+  });
+});
+
 describe('A16: Play settles the time once, at the solve', () => {
   it('a solve between two ticks counts the moments since the last one', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });

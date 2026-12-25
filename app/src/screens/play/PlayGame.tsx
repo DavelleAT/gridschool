@@ -133,10 +133,10 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
   };
 
   // keys on a laptop: N notes (C and N with corner and center notes), H the next hint, S Show me, Space pause. Paused:
-  // Escape or Space resumes
+  // Escape or Space resumes. While "Check your numbers?" is open only its two buttons answer it
   const stopped = !g || g.paused || !!g.data.finished;
   usePuzzleKeys({
-    off: stopped,
+    off: stopped || !!g.ask,
     digit: (d) => {
       api.digit(d, true);
     },
@@ -146,6 +146,7 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
     more: (k, onControl) => {
       if (!g || g.data.finished) return null;
       if (g.paused) return k === 'Escape' || (k === ' ' && !onControl) ? api.resume : null;
+      if (g.ask) return null;
       if (k === ' ') return onControl ? null : api.pause;
       if (g.mode === 'coach' && (k === 'h' || (k === 's' && PLAY_HINTS[g.hint] === 'Show me'))) return api.hint;
       if (prefs.marks && (k === 'c' || k === 'n')) {

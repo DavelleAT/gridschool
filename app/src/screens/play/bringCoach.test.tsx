@@ -2,25 +2,27 @@
 // leaving, on every kind of puzzle.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { S, dayPuzzle, playPuzzle, puzzleCode, solutions } from '../../engine';
+import { S, dayPuzzle, playHint, playPuzzle, puzzleCode, savePlay, solutions, startPlay } from '../../engine';
 import {
   SaveStore,
   memoryAdapter,
   readExtra,
   readPlayGame,
   readSkillPuzzle,
+  setPlayGame,
   type PlayGameSave,
   type Recipe,
   type SaveV1,
 } from '../../save';
+import { memoryTabs } from '../../save/__tests__/tabs';
 import { extraName, startExtra } from '../../save/extraPuzzles';
 import { setSaveStoreForTests } from '../../save/hooks';
 import { ToastProvider } from '../../ui/Toast';
 import { openPuzzle } from './intent';
-import { startNewPuzzle } from './model';
+import { fromSave, startNewPuzzle, toSave } from './model';
 import { PlayGame } from './PlayGame';
 import { newSkillPuzzle } from './skillPuzzle';
-import type { Which } from './usePlayGame';
+import { COACH_HERE, type Which } from './usePlayGame';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
@@ -175,4 +177,50 @@ it('is for that puzzle only: the next one is On my own again, and so is this one
   expect(store.get().play.cur[0]).toBe(1);
   expect(store.get().play.mode).toBe('free');
   expect(screen.getByRole('button', { name: 'Bring in the coach' })).toBeTruthy();
+});
+
+it('a hint asked for in another tab shows here on Use this tab, not the coach’s welcome (Improve 4 review, 2)', async () => {
+  const tabs = memoryTabs();
+  const a = new SaveStore({ adapter: tabs.tab(), writeDelay: 0 });
+  setSaveStoreForTests(a);
+  await flush(400);
+  a.update(startNewPuzzle(0, 'free'));
+  await show('level');
+  await press('Bring in the coach');
+  expect(document.querySelector('.stage-voice p')?.textContent).toBe(COACH_HERE);
+  // the other tab opens it and asks for one hint
+  const b = new SaveStore({ adapter: tabs.tab(), writeDelay: 0 });
+  await flush(400);
+  expect(b.getStatus().canSave).toBe(true);
+  const prefs = { auto: false, marks: false };
+  const g = await startPlay(0, 0, 'coach', prefs, fromSave(readPlayGame(b.get(), 0) as PlayGameSave));
+  expect(g.mode).toBe('coach');
+  const hinted = playHint({ ...g, paused: false }, prefs, 1);
+  b.update(setPlayGame(0, 0, toSave(savePlay(hinted))));
+  b.flush();
+  await flush(400);
+  await press('Use this tab');
+  await flush(400);
+  expect(a.getStatus().canSave).toBe(true);
+  expect(screen.getByRole('button', { name: 'Where?, 1 hint used' })).toBeTruthy();
+  expect(document.querySelector('.stage-voice p, .stage-words-text')?.textContent).toBe(hinted.message);
+});
+
+it('Leave puzzle keeps the time since the last tick (Improve 4 review, 3)', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+  const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+  setSaveStoreForTests(store);
+  await flush();
+  store.update(startNewPuzzle(0, 'free'));
+  await show('level');
+  await flush(1700);
+  await press('Bring in the coach');
+  const was = readPlayGame(store.get(), 0)?.elapsed ?? 0;
+  fireEvent.click(screen.getByRole('button', { name: 'Leave puzzle' }));
+  cleanup();
+  await flush();
+  const kept = readPlayGame(store.get(), 0)?.elapsed ?? 0;
+  expect(kept).toBeGreaterThanOrEqual(1800);
+  expect(kept).toBeLessThan(2500); // once, not twice
+  expect(kept).toBeGreaterThan(was);
 });

@@ -864,6 +864,63 @@ test.describe('behavior', () => {
     await expect.poll(tiers).toContain(0);
   });
 
+  test('“Check your numbers?”: H, digits, Erase and Undo wait for an answer; Tab, Space and Enter give it (Improve 4 review)', async ({
+    page,
+  }) => {
+    await startEasy(page);
+    await placeWrong(page, true);
+    await patchSave(page, 's.settings.showMistakes = false;');
+    await page.getByRole('button', { name: 'Keep playing' }).first().click();
+    const mine = page.locator('.board-cell.is-user').first();
+    await mine.click();
+    const had = await mine.innerText();
+    const asks = 'Check your numbers? This shows which ones are wrong.';
+    const quiet = async () => {
+      for (const key of ['h', 's', '1', '2', 'Backspace', 'Control+z', 'n']) await page.keyboard.press(key);
+      await expect(line(page)).toHaveText(asks);
+      await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
+      expect(await mine.innerText()).toBe(had);
+    };
+    // from a square, which keeps the focus and has keys of its own; then from an answer
+    await page.keyboard.press('h');
+    await quiet();
+    const no = page.getByRole('button', { name: 'Not now' });
+    const yes = page.getByRole('button', { name: 'Yes, check' });
+    for (let k = 0; k < 6 && !(await no.evaluate((el) => el === document.activeElement)); k++)
+      await page.keyboard.press('Tab');
+    await expect(no).toBeFocused();
+    await quiet();
+    await page.keyboard.press('Space');
+    await expect(line(page)).toHaveCount(0);
+    await page.keyboard.press('h');
+    await expect(line(page)).toHaveText(asks);
+    await yes.focus();
+    await page.keyboard.press('Enter');
+    await expect(line(page)).toHaveText(/^One of your numbers isn’t right\. Fix it/);
+    await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
+  });
+
+  test('a hint asked for in another tab replaces the coach’s welcome on Use this tab (Improve 4 review)', async ({
+    page,
+    context,
+  }) => {
+    await openSetup(page);
+    await page.getByRole('radio', { name: 'On my own' }).click();
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+    await page.getByRole('button', { name: 'Bring in the coach' }).click();
+    await expect(line(page)).toHaveText('The coach is here. Your notes stay.');
+    const other = await context.newPage();
+    await other.goto('./#/play');
+    await other.getByRole('button', { name: 'Keep playing' }).first().click();
+    await hintKey(other).click();
+    await expect(hintKey(other)).toHaveText('Where?');
+    const said = await line(other).innerText();
+    await page.getByRole('button', { name: 'Use this tab' }).click();
+    await expect(hintKey(page)).toHaveText('Where?');
+    await expect(line(page)).toHaveText(said);
+    await other.close();
+  });
+
   // D29: the color-blind shape on a wrong square read as a 6px speck: it's 14 to 18px now, inside its square
   test('color-blind shapes: the warning on a wrong square is at least 14px', async ({ page }) => {
     await startEasy(page);

@@ -250,6 +250,9 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
         // the intent is for this opening only
         if (canSave) intentRef.current = 'paused';
         setGame(g);
+        // what the line said was about the game before
+        setWhy('');
+        setNudge('');
         cameBack(g);
         setPhase('ready');
         // a saved game that didn't fit its puzzle starts fresh, and that is saved (the live startGame)
@@ -272,7 +275,8 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
   const tick = useCallback(
     (hiding = false) => {
       const now = Date.now();
-      const dt = Math.max(0, now - lastTick.current);
+      // no tick yet: the clock hasn't started
+      const dt = lastTick.current ? Math.max(0, now - lastTick.current) : 0;
       lastTick.current = now;
       const g = gameRef.current;
       if (!g || g.paused || g.data.finished || (document.hidden && !hiding)) return null;
@@ -313,12 +317,13 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
 
   // leaving the puzzle (another tab, the back button): it's kept, paused
   const leave = useCallback(() => {
+    tick();
     const g = gameRef.current;
     if (!g) return;
     const next = g.data.finished ? g : { ...g, paused: true };
     gameRef.current = next;
     persist(next);
-  }, [persist]);
+  }, [persist, tick]);
   useEffect(() => leave, [leave]);
 
   // ---------------------------------------------------------------- moves
@@ -415,7 +420,8 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
   const enter = useCallback(
     (n: number, { held = false, typed = false } = {}) => {
       const g = gameRef.current;
-      if (!g || !canSaveRef.current || g.paused || g.data.finished) return;
+      // a square of the board has its own keys: they wait for the answer to "Check your numbers?" too
+      if (!g || !canSaveRef.current || g.paused || g.data.finished || g.ask) return;
       const p = prefsRef.current;
       setWhy('');
       setNudge('');
