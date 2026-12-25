@@ -27,7 +27,6 @@ import {
   findOne,
   hintRungs,
   hintWords,
-  longestWords,
   notesMultiTarget,
   readyToCheck,
   rightWords,
@@ -66,6 +65,7 @@ import { StepLines } from './StepLines';
 import { CloseLesson } from './TeachParts';
 import { OtherTab } from '../OtherTab';
 import { AskSay } from './AskSay';
+import { wordsEver, type AskRoom } from './askRoom';
 import { padSizes, tapSizes, useFitWords } from './useFitWords';
 import { useKeepFocus } from './useKeepFocus';
 import './LessonPlayer.css';
@@ -105,6 +105,9 @@ export interface AskStageProps {
   /** The markers' spoken words: "Question 3 of 6". */
   count: string;
   readOnly?: boolean;
+  /** A round of questions (Practice with its warm-up, a level check): the board stays in one place for all of them, and
+   *  the help is always top right (F7). Without it each question has its own layout, as Spot's all alike do. */
+  room?: AskRoom;
   /** One try, and no hints: Not sure in their place (a level check). */
   once?: boolean;
   onChange: (task: Question) => void;
@@ -112,7 +115,7 @@ export interface AskStageProps {
   onHint: () => void;
   onReveal: () => void;
   spot?: AskSpot;
-  /** Top right, where the question's help isn't there; in Spot, where the clock is, beside the help. */
+  /** Beside the x in a round (the warm-up's); else top right, or in Spot, where the clock is, beside the help. */
   skip?: { label: string; say: string; onClick: () => void } | null;
   /** Another question like it, once this one is over. */
   onAnother?: (() => void) | null;
@@ -147,19 +150,13 @@ function wordsNow(q: Question): Words {
   if (isMissed(q)) return wrongWhy(q).words;
   return q.hint > 0 ? hintWords(q) : askWords(q);
 }
-/** Everything it might say. */
-const wordsEver = (q: Question): Words[] =>
-  longestWords(
-    q,
-    hintRungs(q).map((_, k) => hintWords({ ...q, hint: k + 1 })),
-  );
 /** The answer as it stands: a wrong one that hasn't changed isn't checked twice. */
 const answerOf = (q: Question) =>
   JSON.stringify([[...q.sel], q.cell, q.digit, [...q.notes], [...q.cuts], q.choice, q.pick, q.yes, notesOf(q)]);
 const notesOf = (q: Question) => Object.entries(q.notesBy ?? {}).map(([i, ds]) => [i, ...ds]);
 
 export function AskStage(props: AskStageProps) {
-  const { task, id, name, steps, count, readOnly = false, once = false, spot, skip, onAnother, next } = props;
+  const { task, id, name, steps, count, readOnly = false, once = false, room, spot, skip, onAnother, next } = props;
   const kind = kindOf(task);
   const over = isOver(task);
   const open = !over && !readOnly;
@@ -172,13 +169,41 @@ export function AskStage(props: AskStageProps) {
 
   const foot = useRef<HTMLDivElement>(null);
   const headline = useRef<HTMLDivElement>(null);
-  const { fit, say, probe, board } = useFitWords({
+  /** the heights of a round's answers, px */
+  const answers = useRef({ most: 0, pad: 0, row: 0 });
+  const {
+    fit,
+    say,
+    probe,
+    board,
+    every,
+    room: known,
+  } = useFitWords({
     of: id,
+    round: room?.id,
+    // on the smallest phones, words too long for their place take some of the empty room under the board: it's that much
+    // lower for this question
+    loosen: (short) => {
+      const { most, pad, row } = answers.current;
+      if (foot.current && kind !== 'choices')
+        foot.current.style.minHeight = `${String(Math.max(kind === 'pad' ? pad : row, Math.floor(most - short)))}px`;
+    },
     sizes: kind === 'tap' ? tapSizes : padSizes,
     // the answers keep the height they open with. A sentence that would wrap once it has the small x keeps room for it
     before: () => {
       const el = foot.current;
       if (!el) return;
+      if (room) {
+        // what the tallest answers of the round take, measured once
+        const all = [...el.querySelectorAll<HTMLElement>('.ask-foot-probe > *')];
+        if (all.length) {
+          const tall = (kinds: string) =>
+            Math.ceil(Math.max(0, ...all.filter((e) => e.matches(kinds)).map((e) => e.getBoundingClientRect().height)));
+          answers.current = { most: tall('*'), pad: tall('.ask-foot-pad'), row: tall('.ask-foot-row') };
+        }
+        el.style.minHeight = `${String(answers.current.most)}px`;
+        return;
+      }
       el.style.minHeight = '';
       delete el.dataset.tight;
       const tall = () => [...el.querySelectorAll<HTMLElement>('.ask-choice')].map((c) => c.offsetHeight).join();
@@ -284,7 +309,13 @@ export function AskStage(props: AskStageProps) {
         },
       }
     : { ...help, main: false };
-  const helpOnTop = (kind === 'choices' || kind === 'yesno') && !skip;
+  const checks = {
+    label: 'Check',
+    onClick: () => {
+      check(task);
+    },
+  };
+  const helpOnTop = !!room || ((kind === 'choices' || kind === 'yesno') && !skip);
   const top = spot ? (
     offer ? null : (
       spot.side
@@ -355,16 +386,26 @@ export function AskStage(props: AskStageProps) {
           <button
             type="button"
             className={'ask-go' + (over || act.main ? ' is-main' : '')}
-            disabled={!over && !open}
-            {...keyAttr(over || act.main ? 'main' : 'hint')}
-            onClick={over ? onceOnly(next.onClick) : act.onClick}
+            disabled={!over && (!open || (!!room && !canCheck))}
+            {...keyAttr(over || act.main || room ? 'main' : 'hint')}
+            onClick={over ? onceOnly(next.onClick) : room ? checks.onClick : act.onClick}
           >
-            {over ? next.short : act.label}
-            <HapticTick disabled={!over && !open} />
+            {over ? next.short : room ? checks.label : act.label}
+            <HapticTick disabled={!over && (!open || (!!room && !canCheck))} />
           </button>
         }
       />
     );
+  else if (room)
+    // the help is on top, and Check comes with something to check
+    under =
+      !open || !canCheck ? null : (
+        <div className="ask-row">
+          <Button key="main" haptic {...keyAttr('main')} onClick={checks.onClick}>
+            {checks.label}
+          </Button>
+        </div>
+      );
   else
     under = (
       <div className="ask-row">
@@ -396,13 +437,23 @@ export function AskStage(props: AskStageProps) {
 
   const words = (offer?.words ?? (task.state === 'right' && said)) || wordsNow(task);
   return (
-    <Stage className={`teach ask ask-is-${task.kind}` + (spot ? ' ask-spot' : '')}>
+    <Stage className={`teach ask ask-is-${task.kind}` + (spot ? ' ask-spot' : '') + (room ? ' ask-round' : '')}>
       <div className="teach-field ui-field">
         <StageTop
           leading={
             <>
               <CloseLesson {...props.close} />
               {spot?.label && !offer ? <span className="ask-speed">{spot.label}</span> : null}
+              {room && skip ? (
+                <button
+                  type="button"
+                  className="ui-word-btn ask-out"
+                  aria-label={skip.say}
+                  onClick={onceOnly(skip.onClick)}
+                >
+                  {skip.label}
+                </button>
+              ) : null}
             </>
           }
           {...(top ? { action: top } : {})}
@@ -419,6 +470,8 @@ export function AskStage(props: AskStageProps) {
           fit={fit}
           say={say}
           probe={probe}
+          every={every}
+          all={room && !known ? room.words : []}
           headline={headline}
         />
         {offer ? null : spot?.pace}
@@ -437,13 +490,50 @@ export function AskStage(props: AskStageProps) {
       <div className={`teach-foot ask-foot ask-foot-${kind}`} ref={foot}>
         {/* a warm-up's Skip has the corner, so the help stands under the answers */}
         {under}
-        {skip && !spot && kind !== 'tap' && kind !== 'pad' && !over ? (
+        {skip && !spot && !room && kind !== 'tap' && kind !== 'pad' && !over ? (
           <Button variant="quiet" disabled={!open} {...keyAttr('hint')} onClick={help.onClick}>
             {help.label}
           </Button>
         ) : null}
+        {room && !known ? <RoundAnswers questions={room.questions} /> : null}
       </div>
     </Stage>
+  );
+}
+
+/** Everything the round's questions are answered with, once, unseen, to find the tallest. */
+function RoundAnswers({ questions }: { questions: readonly Question[] }) {
+  const kinds = new Set(questions.map(kindOf));
+  const pads = questions.find((q) => kindOf(q) === 'pad');
+  const nothing = () => undefined;
+  return (
+    <div className="ask-foot-probe" aria-hidden="true" inert>
+      {questions
+        .filter((q) => kindOf(q) === 'choices')
+        .map((q, k) => (
+          // the tiles of every skill are as tall as each other: any four
+          <div key={k} className="teach-foot ask-foot ask-foot-choices" data-tight="">
+            <Choices
+              task={q.kind === 'order' ? { ...q, skills: [S.SCAN, S.NOTES, S.ELIM, S.NAKED_SUBSET] } : q}
+              disabled
+              onPick={nothing}
+              end={null}
+            />
+          </div>
+        ))}
+      {pads ? (
+        <div className="teach-foot ask-foot ask-foot-pad">
+          <AskPad task={pads} onDigit={nothing} tenth={<button type="button" className="ask-go" disabled />} />
+        </div>
+      ) : null}
+      {kinds.has('tap') || kinds.has('yesno') ? (
+        <div className="teach-foot ask-foot ask-foot-row">
+          <div className="ask-row">
+            <Button disabled>Check</Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

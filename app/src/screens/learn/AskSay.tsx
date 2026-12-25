@@ -10,7 +10,7 @@ import './AskStage.css';
 
 const AskWords = ({ words: [head, line] }: { words: Words }) => (
   <>
-    <h2>{head.replace(/\b(X|XY|XYZ|W)-Wing/g, '$1-\u2060Wing')}</h2>
+    <h2>{head.replace(/\b(X|XY|XYZ|W|crossed)-(?=Wing|out)/g, '$1-\u2060')}</h2>
     {line ? <p>{lastTwo(line)}</p> : null}
   </>
 );
@@ -24,6 +24,8 @@ export function AskSay({
   fit,
   say,
   probe,
+  every,
+  all,
   headline,
 }: {
   /** The screen's spoken title. */
@@ -38,6 +40,9 @@ export function AskSay({
   fit: Fit | null;
   say: RefObject<HTMLDivElement | null>;
   probe: RefObject<HTMLDivElement | null>;
+  /** A round's: everything any of its questions might say, measured once, in `every`. */
+  every?: RefObject<HTMLDivElement | null>;
+  all?: readonly Words[];
   headline: RefObject<HTMLDivElement | null>;
 }) {
   return (
@@ -65,6 +70,15 @@ export function AskSay({
           ))}
         </div>
       )}
+      {!fit && all?.length ? (
+        <div className="teach-probe" ref={every} aria-hidden="true">
+          {all.map((w) => (
+            <div key={w.join('|')} className="ask-words">
+              <AskWords words={w} />
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -27,6 +27,7 @@ import { getSaveStore, markPractice, useSave, useSaveActions, type LessonProgres
 import { feedback } from '../../ui/feedback';
 import { requestTitleFocus } from '../../shell/focus';
 import { AskStage } from './AskStage';
+import { lessonRoom } from './askRoom';
 import { isOver } from './askView';
 import type { StageProps } from './Lesson';
 import {
@@ -107,6 +108,7 @@ function WarmUp({ t, readOnly }: StageProps) {
         k + 1 < step || (k + 1 === step && isOver(task)) ? 'done' : k + 1 === step ? 'now' : 'later',
       )}
       count={`Warm-up, ${String(step)} of ${String(total)}`}
+      room={lessonRoom(t)}
       readOnly={readOnly}
       skip={readOnly ? null : { label: 'Skip', say: 'Skip the warm-up', onClick: toRound }}
       onChange={(q) => {
@@ -251,6 +253,7 @@ function Round({ t, go, readOnly }: StageProps) {
       name={`${nameOf(t)}: Practice`}
       steps={roundSteps(round)}
       count={roundCount(round)}
+      room={lessonRoom(t)}
       readOnly={readOnly}
       onChange={(q) => {
         put(withTask(q));

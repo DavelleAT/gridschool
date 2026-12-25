@@ -38,6 +38,12 @@
   position: absolute;
   right: 6px;
 }
+/* the way past the warm-up, beside the x */
+.ask .ui-stage-top > .ask-out {
+  position: static;
+  min-width: 48px;
+  padding: 0 4px;
+}
 .ask .ui-word-btn:disabled {
   opacity: 0.5;
 }
@@ -87,6 +93,19 @@
 }
 .ask-foot > .ui-btn {
   flex: 1 0 auto;
+}
+
+/* a round: one height for all its answers, as low as they can be (F7) */
+.ask-round .ask-foot {
+  position: relative;
+}
+.ask-round .ask-pad {
+  align-self: flex-end;
+}
+.ask-foot-probe {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
 }
 
 /* the pad: 1 to 9 and the button, as low as it can be */
@@ -261,6 +280,17 @@
     padding: 0 8px;
   }
 }
+/* a short phone: a round's sentences take a little less, so its board isn't small */
+@media (min-height: 641px) and (max-height: 700px) and (orientation: portrait) {
+  .ask-round .ask-choices:not(.is-skills) {
+    gap: 6px;
+  }
+  .ask-round .ask-choices:not(.is-skills) .ask-choice {
+    min-height: 48px;
+    padding: 5px 14px;
+    font-size: 16px;
+  }
+}
 @media (max-height: 640px) {
   .ask-words p {
     margin-top: 0.3em;
@@ -281,6 +311,15 @@
     border-radius: 14px;
     font-size: 15.5px;
     line-height: 1.15;
+  }
+  .ask-round .teach-foot {
+    padding-block: 8px calc(8px + var(--safe-b));
+  }
+  .ask-round .ask-choices:not(.is-skills) {
+    gap: 4px;
+  }
+  .ask-round .ask-choices:not(.is-skills) .ask-choice {
+    min-height: 44px;
   }
   .ask-foot-choices {
     gap: 6px;

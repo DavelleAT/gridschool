@@ -20,6 +20,7 @@ import { markPractice, useSave, useSaveActions, useSaveStatus, type Recipe } fro
 import { requestTitleFocus } from '../../shell/focus';
 import { closeTo, hrefFor, navigate } from '../../shell/router';
 import { feedback } from '../../ui/feedback';
+import { checkRoom } from './askRoom';
 import { AskStage } from './AskStage';
 import {
   answeredNumber,
@@ -97,6 +98,7 @@ function Round({ id, start, skip }: { id: string; start: boolean; skip: boolean 
         name={`${level} check`}
         steps={roundSteps(round)}
         count={roundCount(round)}
+        room={checkRoom(c)}
         readOnly={readOnly}
         once
         onChange={(q) => {
