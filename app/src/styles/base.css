@@ -88,8 +88,8 @@ h1:focus-visible {
 
 /* ---- The iPhone's strip behind the clock. iOS paints it itself: with the body's color, ignoring theme-color, and blurs
    the page's top row into it. A pinned strip in the page's top color makes it carry that color up instead, with no
-   blur. It has to be an element (not ::before), 6px tall or more, and a new one for each color (theme.ts). The
-   layouts with the board on the left are left out, because the board reaches the top edge there. ---- */
+   blur. It has to be an element (not ::before), 6px tall or more, and a new one for each color (theme.ts). Only
+   on a phone held upright: wider, the page leaves room beside it, and sideways the board reaches the top edge. ---- */
 #app-top {
   display: none;
   position: fixed;
@@ -101,14 +101,11 @@ h1:focus-visible {
   background: var(--paper);
   pointer-events: none;
 }
-/* only iPhones and iPads know this property */
+/* only iPhones and iPads know this property; 440px is as wide as a page gets on a phone */
 @supports (-webkit-touch-callout: none) {
-  #app-top {
-    display: block;
-  }
-  @media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  @media (max-width: 440px) {
     #app-top {
-      display: none;
+      display: block;
     }
   }
 }
