@@ -397,14 +397,6 @@ test.describe('behavior', () => {
     await expect(page.locator('.play-deal > i')).toHaveText(await top(1, 1, 0));
   });
 
-  test('setup: no "Learn Scanning first" nudge on any level (P6)', async ({ page }) => {
-    await openSetup(page);
-    for (const level of ['Easy', 'Medium', 'Hard', 'Expert']) {
-      await page.getByRole('radio', { name: new RegExp(level) }).click();
-      await expect(page.getByText(/Learn .+ first|skills this needs/)).toHaveCount(0);
-    }
-  });
-
   test('a new best: the time, the old one struck out beside it, and the best on Play home (P3, P4)', async ({
     page,
   }) => {

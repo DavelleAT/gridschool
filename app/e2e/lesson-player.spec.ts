@@ -79,7 +79,8 @@ for (const [lesson, count] of Object.entries(STEPS))
       page,
     }, info) => {
       test.skip(info.project.name.endsWith('laptop'), 'sets its own sizes');
-      test.setTimeout(60_000);
+      // the longest lessons took 45 seconds on GitHub in WebKit
+      test.setTimeout(120_000);
       await open(page, `learn/${lesson}/watch`, (s) => {
         s.settings.textSize = bigger ? 'bigger' : 'default';
       });
