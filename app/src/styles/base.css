@@ -115,9 +115,13 @@ h1:focus-visible {
 :root[data-top='field'] #app-top {
   background: var(--field);
 }
-/* a page with a green top, pulled down past it: the gap shows the body's color, so the body turns green while it's open
-   (theme.ts), and the page keeps its own color */
-:root[data-top='field'][data-pulled] body {
+/* behind a sheet, iOS reads the scrim instead, over the body's color, so the strip dims with the page */
+:root:has(.ui-dialog-scrim) #app-top {
+  display: none;
+}
+/* where iOS shows the body's color above a green top, the body is green too: under a scrim, and in the gap when the
+   page is pulled down past its top (data-pulled, theme.ts). The page keeps its own color */
+:root[data-top='field']:is([data-pulled], :has(.ui-dialog-scrim)) body {
   background: var(--field);
 }
 #root {
