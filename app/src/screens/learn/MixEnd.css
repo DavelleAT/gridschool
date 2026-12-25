@@ -94,7 +94,7 @@
 }
 /* a phone held sideways: every row still takes a finger */
 @media (orientation: landscape) and (max-height: 599px) {
-  .mix-end > .ui-stage-top {
+  .stage.mix-end > .ui-stage-top {
     height: auto;
     min-height: 0;
     margin-bottom: -44px;

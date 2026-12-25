@@ -151,10 +151,9 @@ function CrookedTile({ t, hung, k, onPick }: { t: Technique; hung: Hung; k: numb
   const press = useCrooked(t, onPick);
   return (
     <Slot hung={hung} k={k}>
-      <button type="button" className="learn-tile is-done is-crooked" {...press}>
+      <button type="button" className="learn-tile is-done is-crooked" aria-label={`${nameOf(t)}, ${NEEDS}`} {...press}>
         <SkillPic t={t} />
         <span className="learn-tile-name">{nameOf(t)}</span>
-        <span className="sr-only">, {NEEDS}</span>
       </button>
     </Slot>
   );

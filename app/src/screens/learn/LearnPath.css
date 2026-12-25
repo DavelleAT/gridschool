@@ -1,6 +1,8 @@
 /* Learn (the mock's .learn-level, .learn-box, .skill, .shelf and .peek-art), edge to edge */
 .learn {
   position: relative;
+  /* a tile that swings never makes the page wider than the phone */
+  overflow-x: clip;
 }
 .learn-level-head {
   display: flex;
@@ -80,7 +82,7 @@
   top: 12px;
   font: var(--type-tab);
 }
-.learn :is(.learn-tile, .learn-note, .learn-shelf > button):focus-visible {
+.learn :is(.learn-tile, .learn-note, .learn-shelf button):focus-visible {
   --ring: currentColor;
   outline-offset: -6px;
 }
@@ -191,20 +193,19 @@
 }
 
 /* ---- a skill that's slipping: its tile hangs from one corner, and the place it left is open ----
-   It's moved over and up a little, so what swings out stays in the margins of the tiles around it: no name, and no
-   "Next", is covered. */
+   It's a little smaller than its place, so it swings in there and in the margins of the tiles around it: no name, and no
+   "Next", is covered, and nothing goes off the edge of the phone. */
 .learn-slot {
-  --turn: 9deg;
-  --over: 7px;
-  --up: -5px;
+  --turn: 8deg;
+  --over: 4.5%;
   position: relative;
   display: grid;
   min-width: 0;
   background: var(--open);
 }
 .learn-slot.is-right {
-  --turn: -9deg;
-  --over: -7px;
+  --turn: -8deg;
+  --over: -4.5%;
 }
 .learn-slot > button {
   position: relative;
@@ -212,7 +213,7 @@
   overflow: visible;
   box-shadow: var(--lift);
   transform-origin: 9px 9px;
-  transform: translate(var(--over), var(--up)) rotate(var(--turn));
+  transform: translate(var(--over)) rotate(var(--turn)) scale(0.93);
   transition: transform var(--t-back) var(--spring);
   animation: learn-swing 1.5s calc(0.35s + var(--k) * 28ms) ease-out backwards;
   -webkit-touch-callout: none;
@@ -222,6 +223,14 @@
 }
 .learn-slot > button:active {
   transform: none;
+}
+@media (min-width: 700px) {
+  .learn-slot {
+    --turn: 7deg;
+  }
+  .learn-slot.is-right {
+    --turn: -7deg;
+  }
 }
 /* the pin */
 .learn-slot > button::after {
@@ -251,15 +260,15 @@
     transform: none;
   }
   24% {
-    transform: translate(var(--over), var(--up)) rotate(calc(var(--turn) * 1.7));
+    transform: translate(var(--over)) rotate(calc(var(--turn) * 1.7)) scale(0.93);
   }
   46% {
-    transform: translate(var(--over), var(--up)) rotate(calc(var(--turn) * 0.55));
+    transform: translate(var(--over)) rotate(calc(var(--turn) * 0.55)) scale(0.93);
   }
   66% {
-    transform: translate(var(--over), var(--up)) rotate(calc(var(--turn) * 1.25));
+    transform: translate(var(--over)) rotate(calc(var(--turn) * 1.25)) scale(0.93);
   }
   84% {
-    transform: translate(var(--over), var(--up)) rotate(calc(var(--turn) * 0.9));
+    transform: translate(var(--over)) rotate(calc(var(--turn) * 0.9)) scale(0.93);
   }
 }
