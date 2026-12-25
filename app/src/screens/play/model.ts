@@ -13,7 +13,15 @@ import {
   type SavedPlay,
   type Technique,
 } from '../../engine';
-import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type SaveV1, type Settings } from '../../save';
+import {
+  playGameKey,
+  skillPlaying,
+  type PlayGameSave,
+  type PlayMode,
+  type Recipe,
+  type SaveV1,
+  type Settings,
+} from '../../save';
 import { clashWords, clashesOf } from '../../ui/board/boardLogic';
 
 export const LEVELS = [
@@ -53,14 +61,14 @@ export const startNewPuzzle =
     if (open >= 0) Reflect.deleteProperty(games, playGameKey(L, open));
     cur[L] = n[L] ?? 0;
     n[L] = (n[L] ?? 0) + 1;
-    return { ...s, play: { ...s.play, level: L, mode, cur, n, games } };
+    return skillPlaying(false)({ ...s, play: { ...s.play, level: L, mode, cur, n, games } });
   };
 
-/** Open the puzzle already started at L (the live play-go): only the difficulty changes. */
+/** Open the puzzle already started at L (the live play-go): only the difficulty changes, and a skill's puzzle steps aside. */
 export const chooseLevel =
   (L: LevelIndex): Recipe =>
   (s) =>
-    s.play.level === L ? s : { ...s, play: { ...s.play, level: L } };
+    skillPlaying(false)(s.play.level === L ? s : { ...s, play: { ...s.play, level: L } });
 
 /** The press-and-hold tip has done its job (used once, or a puzzle solved). */
 export const tipSeen: Recipe = (s) => (s.play.tip ? s : { ...s, play: { ...s.play, tip: true } });

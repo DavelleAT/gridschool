@@ -4,7 +4,7 @@
 // A new best has the old one struck out beside it; after a hint there's no best to beat. With Show timer off there's no
 // time at all, and nothing about a best: both are still kept (usePlayGame's recordSolve).
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { wholeSecs, type PlayGame, type Technique } from '../../engine';
+import { skillOrder, wholeSecs, type PlayGame, type Technique } from '../../engine';
 import { useSave, useSettings } from '../../save';
 import { takeTitleFocus } from '../../shell/focus';
 import { useFieldTop } from '../../shell/theme';
@@ -27,16 +27,15 @@ import { hintedSkills, knownSkills, markOf, offerAfter, offerFor, toneOf, type O
 interface Props {
   game: PlayGame;
   onNew: () => void;
-  /** the skills to try, the easiest first (route.ts) */
-  order?: readonly Technique[];
 }
 
-export function PlaySolved({ game, onNew, order }: Props) {
+export function PlaySolved({ game, onNew }: Props) {
   useEffect(takeTitleFocus, []);
   const save = useSave((s) => s);
   const [{ showTimer }] = useSettings();
-  const { given, data } = game;
-  const route = useMemo(() => routeOf(given, order), [given, order]);
+  const { given, data, skill } = game;
+  // a skill's own puzzle is played with the skills taught up to it first
+  const route = useMemo(() => routeOf(given, skill === undefined ? undefined : skillOrder(skill)), [given, skill]);
   const givens = useMemo(() => given.map(Boolean), [given]);
   const known = knownSkills(save),
     hinted = hintedSkills(game);
@@ -219,7 +218,14 @@ function Time({ game }: { game: PlayGame }) {
         {clock(game.elapsed)}
         {best ? <span className="stage-time-old">{old}</span> : null}
       </h1>
-      {helped ? <p>No best time with a hint.</p> : best ? <p>New best</p> : old ? <p>Best {old}</p> : null}
+      {/* a skill's own puzzle has no best times */}
+      {game.skill !== undefined ? null : helped ? (
+        <p>No best time with a hint.</p>
+      ) : best ? (
+        <p>New best</p>
+      ) : old ? (
+        <p>Best {old}</p>
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-// Play: #/play is the setup (Continue, a new puzzle's level and how); #/play/game is the puzzle itself (playing,
-// paused, solved), full screen without the tab pill.
+// Play: #/play is the setup (Continue, a new puzzle's level and how); #/play/game is a level's puzzle (playing, paused,
+// solved) and #/play/skill the one for a skill, both full screen without the tab pill.
 import { useEffect, useRef } from 'react';
 import { requestTitleFocus } from '../shell/focus';
 import { useRoute } from '../shell/router';
@@ -7,10 +7,9 @@ import { PlayGame } from './play/PlayGame';
 import { PlaySetup } from './play/PlaySetup';
 import './play/Play.css';
 
-export const PLAY_GAME = 'game';
 export default function PlayScreen() {
   const { rest } = useRoute();
-  const view = rest[0] === PLAY_GAME ? 'game' : 'setup';
+  const view = rest[0] === 'game' || rest[0] === 'skill' ? rest[0] : 'setup';
   // moving between setup and a puzzle: the top of the page, and focus to the new title (the shell does this for
   // screen changes; these are two views of one screen)
   const first = useRef(true);
@@ -22,5 +21,5 @@ export default function PlayScreen() {
     window.scrollTo(0, 0);
     requestTitleFocus();
   }, [view]);
-  return <>{view === 'game' ? <PlayGame key="game" /> : <PlaySetup key="setup" />}</>;
+  return <>{view === 'setup' ? <PlaySetup key="setup" /> : <PlayGame key={view} skill={view === 'skill'} />}</>;
 }
