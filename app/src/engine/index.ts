@@ -17,6 +17,7 @@ export * from './answers';
 export * from './puzzleCode';
 export * from './day-puzzle';
 export * from './spot-stream';
+export * from './mix-round';
 export * from './spot';
 export * from './saved-place';
 export * from './steps';

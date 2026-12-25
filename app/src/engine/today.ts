@@ -71,6 +71,11 @@ export function isDue(attempts: readonly ReviewAttempt[], mastered: boolean, now
     attempts.slice(-4).filter((x) => !x.ok).length >= 2
   );
 }
+/** A due skill that hasn't been spotted right in the last day: a right answer settles it, whatever came before. */
+export function isSlipping(attempts: readonly ReviewAttempt[], mastered: boolean, now: number) {
+  const last = attempts.at(-1);
+  return isDue(attempts, mastered, now) && !(last?.ok && now - last.time < DAY);
+}
 export const dueWords = (ts: readonly Technique[]) =>
   'Due: ' + (ts.length > 2 ? `${ts.length} skills` : ts.map((t) => T[t]?.name).join(', '));
 export const PLAY_ARTICLE = ['An easy', 'A medium', 'A hard', 'An expert'] as const;

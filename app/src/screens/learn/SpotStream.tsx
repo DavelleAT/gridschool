@@ -3,8 +3,8 @@
 // (each lesson's spot, learn.keep, learn.how) and says what stands around the question.
 // - Spot practice is one skill against the clock, at three speeds. Three right in a row, each on the first try, offer
 //   the next speed. Naked singles ends after two.
-// - Keep sharp mixes the skills you've mastered, each at its own speed: no clock, no best time, nothing to count. Three in
-//   a row move a skill up here too, and the third says so.
+// - Keep sharp mixes the skills you've mastered, each at its own speed: no clock, no best time. It's a round of six
+//   questions, then its ending (MixEnd). Three in a row move a skill up here too, and the third says so.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   SPOT_ENOUGH,
@@ -12,6 +12,9 @@ import {
   checkSpot,
   freshSpot,
   hintSpot,
+  keepOpen,
+  mixOver,
+  nextMix,
   nextSpot,
   saveSpot,
   skipSpot,
@@ -24,22 +27,24 @@ import {
   startSpot,
   stayAtSpotLevel,
   wholeSecs,
+  type MixRound,
   type OpenSpot,
   type SpotRun,
   type SpotSettings,
   type Technique,
   type Words,
 } from '../../engine';
-import { getSaveStore, markPractice, useSaveActions, type Recipe } from '../../save';
-import { closeTo } from '../../shell/router';
+import { getSaveStore, localDay, markPractice, useSaveActions, type Recipe } from '../../save';
+import { closeLesson, closeTo } from '../../shell/router';
+import { requestTitleFocus } from '../../shell/focus';
 import { feedback } from '../../ui/feedback';
 import type { StepState } from '../../ui/Progress';
-import { SkillPic } from '../../ui/SkillPic';
 import { AskStage, type AskSpot } from './AskStage';
 import { speedUpView } from './askView';
+import { MixEnd } from './MixEnd';
 import { logAttempt, spotName } from './model';
 import { SpotClock, SpotPace } from './SpotClock';
-import { keepOf, keepOpenSkills, putSpotChanges, spotResumed, spotSettingsOf } from './spotSettings';
+import { keepOf, mixSkills, putSpotChanges, spotResumed, spotSettingsOf } from './spotSettings';
 import { hasClock, secsSay } from './spotTime';
 
 interface Props {
@@ -55,15 +60,24 @@ interface Props {
 interface Live {
   state: SpotSettings;
   run: OpenSpot | null;
+  /** The mix's ending has just come up: where the round's six squares were on the last question. */
+  from?: readonly DOMRect[];
   /** Next was pressed on the third in a row: the next speed is offered over that board. */
   offered?: boolean;
 }
 /** what the stream opened from, to save only what it changed */
-type Opened = Live & { from: SpotSettings };
+type Opened = Live & { was: SpotSettings };
 
 /** Counted so far: filled squares, one for each still to come. */
 const markers = (on: number, of: number): StepState[] =>
   Array.from({ length: of }, (_, k) => (k < on ? 'done' : 'later'));
+
+/** The round's questions: how each went, filled for right first time without a hint. */
+const roundMarkers = (r: MixRound): StepState[] =>
+  r.plan.map((_, k) => (r.got[k] === undefined ? (k === r.at ? 'now' : 'later') : r.got[k] ? 'done' : 'missed'));
+
+/** Where they are on the screen now: the ending's rows grow out of them. */
+const markerPlaces = () => [...document.querySelectorAll('.ui-steps > i')].map((e) => e.getBoundingClientRect());
 
 export function SpotStream({ t, readOnly, ended, empty }: Props) {
   const mixed = t === undefined;
@@ -71,23 +85,21 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
   const [init] = useState<Opened>(() => {
     const s = getSaveStore().get();
     const now = Date.now();
-    const from = spotSettingsOf(s);
+    const was = spotSettingsOf(s);
     if (!mixed) {
       const st = spotSettingsOf(s);
       const out = startSpot(t, st, now);
       // a board shown before: no clock, so no best time from it (audit A8)
       if (spotResumed(st, t) && !('enough' in out.run)) delete out.run.t0;
-      return { ...out, from };
+      return { ...out, was };
     }
-    const { skills: mix, due } = keepOf(s, now);
-    const skills = keepOpenSkills(s, mix);
-    if (skills.length < 2) return { state: spotSettingsOf(s), run: null, from };
-    return { ...startKeep(spotSettingsOf(s), skills, due, now), from };
+    const { skills, due } = keepOf(s, now);
+    return { ...startKeep(was, skills, due, now, localDay(new Date(now))), was };
   });
   const [live, setLive] = useState<Live>(init);
   // opening deals (or resumes) a board, which moves the stream on: saved straight away
   useEffect(() => {
-    if (!readOnly) update(putSpotChanges(init.from, init.state));
+    if (!readOnly) update(putSpotChanges(init.was, init.state));
     // once, for the board dealt on opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -122,9 +134,6 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
     [board, live.offered],
   );
 
-  if (!run) return <>{empty}</>;
-  if ('enough' in run) return <>{ended}</>;
-
   const put = (next: Live, more?: Recipe) => {
     setLive(next);
     if (readOnly) return;
@@ -133,13 +142,45 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
       return more ? more(s1) : s1;
     });
   };
+  const { round } = state;
+  if (!run) {
+    if (!round || !mixOver(round)) return <>{empty}</>;
+    return (
+      <MixEnd
+        round={round}
+        from={live.from}
+        readOnly={readOnly}
+        onMore={
+          !keepOpen(mixSkills(getSaveStore().get()))
+            ? null
+            : () => {
+                const now = Date.now();
+                requestTitleFocus();
+                const { skills, due } = keepOf(getSaveStore().get(), now);
+                put(startKeep(state, skills, due, now, localDay(new Date(now)), true));
+              }
+        }
+      />
+    );
+  }
+  if ('enough' in run) return <>{ended}</>;
+
   const progress = state.skills[run.t] ?? freshSpot();
   const { task } = run;
   const right = task.state === 'right';
   const go = (from: Pick<Live, 'state'> & { run: SpotRun }) => {
-    const s = getSaveStore().get();
-    const { skills, due } = mixed ? keepOf(s, Date.now()) : { skills: [], due: new Set<Technique>() };
-    put(nextSpot(from.run, from.state, Date.now(), skills, due));
+    const now = Date.now();
+    if (!mixed) {
+      put(nextSpot(from.run, from.state, now));
+      return;
+    }
+    const next = nextMix(from.run, from.state, now, mixSkills(getSaveStore().get()));
+    if (next.run) put(next);
+    else {
+      // its title takes over from the question's
+      requestTitleFocus();
+      put({ ...next, from: markerPlaces() });
+    }
   };
   const scored = (r: ReturnType<typeof checkSpot>) => {
     const ok = !!r.practiced && r.run.task.state === 'right';
@@ -166,14 +207,8 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
   const timed = !mixed && hasClock(run);
 
   const spot: AskSpot = {
-    label: run.lv > 1 ? `Speed ${String(run.lv)}` : undefined,
-    side: mixed ? (
-      <span className="spot-pic">
-        <SkillPic t={run.t} />
-      </span>
-    ) : timed && task.state === 'open' ? (
-      <SpotClock run={run} />
-    ) : null,
+    label: !mixed && run.lv > 1 ? `Speed ${String(run.lv)}` : undefined,
+    side: timed && task.state === 'open' ? <SpotClock run={run} /> : null,
     pace: timed ? <SpotPace run={run} best={spotBest(progress, run.lv)} /> : null,
     said: over
       ? spotEndWords(run.t)
@@ -205,17 +240,16 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
           }
         : null,
   };
+  const last = !!round && mixed && round.at === round.plan.length - 1;
   const next = over
     ? {
         label: 'Done',
         short: 'Done',
-        onClick: () => {
-          closeTo('learn');
-        },
+        onClick: closeLesson,
       }
     : {
-        label: 'Next question',
-        short: 'Next',
+        label: last ? 'Finish' : 'Next question',
+        short: last ? 'Finish' : 'Next',
         onClick: () => {
           if (up) setLive({ ...live, offered: true });
           else go({ run, state });
@@ -227,8 +261,14 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
       task={task}
       id={`${String(run.t)}:${String(progress.n)}:${String(state.keep.n)}`}
       name={mixed ? 'Spot a mix of skills' : spotName(run.t)}
-      steps={markers(count, counted)}
-      count={counted ? `${String(count)} right${enough ? '' : ' in a row'}` : ''}
+      steps={mixed && round ? roundMarkers(round) : markers(count, counted)}
+      count={
+        mixed && round
+          ? `Question ${String(round.at + 1)} of ${String(round.plan.length)}`
+          : counted
+            ? `${String(count)} right${enough ? '' : ' in a row'}`
+            : ''
+      }
       readOnly={readOnly}
       spot={spot}
       skip={mixed ? null : { label: 'Skip', say: 'Skip this board', onClick: skip }}

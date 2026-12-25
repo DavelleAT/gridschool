@@ -1,15 +1,13 @@
 // What the lesson player and Practice's questions share: Close, and the screen's spoken title.
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
-import { closeTo } from '../../shell/router';
+import { closeLesson } from '../../shell/router';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
 
 export function CloseLesson({
   label = 'Close the lesson',
-  onClick = () => {
-    closeTo('learn');
-  },
+  onClick = closeLesson,
 }: {
   label?: string;
   onClick?: () => void;

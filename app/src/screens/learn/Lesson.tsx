@@ -2,7 +2,7 @@
 // (a mastered skill on Mastered), as the live app's openLesson does. Each step is its own lazily loaded piece.
 import { Suspense, useEffect, useState } from 'react';
 import { lazyScreen } from '../../shell/lazyScreen';
-import { navigate } from '../../shell/router';
+import { closeLesson, navigate } from '../../shell/router';
 import { useSave, useSaveActions, useSaveStatus } from '../../save';
 import { hasApply, hasSpot, type Stage, type Technique } from '../../engine';
 import { useLessonKeys } from './lessonKeys';
@@ -64,7 +64,7 @@ function LessonOf({ t, step }: { t: Technique; step?: string | undefined }) {
   const mastered = !!save.learn.lessons[idOf(t)]?.mastered;
   const stage = validStage(t, want, mastered);
   const writer = status.writer;
-  useLessonKeys('learn');
+  useLessonKeys(closeLesson);
 
   const go = (next: Stage) => {
     window.location.hash = lessonHref(t, next);

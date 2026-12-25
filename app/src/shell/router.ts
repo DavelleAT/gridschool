@@ -89,6 +89,20 @@ export function closeTo(screen: ScreenId): void {
   navigate(screen);
 }
 
+/** Close a lesson: to Learn, or to the mix's ending when it was opened from there. */
+export function closeLesson(): void {
+  for (let d = depth - 1; trail.has(d); d--) {
+    const r = parseHash(trail.get(d) ?? '');
+    if (r.screen === 'learn' && r.rest.length) continue;
+    if (r.screen === 'keep') {
+      closeTo('keep');
+      return;
+    }
+    break;
+  }
+  closeTo('learn');
+}
+
 /** Leave the screen you're on (all of its own steps) for wherever it was opened from; opened from its address, for
  *  `otherwise`. */
 export function closeBack(otherwise: ScreenId): void {
@@ -103,7 +117,7 @@ export function closeBack(otherwise: ScreenId): void {
 
 let cachedHash: string | null = null;
 let cachedRoute: Route = { screen: DEFAULT_SCREEN, rest: [] };
-function getRoute(): Route {
+export function getRoute(): Route {
   const h = window.location.hash;
   if (h !== cachedHash) {
     cachedHash = h;

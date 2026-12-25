@@ -4,7 +4,6 @@
 // are found on screen, as the live app finds them, so every stage (Watch, Practice, Spot, Keep sharp) gets the same keys
 // without wiring each button.
 import { useEffect, useEffectEvent } from 'react';
-import { closeTo, type ScreenId } from '../../shell/router';
 
 /** Marks a button for a lesson key: hint (H), main (Enter). */
 export type LessonKey = 'hint' | 'main';
@@ -42,15 +41,10 @@ export function lessonKey(e: KeyboardEvent, leave: () => void): boolean {
 }
 
 /** The lesson keys while a lesson (or Keep sharp) is on screen; Escape leaves for the screen it came from. */
-export function useLessonKeys(back: ScreenId): void {
+export function useLessonKeys(leave: () => void): void {
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented) return;
-    if (
-      lessonKey(e, () => {
-        closeTo(back);
-      })
-    )
-      e.preventDefault();
+    if (lessonKey(e, leave)) e.preventDefault();
   });
   useEffect(() => {
     window.addEventListener('keydown', onKey);

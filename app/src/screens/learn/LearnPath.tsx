@@ -2,7 +2,9 @@
 // next skill is pink and its pattern draws itself, and the rest wear their level's tone, deeper as you go. A finished
 // level folds into a thin strip. Corner and center notes, which nothing waits for, are a strip of their own under Basics.
 // Tapping any skill opens its sheet: its pattern, large, and what can be done with it now.
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+// A finished skill that's slipping hangs crooked from one corner: a tap opens Spot for it, and one right answer straightens
+// it. Pressing and holding it (a right click, or the menu key) opens its sheet.
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CHECKPOINTS, GROUPS, SIDE_BRANCH, hasSpot, isSide, openAfter, type Technique } from '../../engine';
 import { useSave, useSaveActions, useSaveStatus, type Recipe, type SaveV1 } from '../../save';
 import { hrefFor } from '../../shell/router';
@@ -29,7 +31,9 @@ import {
   spotName,
   type NodeState,
 } from './model';
+import { slippingSkills } from './spotSettings';
 import { leftUseIt, openLeftUseIt } from './useItSave';
+import { useHold } from './useHold';
 import './LearnPath.css';
 
 type Check = (typeof CHECKPOINTS)[number];
@@ -57,6 +61,30 @@ function stateSay(state: NodeState, t: Technique): string {
   const before = openAfter(t);
   return state === 'open' || before === undefined ? 'open' : `opens after ${nameOf(before)}`;
 }
+
+/** The corner a crooked tile hangs from: it swings in, off the edge of the phone. */
+type Hung = 'left' | 'right';
+const hangFrom = (i: number, n: number): Hung => (i === 0 ? 'right' : i === n - 1 ? 'left' : i % 2 ? 'left' : 'right');
+function Slot({ hung, k, children }: { hung: Hung; k: number; children: ReactNode }) {
+  return (
+    <span className={`learn-slot is-${hung}`} style={{ '--k': Math.min(k, 12) } as CSSProperties}>
+      {children}
+    </span>
+  );
+}
+/** What a crooked tile does: a tap opens Spot, and holding it down, the sheet. */
+function useCrooked(t: Technique, onPick: (t: Technique) => void) {
+  const hold = useHold(() => {
+    onPick(t);
+  });
+  return {
+    ...hold,
+    onClick: () => {
+      window.location.hash = lessonHref(t, 'spot');
+    },
+  };
+}
+const NEEDS = 'needs practice';
 
 interface TileProps {
   name: string;
@@ -118,7 +146,44 @@ function NotesStrip({ save, onPick }: { save: SaveV1; onPick: (t: Technique) => 
   );
 }
 
-function Level({ g, save, from, onPick }: { g: number; save: SaveV1; from: number; onPick: (p: Pick) => void }) {
+/** A slipping skill in its level's box. */
+function CrookedTile({ t, hung, k, onPick }: { t: Technique; hung: Hung; k: number; onPick: (t: Technique) => void }) {
+  const press = useCrooked(t, onPick);
+  return (
+    <Slot hung={hung} k={k}>
+      <button type="button" className="learn-tile is-done is-crooked" {...press}>
+        <SkillPic t={t} />
+        <span className="learn-tile-name">{nameOf(t)}</span>
+        <span className="sr-only">, {NEEDS}</span>
+      </button>
+    </Slot>
+  );
+}
+/** And in a finished level's strip. */
+function CrookedPic({ t, hung, k, onPick }: { t: Technique; hung: Hung; k: number; onPick: (t: Technique) => void }) {
+  const press = useCrooked(t, onPick);
+  return (
+    <Slot hung={hung} k={k}>
+      <button type="button" className="is-crooked" aria-label={`${nameOf(t)}, ${NEEDS}`} {...press}>
+        <SkillPic t={t} />
+      </button>
+    </Slot>
+  );
+}
+
+function Level({
+  g,
+  save,
+  from,
+  slipping,
+  onPick,
+}: {
+  g: number;
+  save: SaveV1;
+  from: number;
+  slipping: readonly Technique[];
+  onPick: (p: Pick) => void;
+}) {
   const [name, , skills] = GROUPS[g] ?? ['', '', []];
   const got = skills.filter((t) => lessonOf(save, t).mastered).length;
   const full = got === skills.length;
@@ -137,23 +202,29 @@ function Level({ g, save, from, onPick }: { g: number; save: SaveV1; from: numbe
       </div>
       {full ? (
         <div className="learn-shelf" style={{ '--n': skills.length } as CSSProperties}>
-          {skills.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={`${nameOf(t)}, mastered`}
-              onClick={() => {
-                onPick(t);
-              }}
-            >
-              <SkillPic t={t} />
-            </button>
-          ))}
+          {skills.map((t, i) =>
+            slipping.includes(t) ? (
+              <CrookedPic key={t} t={t} hung={hangFrom(i, skills.length)} k={from + i} onPick={onPick} />
+            ) : (
+              <button
+                key={t}
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`${nameOf(t)}, mastered`}
+                onClick={() => {
+                  onPick(t);
+                }}
+              >
+                <SkillPic t={t} />
+              </button>
+            ),
+          )}
         </div>
       ) : (
         <div className="learn-box">
           {skills.map((t, i) => {
+            if (slipping.includes(t))
+              return <CrookedTile key={t} t={t} hung={hangFrom(i % 3, 3)} k={from + i} onPick={onPick} />;
             const state = nodeState(save, t, now);
             return (
               <Tile
@@ -285,6 +356,37 @@ const Art = ({ tone, level, t }: { tone: Tone; level: number; t: Technique | 'ch
 
 // ---------------------------------------------------------------- the page
 
+/** How far down the page something is, from the layout, not the drawn boxes: tiles grow and swing as the page opens. */
+function downPage(el: HTMLElement, page: HTMLElement): number {
+  let y = 0;
+  for (let e: Element | null = el; e instanceof HTMLElement && e !== page; e = e.offsetParent) y += e.offsetTop;
+  return y;
+}
+/**
+ * With a skill slipping, Learn opens where one can be seen: the top of the page, a level, or a row, whichever also shows
+ * the next skill, then shows the most of the crooked ones, then is nearest the top.
+ */
+function placeForCrooked(page: HTMLElement, tile: HTMLElement | null, end: number): number {
+  const box = (e: HTMLElement) => ({ top: downPage(e, page), end: downPage(e, page) + e.offsetHeight });
+  const crooked = [...page.querySelectorAll<HTMLElement>('.learn-slot')].map((e) => {
+    const b = box(e);
+    // it hangs a little under its place
+    return { ...b, end: b.end + 14 };
+  });
+  const next = tile ? box(tile) : null;
+  const stops = [
+    0,
+    ...[...page.querySelectorAll<HTMLElement>('.learn-level')].map((e) => downPage(e, page)),
+    ...[...crooked, ...(next ? [next] : [])].map((b) => b.top - 8),
+  ];
+  const score = (y: number) => {
+    const seen = (b: { top: number; end: number }) => b.top >= y && b.end <= y + end;
+    const n = crooked.filter(seen).length;
+    return (n ? 100 : 0) + (next && seen(next) ? 10 : 0) + n;
+  };
+  return stops.sort((a, b) => score(b) - score(a) || a - b)[0] ?? 0;
+}
+
 /** Learn opens with the next skill in view, over the tab bar: at the top of the page when it's there, else with its
  *  level's name at the top (D14: never on half a row). */
 function usePlace() {
@@ -294,7 +396,12 @@ function usePlace() {
       const tile = page.current?.querySelector<HTMLElement>('.learn-tile.is-now');
       const level = tile?.closest<HTMLElement>('.learn-level');
       let to = 0;
-      if (page.current && tile && level) {
+      if (page.current?.querySelector('.learn-slot')) {
+        const top = page.current.getBoundingClientRect().top + window.scrollY;
+        const bar = document.querySelector('.tabbar')?.getBoundingClientRect().top ?? window.innerHeight;
+        const y = placeForCrooked(page.current, tile ?? null, bar - 8);
+        to = y ? top + y : 0;
+      } else if (page.current && tile && level) {
         // from the layout, not the drawn boxes: tiles grow as the page opens
         const top = page.current.getBoundingClientRect().top + window.scrollY;
         const end = top + tile.offsetTop + tile.offsetHeight;
@@ -328,6 +435,8 @@ export function LearnPath() {
   const save = useSave((s) => s);
   const { update } = useSaveActions();
   const { canSave } = useSaveStatus();
+  const [now] = useState(Date.now);
+  const slipping = useMemo(() => slippingSkills(save, now), [save, now]);
   const page = usePlace();
   const [pick, setPick] = useState<Pick | null>(null);
   const close = () => {
@@ -350,6 +459,7 @@ export function LearnPath() {
           g={g}
           save={save}
           from={GROUPS.slice(0, g).reduce((n, x) => n + x[2].length + 1, 0)}
+          slipping={slipping}
           onPick={setPick}
         />
       ))}

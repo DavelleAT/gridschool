@@ -189,3 +189,77 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- a skill that's slipping: its tile hangs from one corner, and the place it left is open ----
+   It's moved over and up a little, so what swings out stays in the margins of the tiles around it: no name, and no
+   "Next", is covered. */
+.learn-slot {
+  --turn: 9deg;
+  --over: 7px;
+  --up: -5px;
+  position: relative;
+  display: grid;
+  min-width: 0;
+  background: var(--open);
+}
+.learn-slot.is-right {
+  --turn: -9deg;
+  --over: -7px;
+}
+.learn-slot > button {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+  box-shadow: var(--lift);
+  transform-origin: 9px 9px;
+  transform: translate(var(--over), var(--up)) rotate(var(--turn));
+  transition: transform var(--t-back) var(--spring);
+  animation: learn-swing 1.5s calc(0.35s + var(--k) * 28ms) ease-out backwards;
+  -webkit-touch-callout: none;
+}
+.learn-slot.is-right > button {
+  transform-origin: calc(100% - 9px) 9px;
+}
+.learn-slot > button:active {
+  transform: none;
+}
+/* the pin */
+.learn-slot > button::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--open);
+}
+.learn-slot.is-right > button::after {
+  left: auto;
+  right: 5px;
+}
+.learn-shelf > .learn-slot > button {
+  --tile: var(--seen);
+  display: grid;
+  place-items: center;
+  height: calc((var(--w) - 15px) / 6);
+  background: var(--seen);
+  color: var(--seen-ink);
+}
+@keyframes learn-swing {
+  0% {
+    transform: none;
+  }
+  24% {
+    transform: translate(var(--over), var(--up)) rotate(calc(var(--turn) * 1.7));
+  }
+  46% {
+    transform: translate(var(--over), var(--up)) rotate(calc(var(--turn) * 0.55));
+  }
+  66% {
+    transform: translate(var(--over), var(--up)) rotate(calc(var(--turn) * 1.25));
+  }
+  84% {
+    transform: translate(var(--over), var(--up)) rotate(calc(var(--turn) * 0.9));
+  }
+}

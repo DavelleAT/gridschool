@@ -153,10 +153,10 @@ describe('Today’s review picks (T7)', () => {
     const { skills, due: dueSet } = keepOf(s, NOW);
     expect([...dueSet]).toEqual([due]);
     for (let n = 0; n < 20; n++) expect(keepDeal(skills, dueSet, n, -1)).toBe(due);
-    // a board dealt before (not answered) of a skill that isn't due gives way to the due one
+    // so does a round, whatever board was dealt before it
     const st = spotSettingsOf(s);
     st.keep = { ...st.keep, id: IDS[learned[0] as Technique] ?? '', sn: 0 };
-    const out = startKeep(st, skills, dueSet, NOW);
+    const out = startKeep(st, skills, dueSet, NOW, '2026-01-01');
     expect(out.run && out.run.t).toBe(due);
   });
 });

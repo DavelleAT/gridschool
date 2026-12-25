@@ -1,0 +1,114 @@
+/* The mix's ending: the green is the score */
+.stage.mix-end {
+  --w: 100%;
+  /* on a wide window the words keep to the middle, and the colors go to the edges */
+  --in: max(20px, (100vw - 600px) / 2);
+  display: flex;
+  background: linear-gradient(var(--field) 50%, var(--paper) 0);
+}
+.stage.mix-end.is-all {
+  background: var(--field);
+  color: var(--field-ink);
+  --ring: var(--field-ink);
+}
+.stage.mix-end.is-none {
+  background: var(--paper);
+}
+.mix-end:not(.is-none) > .ui-stage-top {
+  background: var(--field);
+  color: var(--field-ink);
+  --ring: var(--field-ink);
+}
+.mix-end-rows {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mix-end-row {
+  overflow: hidden;
+  font: 700 clamp(19px, 5.6vw, 24px) / 1.08 var(--num);
+  letter-spacing: var(--ls-title);
+}
+.mix-end-row.is-got,
+.mix-end-row > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 max(var(--in), var(--safe-r)) 0 max(var(--in), var(--safe-l));
+}
+.mix-end-row > a {
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  outline-offset: -6px;
+}
+.mix-end-row span {
+  animation: teach-say var(--t-say) calc(0.18s + var(--k) * 50ms) var(--glide) backwards;
+}
+.mix-end-row.is-got {
+  background: var(--field);
+  color: var(--field-ink);
+  --tile: var(--field);
+}
+.mix-end-row.is-miss {
+  background: var(--paper);
+  color: var(--ink);
+}
+.mix-end-row > a:active {
+  background: var(--wash);
+}
+.mix-end-row.is-got + .is-miss {
+  border-top: var(--gap) solid var(--rule);
+}
+.mix-end-row.is-miss + .is-miss {
+  box-shadow: inset 0 1px var(--line);
+}
+.mix-end-row .skill-pic {
+  flex: none;
+  width: clamp(38px, 11vw, 48px);
+  height: clamp(38px, 11vw, 48px);
+  stroke-width: 2.4;
+}
+.mix-end-row > a > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ink-2);
+}
+.mix-end-foot {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 12px max(var(--in) - 4px, 16px) calc(14px + var(--safe-b));
+}
+.mix-end-foot .ui-btn {
+  flex: 1;
+}
+:root[data-text='bigger'] .mix-end-row {
+  font-size: clamp(21px, 6.4vw, 28px);
+}
+/* a phone held sideways: every row still takes a finger */
+@media (orientation: landscape) and (max-height: 599px) {
+  .mix-end > .ui-stage-top {
+    height: auto;
+    min-height: 0;
+    margin-bottom: -44px;
+    background: none;
+    z-index: 1;
+  }
+  .mix-end-foot {
+    padding-block: 8px calc(8px + var(--safe-b));
+  }
+  .mix-end-foot .ui-btn {
+    min-height: 44px;
+  }
+  .mix-end-row .skill-pic {
+    width: 36px;
+    height: 36px;
+  }
+}

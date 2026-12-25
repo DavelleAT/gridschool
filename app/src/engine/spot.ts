@@ -1,7 +1,7 @@
 import { catalog } from './catalog';
 import { ORDER, S } from './curriculum';
 import type { Technique } from './curriculum';
-import { IDS, tIndex } from './lessons';
+import { IDS } from './lessons';
 import { maxHint } from './hints';
 import { HOW_BOARDS, newTask, questionAnswer, submitQuestion } from './practice';
 import type { LessonProgress } from './practice';
@@ -10,6 +10,7 @@ import type { Question, QuestionState } from './question';
 import { bit, encodeNotes } from './solver';
 import { SPOT_SKILLS, spotBoard, spotSources } from './spot-stream';
 import type { SpotLevel } from './types';
+import { mixOpen, mixOver, planMix, type MixRound } from './mix-round';
 import { hash } from './words';
 
 export type SpotBoard = ReturnType<typeof spotBoard>;
@@ -57,6 +58,8 @@ export interface SpotSettings {
   keep: KeepProgress;
   /** the mix's skills that have had their turn in this round of it */
   had?: Technique[];
+  /** the mix's round of six: the one being played, or the last one */
+  round?: MixRound;
 }
 export interface SpotRun {
   t: Technique;
@@ -102,29 +105,6 @@ export function spotDone(t: Technique, s?: SpotProgress) {
 export const keepSkills = (lessons: Partial<Record<Technique, LessonProgress>>, spots: SpotSettings['skills']) =>
   ORDER.filter((t) => hasSpot(t) && !!lessons[t]?.mastered && !spotDone(t, spots[t]));
 export const keepOpen = (skills: readonly Technique[]) => skills.length >= 2;
-/** `had`: the skills that have had their turn. Every skill gets one before any comes again. */
-export function keepDeal(
-  skills: readonly Technique[],
-  due: ReadonlySet<Technique>,
-  n: number,
-  prev: Technique | -1,
-  had: readonly Technique[] = [],
-): Technique | -1 {
-  if (!skills.length) return -1;
-  const others = skills.length > 1 ? skills.filter((t) => t !== prev) : skills;
-  const left = others.filter((t) => !had.includes(t));
-  const ks = left.length ? left : others;
-  // of those, a due skill first, in the order Today's preview names them (fix T7: "Due: X-Wing" opens X-Wing)
-  const first = ks.find((t) => due.has(t));
-  if (first !== undefined) return first;
-  const w = ks.map((t) => (due.has(t) ? 3 : 1));
-  let r = hash(`keep${n}`) % w.reduce<number>((a, b) => a + b, 0);
-  for (const [k, weight] of w.entries()) {
-    if (r < weight) return ks[k] ?? -1;
-    r -= weight;
-  }
-  return -1;
-}
 export function spotQuestion(board: SpotBoard): Question {
   const { t, b, only } = board;
   const m = only && t !== S.HIDDEN_SINGLE ? board.m.map((v) => v & bit(only)) : board.m;
@@ -146,62 +126,37 @@ function sourcesFor(t: Technique) {
   if (!sources) prepared.set(t, (sources = spotSources(catalog, t)));
   return sources;
 }
-function deal(
+const boardAt = (t: Technique, spot: SpotProgress, lv: SpotLevel = spot.level) =>
+  spotBoard(catalog, t, lv, spot.n, spot.prev, sourcesFor(t)[lv]);
+/** On to the skill's next board. */
+function passBoard(t: Technique, spot: SpotProgress, lv?: SpotLevel) {
+  spot.prev = boardAt(t, spot, lv).src;
+  spot.n++;
+  delete spot.ans;
+}
+/** Is this answer still about the board it was given on? */
+function keptAnswer(t: Technique, spot: SpotProgress, a: SpotAnswer) {
+  const B = boardAt(t, spot, a.lv);
+  if (!a.find && (B.wasNone || a.yes === 0 || a.st === 'wrong')) return false;
+  return a.h ? a.h === spotHash(B) : !SPOT_REMADE.has(t);
+}
+/** The skill's board as it stands, with the answer it had. */
+function openBoard(
   t: Technique,
   state: SpotSettings,
   mixed: boolean,
   now: number,
-  skills: readonly Technique[] = [],
-  due: ReadonlySet<Technique> = new Set(),
-): OpenSpot {
-  const spot = progressFor(state, t),
-    by = mixed ? 'keep' : 'spot',
-    seen = spot.seen,
-    K = state.keep;
-  const sources = sourcesFor(t);
-  const board = (lv: SpotLevel) => spotBoard(catalog, t, lv, spot.n, spot.prev, sources[lv]);
-  if (seen && seen.n === spot.n && seen.by !== by) {
-    spot.prev = board(seen.lv).src;
-    spot.n++;
-    delete spot.ans;
-  }
-  if (mixed) K.sn = spot.n;
-  const a = mixed
-    ? K.ans && K.ans.id === IDS[t] && K.ans.n === spot.n
-      ? K.ans
-      : undefined
-    : spot.ans?.n === spot.n
-      ? spot.ans
-      : undefined;
-  if (!mixed && !a && spotDone(t, spot)) return { t, mixed, enough: true };
-  const lv = a?.lv ?? spot.level,
-    B = board(lv);
-  if (
-    a &&
-    ((!a.find && (B.wasNone || a.yes === 0 || a.st === 'wrong')) || (a.h ? a.h !== spotHash(B) : SPOT_REMADE.has(t)))
-  ) {
-    spot.prev = B.src;
-    spot.n++;
-    if (!mixed) {
-      delete spot.ans;
-      return deal(t, state, mixed, now);
-    }
-    K.n++;
-    delete K.ans;
-    hadTurn(state, t, skills);
-    const next = keepDeal(skills, due, K.n, t, state.had);
-    const picked = next === -1 ? t : next;
-    K.id = IDS[picked] ?? '';
-    K.sn = progressFor(state, picked).n;
-    return deal(picked, state, true, now, skills, due);
-  }
-  const active = B;
-  const task = { ...spotQuestion(active), ...(a ? { sel: new Set(a.sel) } : {}) };
+  spot: SpotProgress,
+  a?: SpotAnswer,
+): SpotRun {
+  const by = mixed ? 'keep' : 'spot';
+  const board = boardAt(t, spot, a?.lv);
+  const task = { ...spotQuestion(board), ...(a ? { sel: new Set(a.sel) } : {}) };
   const run: SpotRun = {
     t,
-    board: active,
+    board,
     task,
-    lv: active.level,
+    lv: board.level,
     up: 0,
     broke: false,
     mixed,
@@ -219,59 +174,115 @@ function deal(
   if (!mixed && run.task.state === 'open') run.t0 = now;
   return run;
 }
+function deal(t: Technique, state: SpotSettings, now: number): OpenSpot {
+  const spot = progressFor(state, t),
+    seen = spot.seen;
+  // the mix has shown this one
+  if (seen && seen.n === spot.n && seen.by !== 'spot') passBoard(t, spot, seen.lv);
+  const a = spot.ans?.n === spot.n ? spot.ans : undefined;
+  if (!a && spotDone(t, spot)) return { t, mixed: false, enough: true };
+  if (a && !keptAnswer(t, spot, a)) {
+    passBoard(t, spot, a.lv);
+    return deal(t, state, now);
+  }
+  return openBoard(t, state, false, now, spot, a);
+}
 export function startSpot(t: Technique, settings: SpotSettings, now: number) {
   const state = structuredClone(settings);
-  return { state, run: deal(t, state, false, now) };
+  return { state, run: deal(t, state, now) };
 }
+
+/** The mix's round moves on from its question: the skill has had its turn. */
+function mixOn(state: SpotSettings, round: MixRound, t: Technique, skills: readonly Technique[]) {
+  hadTurn(state, t, skills);
+  state.round = { day: round.day, plan: round.plan, got: round.got, at: round.at + 1 };
+  state.keep.n++;
+  delete state.keep.ans;
+}
+/** The board for the round's question: the one it had, or the skill's next. No board: the round is over. */
+function dealMix(state: SpotSettings, now: number, skills: readonly Technique[]): SpotRun | null {
+  const K = state.keep,
+    round = state.round;
+  if (!round || mixOver(round)) {
+    K.id = '';
+    K.sn = -1;
+    delete K.ans;
+    return null;
+  }
+  const t = round.plan[round.at] as Technique,
+    id = IDS[t] ?? '',
+    spot = progressFor(state, t),
+    seen = spot.seen;
+  const same = K.id === id && K.sn === spot.n && !(seen?.n === spot.n && seen.by !== 'keep');
+  const ans = same && K.ans?.id === id && K.ans.n === spot.n ? K.ans : undefined;
+  const a = ans && keptAnswer(t, spot, ans) ? ans : undefined;
+  // answered and counted, but its board is gone (Spot or an older copy of the app moved on): the next question
+  if (round.got[round.at] !== undefined && (!a || a.st === 'open')) {
+    mixOn(state, round, t, skills);
+    return dealMix(state, now, skills);
+  }
+  // an older copy of the app counted this answer, and doesn't know the round
+  if (a && a.st !== 'open' && round.got[round.at] === undefined)
+    state.round = { ...round, got: [...round.got, a.counted && !round.late] };
+  if (!same || (ans && !a)) {
+    // a board of its own: not one Spot has shown, or one tried in a round that was left
+    const tried = spot.spent === spot.n || spot.logged === spot.n || seen?.n === spot.n;
+    if (tried) passBoard(t, spot, seen?.n === spot.n ? seen.lv : ans?.lv);
+    delete K.ans;
+  }
+  K.id = id;
+  K.sn = spot.n;
+  return openBoard(t, state, true, now, spot, a);
+}
+/**
+ * Opens the mix: today's round where it was, or a new one. `run` is null at the round's ending, and where there's
+ * nothing to mix (then there's no round either). `again`: Six more.
+ */
 export function startKeep(
   settings: SpotSettings,
   skills: readonly Technique[],
   due: ReadonlySet<Technique>,
   now: number,
+  day: string,
+  again = false,
 ) {
-  const state = structuredClone(settings),
-    K = state.keep,
-    t = tIndex(K.id) as Technique;
-  const had = state.had ?? [];
-  // a board dealt before stays, unless a skill still to have its turn is due and it isn't one (nothing answered on it
-  // yet)
-  const stale = !due.has(t) && !K.ans && skills.some((k) => due.has(k) && !had.includes(k));
-  if (stale || !(t >= 0 && skills.includes(t) && K.sn === progressFor(state, t).n)) {
-    const next = keepDeal(skills, due, K.n, t, had);
-    if (next === -1) return { state, run: null };
-    K.id = IDS[next] ?? '';
-    K.sn = progressFor(state, next).n;
-    delete K.ans;
+  const state = structuredClone(settings);
+  if (again || !mixOpen(state.round, day)) {
+    const last = state.round;
+    delete state.round;
+    if (!keepOpen(skills)) return { state, run: null };
+    state.round = { day, plan: planMix(skills, due, state.keep.n, last, state.had), at: 0, got: [] };
+    // a board left from the round before isn't this one's
+    state.keep.id = '';
+    delete state.keep.ans;
   }
-  const next = tIndex(K.id) as Technique;
-  return { state, run: deal(next, state, true, now, skills, due) };
+  return { state, run: dealMix(state, now, skills) };
 }
-export function nextSpot(
-  run: SpotRun,
-  settings: SpotSettings,
-  now: number,
-  skills: readonly Technique[] = [],
-  due: ReadonlySet<Technique> = new Set(),
-) {
+/** The question is done with: its skill's next board is a new one. */
+function leaveBoard(run: SpotRun, settings: SpotSettings) {
   const state = structuredClone(settings),
     s = progressFor(state, run.t),
     by = run.mixed ? 'keep' : 'spot';
   s.prev = run.board.src;
   s.n++;
   if (run.how) state.how[by] = Math.min(HOW_BOARDS, state.how[by] + 1);
-  if (run.mixed) {
-    const K = state.keep;
-    K.n++;
-    delete K.ans;
-    hadTurn(state, run.t, skills);
-    const t = keepDeal(skills, due, K.n, run.t, state.had);
-    K.id = IDS[t < 0 ? run.t : t] ?? '';
-    K.sn = progressFor(state, tIndex(K.id) as Technique).n;
-    return { state, run: deal(tIndex(K.id) as Technique, state, true, now, skills, due) };
-  }
-  delete s.ans;
-  return { state, run: deal(run.t, state, false, now) };
+  return state;
 }
+export function nextSpot(run: SpotRun, settings: SpotSettings, now: number) {
+  const state = leaveBoard(run, settings);
+  delete progressFor(state, run.t).ans;
+  return { state, run: deal(run.t, state, now) };
+}
+/** The round's next question; no run at its ending. */
+export function nextMix(run: SpotRun, settings: SpotSettings, now: number, skills: readonly Technique[]) {
+  const state = leaveBoard(run, settings);
+  if (state.round) mixOn(state, state.round, run.t, skills);
+  return { state, run: dealMix(state, now, skills) };
+}
+/** The round's question has been missed, or had a hint. */
+const mixLate = (state: SpotSettings) => {
+  if (state.round) state.round = { ...state.round, late: true };
+};
 export const spotSecs = (run: SpotRun, now: number) => run.stop ?? (run.t0 ? (now - run.t0) / 1000 : 0);
 /**
  * A finished time in whole seconds, the one conversion for what the clock shows when it stops and what's kept as a
@@ -307,6 +318,7 @@ export function hintSpot(run: SpotRun, settings: SpotSettings) {
   const task = { ...run.task, hint: run.task.hint + 1, fb: null, issue: '' };
   const next = { ...run, task };
   s.spent = s.n;
+  if (run.mixed) mixLate(state);
   if (s.seen) s.seen.hint = task.hint;
   return { run: next, state: saveSpot(next, state) };
 }
@@ -347,6 +359,7 @@ export function checkSpot(run: SpotRun, question: Question, settings: SpotSettin
     if (K ? K.streak : s.streak) next.broke = true;
     s.streak = 0;
     if (K) K.streak = 0;
+    if (K) mixLate(state);
     s.spent = s.n;
   } else if (q.state === 'right') {
     q.counted = first;
@@ -363,6 +376,9 @@ export function checkSpot(run: SpotRun, question: Question, settings: SpotSettin
     }
     s.spent = s.n;
   }
+  const round = K ? state.round : undefined;
+  if (round && q.state !== 'open' && round.got[round.at] === undefined)
+    state.round = { ...round, got: [...round.got, !!q.counted && !round.late] };
   if (q.state !== 'open' && next.t0 && next.stop === undefined) {
     next.stop = spotSecs(next, now);
     if (q.counted && !next.mixed) {

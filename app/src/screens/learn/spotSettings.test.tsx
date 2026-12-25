@@ -5,7 +5,7 @@ import type { SaveV1, SpotProgress as SavedSpot } from '../../save';
 import { makeBackupCode, readBackupCode } from '../../save/backup';
 import { freshLesson } from '../../save/legacy';
 import { freshSave, fromLegacy, parseSave, toLegacy } from '../../save/model';
-import { keepOpenSkills, putSpotChanges, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
+import { putSpotChanges, putSpotSettings, spotResumed, spotSettingsOf } from './spotSettings';
 import { SpotClock } from './SpotClock';
 import { secsSay } from './spotTime';
 
@@ -93,34 +93,6 @@ describe('A16: the stopped clock and the best are the same number', () => {
       expect(screen.getByRole('timer').textContent).toBe(secsSay(secs));
       cleanup();
     }
-  });
-});
-
-describe('Keep sharp after a reload (audit A9)', () => {
-  const withAnswer = (st: 'right' | 'open'): SaveV1 => {
-    const s = freshSave();
-    const ans = {
-      id: 'nakedsingle',
-      n: 3,
-      lv: 1 as const,
-      find: true as const,
-      yes: null,
-      sel: [],
-      st,
-      hint: 0,
-      tries: 1,
-      counted: true,
-      broke: false,
-      up: 0 as const,
-    };
-    return { ...s, learn: { ...s.learn, keep: { ...s.learn.keep, id: 'nakedsingle', ans } } };
-  };
-  it('an answered board for a skill that just left the mix still opens', () => {
-    expect(keepOpenSkills(withAnswer('right'), [S.POINTING])).toEqual([S.POINTING, S.NAKED_SINGLE]);
-  });
-  it('an unanswered board, or no saved board, deals from the mix alone', () => {
-    expect(keepOpenSkills(withAnswer('open'), [S.POINTING])).toEqual([S.POINTING]);
-    expect(keepOpenSkills(freshSave(), [S.POINTING])).toEqual([S.POINTING]);
   });
 });
 

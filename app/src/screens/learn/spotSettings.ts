@@ -3,15 +3,38 @@
 import {
   IDS,
   isDue,
+  isSlipping,
+  hasSpot,
   keepSkills,
+  mixOpen,
   ORDER,
   tIndex,
+  type MixRound,
   type SpotProgress as EngineSpot,
   type SpotSettings,
   type Technique,
 } from '../../engine';
-import { didToday, readMixHad, setMixHad, type Recipe, type SaveV1, type SpotProgress } from '../../save';
+import {
+  didToday,
+  localDay,
+  readMixHad,
+  readMixRound,
+  setMixHad,
+  setMixRound,
+  type Recipe,
+  type SaveV1,
+  type SpotProgress,
+} from '../../save';
 import { changeLesson, lessonOf } from './model';
+
+/** The mix's round. One with a skill this version can't ask about isn't gone on with. */
+export function mixRoundOf(s: SaveV1): MixRound | undefined {
+  const r = readMixRound(s);
+  const plan = (r?.plan ?? []).map((id) => tIndex(id) as Technique);
+  return r && plan.every(hasSpot) ? { ...r, plan } : undefined;
+}
+const putMixRound = (r: MixRound): Recipe =>
+  setMixRound({ ...r, plan: r.plan.map((t) => IDS[t] ?? ''), got: [...r.got] });
 
 export function spotSettingsOf(s: SaveV1): SpotSettings {
   const skills: SpotSettings['skills'] = {};
@@ -19,8 +42,10 @@ export function spotSettingsOf(s: SaveV1): SpotSettings {
     const sp = s.learn.lessons[IDS[t] ?? '']?.spot;
     if (sp) skills[t] = sp as unknown as EngineSpot;
   }
+  const round = mixRoundOf(s);
   return {
     skills,
+    ...(round ? { round } : {}),
     how: { keep: s.learn.how.keep, spot: s.learn.how.spot },
     keep: structuredClone(s.learn.keep) as unknown as SpotSettings['keep'],
     had: readMixHad(s).map((id) => tIndex(id) as Technique),
@@ -31,6 +56,7 @@ export const putSpotSettings =
   (st: SpotSettings): Recipe =>
   (s) => {
     let next = st.had ? setMixHad(st.had.map((t) => IDS[t] ?? ''))(s) : s;
+    if (st.round) next = putMixRound(st.round)(next);
     for (const t of ORDER) {
       const sp = st.skills[t];
       if (!sp) continue;
@@ -67,13 +93,19 @@ export const putSpotChanges =
       },
       keep: same(prev.keep, next.keep) ? now.keep : next.keep,
       had: (same(prev.had, next.had) ? now.had : next.had) ?? [],
+      // only when it moved on: writing it makes it today's
+      ...(next.round && !same(prev.round, next.round) ? { round: next.round } : {}),
     })(s);
   };
 
-/** Keep sharp's skills (learned, with Spot practice, not done) and which of them are due. */
-export function keepOf(s: SaveV1, now: number) {
+/** The mix's skills: learned, with Spot practice, not done. */
+export function mixSkills(s: SaveV1): Technique[] {
   const lessons = Object.fromEntries(ORDER.map((k) => [k, lessonOf(s, k)])) as Parameters<typeof keepSkills>[0];
-  const skills = keepSkills(lessons, spotSettingsOf(s).skills);
+  return keepSkills(lessons, spotSettingsOf(s).skills);
+}
+/** The mix's skills, and which of them are due. */
+export function keepOf(s: SaveV1, now: number) {
+  const skills = mixSkills(s);
   const due = new Set(
     skills.filter((k) => {
       const L = lessonOf(s, k);
@@ -81,6 +113,20 @@ export function keepOf(s: SaveV1, now: number) {
     }),
   );
   return { skills, due };
+}
+
+/** The mix has a round to go on with today, or its ending to show. */
+export const mixIsOpen = (s: SaveV1, now: number): boolean => mixOpen(mixRoundOf(s), localDay(new Date(now)));
+
+/** The most tiles that hang crooked on Learn at once. */
+const MOST_HUNG = 3;
+/** The finished skills that are slipping, for Learn: the ones that have waited longest, at most three. */
+export function slippingSkills(s: SaveV1, now: number): Technique[] {
+  const last = (t: Technique) => lessonOf(s, t).attempts.at(-1)?.time ?? 0;
+  return keepOf(s, now)
+    .skills.filter((t) => isSlipping(lessonOf(s, t).attempts, lessonOf(s, t).mastered, now))
+    .sort((a, b) => last(a) - last(b))
+    .slice(0, MOST_HUNG);
 }
 
 /** Keep sharp at rest (the live app's keepCaughtUp): skills to mix, none due, and today's round already done.
@@ -97,15 +143,4 @@ export function keepCaughtUp(s: SaveV1, now: number) {
 export function spotResumed(st: SpotSettings, t: Technique): boolean {
   const sp = st.skills[t];
   return !!sp?.seen && sp.seen.n === sp.n && sp.seen.by === 'spot';
-}
-
-/**
- * The skills Keep sharp deals from when it opens: an answered board saved for a skill that just left the mix
- * (its last needed answer) still comes back, so a reload shows that answer (audit A9). Next leaves it out.
- */
-export function keepOpenSkills(s: SaveV1, skills: readonly Technique[]): Technique[] {
-  const ans = s.learn.keep.ans;
-  if (!ans || ans.st === 'open') return [...skills];
-  const t = tIndex(ans.id) as Technique;
-  return t >= 0 && !skills.includes(t) && ans.id === s.learn.keep.id ? [...skills, t] : [...skills];
 }

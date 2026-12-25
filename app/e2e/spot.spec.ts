@@ -2,6 +2,7 @@
 // staying, a miss, Skip, the ends, and what is saved.
 import { expect, test, type Page } from '@playwright/test';
 import { IDS, ORDER, S, hasSpot, startKeep, startSpot, type Technique } from '../src/engine';
+import { localDay } from '../src/save/legacy';
 import type { SaveV1 } from '../src/save';
 import { spotSettingsOf } from '../src/screens/learn/spotSettings';
 import { MASTERED, SIZES, button, cell, fits, lesson, noConsoleErrors, open, readSave } from './stage-screens';
@@ -195,7 +196,7 @@ const keptToday = (s: SaveV1) => {
   s.today.streak = { days: [k], did: { [k]: ['keep'] } };
 };
 
-test('Keep sharp: nothing to practice until two skills are finished; then a board, with no clock and nothing to count', async ({
+test('Keep sharp: nothing to practice until two skills are finished; then a board, with no clock and six squares', async ({
   page,
 }) => {
   await open(page, 'keep');
@@ -203,7 +204,7 @@ test('Keep sharp: nothing to practice until two skills are finished; then a boar
   await open(page, 'keep', 'light', some);
   await expect(page.locator('.ask .board')).toBeVisible();
   await expect(clock(page)).toHaveCount(0);
-  await expect(page.locator('.ui-steps')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Question 1 of 6' })).toBeVisible();
   await expect(button(page, 'Skip this board')).toHaveCount(0);
 });
 
@@ -235,13 +236,14 @@ test('the mix says when a skill moves up a speed, once, on the answer that did i
   for (let k = 0; k < 6; k++) {
     await page.waitForTimeout(500);
     const s = await readSave(page);
-    const { run } = startKeep(spotSettingsOf(s), [S.POINTING, S.XWING], new Set(), 0);
+    const { run } = startKeep(spotSettingsOf(s), [S.POINTING, S.XWING], new Set(), 0, localDay(new Date()));
     if (!run || 'enough' in run) throw new Error('no board');
     const id = IDS[run.t] ?? '';
     const was = s.learn.lessons[id]?.spot?.level;
     for (const i of run.task.x.move?.key ?? []) await cell(page, i).click();
     if (await button(page, 'Check').count()) await button(page, 'Check').click();
-    await expect(button(page, 'Next question')).toBeVisible();
+    const next = button(page, k < 5 ? 'Next question' : 'Finish');
+    await expect(next).toBeVisible();
     await expect.poll(async () => (await readSave(page)).learn.keep.ans?.st).toBe('right');
     const up = (await spotOf(page, id))?.level !== was;
     if (up) {
@@ -249,7 +251,7 @@ test('the mix says when a skill moves up a speed, once, on the answer that did i
       await expect(words(page)).toHaveText(line);
       expect((await spotOf(page, id))?.level).toBe(2);
     } else await expect(words(page)).not.toHaveText(line);
-    await button(page, 'Next question').click();
+    await next.click();
   }
   expect(moves).toBe(2);
 });

@@ -28,12 +28,13 @@ import { seeSkillsOf, turnOf } from '../today/todayModel';
 import { SeeAgain } from './SeeAgain';
 import { SeeRound } from './SeeRound';
 import { SeeEnd, type Got } from './SeeParts';
+import { toToday } from './seeWords';
 
 export default function See() {
   const status = useSaveStatus();
   const [file, setFile] = useState<SeeFile | null>(null);
   const [failed, setFailed] = useState(false);
-  useLessonKeys('today');
+  useLessonKeys(toToday.onClick);
   useEffect(() => {
     let live = true;
     download(loadSeeBoards()).then(

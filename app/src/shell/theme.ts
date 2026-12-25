@@ -119,15 +119,16 @@ export function useTheme(): ThemeState & { setPref: (pref: ThemePref) => void } 
 
 /** For a screen whose top is green (--field): the browser bar and the strip behind the iPhone's clock turn green with
  *  it, and back when it goes. */
-export function useFieldTop(): void {
+export function useFieldTop(on = true): void {
   useLayoutEffect(() => {
+    if (!on) return;
     fieldTops++;
     apply(getThemeState());
     return () => {
       fieldTops--;
       apply(getThemeState());
     };
-  }, []);
+  }, [on]);
 }
 
 /** Tests only: forget everything (the save store too) so each test starts fresh. */
