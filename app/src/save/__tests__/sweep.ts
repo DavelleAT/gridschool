@@ -4,8 +4,8 @@
 // damage case runs four times, with the record R1 kept of which save the mirror holds (gsnext.live-sync.rev) as it is,
 // refused while the app reopens, taken out after it closes, and stale; R1-lite, like main, has no such record, so the
 // four must agree. The save is built twice: with every write going in, and with the spare copy's last write refused
-// (Codex's added case). R1-lite must keep EXACTLY what main 87ff5c2 keeps, at both looks, field by field: no case may
-// lose more, and none may keep more, because R1-lite doesn't change how a save is recovered.
+// (Codex's added case). This app must keep AT LEAST what main 87ff5c2 kept, at both looks, field by field: no case may
+// lose more. It keeps more since improve R1B, which mends a damaged part from its copies (damage.test.ts).
 //
 // The save is a real one: Easy 0 with its givens, a placed number, notes, a mistake, undo and redo steps and its clock;
 // an X-Wing Use it board on its real puzzle with the coach flag; a Notes Use it box, a Practice round and a warm-up from
@@ -637,116 +637,111 @@ export function sweepSuite(sw: 'mirror' | 'primary', spare: Spare = 'written'): 
   const name = 'sweep-main-87ff5c2-' + sw + (spare === 'refused' ? '-spare-refused' : '') + '.json';
   const fixture = new URL('./fixtures/' + name, import.meta.url);
   const how = spare === 'refused' ? ' (the spare’s last write refused)' : '';
-  describe(
-    'the damage sweep of ' + what + how + ': R1-lite keeps exactly what main 87ff5c2 keeps, field by field',
-    () => {
-      let ran: Cases | null = null;
-      beforeAll(async () => {
-        const start = await healthy(spare);
-        const reader = new SaveStore({ adapter: memoryAdapter(Object.fromEntries(start.data)), now: () => NOW });
-        const s = reader.get();
-        reader.dispose(false);
-        HEALTHY_TIMES = Object.fromEntries(
-          Object.entries(s.learn.lessons).map(([id, L]) => [id, new Set(L.attempts.map((x) => x.time))]),
-        );
-        WANT = {
-          canon: SECTIONS.map((c) => c.canon(s)),
-          facts: await Promise.all(SECTIONS.map(async (c) => c.facts(s))),
-        };
-        ran = await sweep(start, sw === 'mirror' ? LIVE_KEYS.store : NEXT_KEYS.save);
-      }, 180_000);
-      const run = (): Cases => {
-        if (!ran) throw new Error('the sweep did not run');
-        return ran;
+  describe('the damage sweep of ' + what + how + ': it keeps at least what main 87ff5c2 kept, field by field', () => {
+    let ran: Cases | null = null;
+    beforeAll(async () => {
+      const start = await healthy(spare);
+      const reader = new SaveStore({ adapter: memoryAdapter(Object.fromEntries(start.data)), now: () => NOW });
+      const s = reader.get();
+      reader.dispose(false);
+      HEALTHY_TIMES = Object.fromEntries(
+        Object.entries(s.learn.lessons).map(([id, L]) => [id, new Set(L.attempts.map((x) => x.time))]),
+      );
+      WANT = {
+        canon: SECTIONS.map((c) => c.canon(s)),
+        facts: await Promise.all(SECTIONS.map(async (c) => c.facts(s))),
       };
-      const names = () => fingerprint(json(Object.keys(run())));
+      ran = await sweep(start, sw === 'mirror' ? LIVE_KEYS.store : NEXT_KEYS.save);
+    }, 180_000);
+    const run = (): Cases => {
+      if (!ran) throw new Error('the sweep did not run');
+      return ran;
+    };
+    const names = () => fingerprint(json(Object.keys(run())));
 
-      it('the healthy save is what it says: the game, the Use it boards and the history resume as saved', () => {
-        const f = wanted();
-        expect(f['game.puzzle']).toBe('0');
-        expect(f['game.elapsed']).toBe(spare === 'refused' ? '6' : '5');
-        expect(f['game.mistakes']).toBe('1');
-        expect(JSON.parse(f['game.undo'] ?? '[]')).toHaveLength(2);
-        expect(JSON.parse(f['game.redo'] ?? '[]')).toHaveLength(1);
-        expect(Object.keys(f).filter((k) => /^game\.notes\./.test(k) && f[k] !== '0')).toHaveLength(1);
-        expect(f['xwing.told']).toBe('true');
-        expect(f['xwing.hints']).toBe('2');
-        expect(Object.keys(f).filter((k) => /^xwing\.b\./.test(k) && f[k] !== '0').length).toBe(
-          (XWING_P?.b ?? '').replace(/0/g, '').length + 1,
-        );
-        expect(Object.keys(f).filter((k) => /^notesbox\.\d+$/.test(k) && f[k] !== '[]')).toHaveLength(1);
-        expect(Object.keys(f).filter((k) => k.startsWith('attempts.scan@'))).toHaveLength(60);
-        expect(f['lesson.scan.mastered']).toBe('true');
-        expect(f['lesson.notes.mastered']).toBe('false');
-        expect(f['lesson.hiddensingle.spot.n']).toBe('12');
-        expect(f['sessions.keys']?.split(',')).toEqual(
-          [NOTES_KEY, XWING_KEY, 'drill:nakedsingle:drill', 'warm:kite'].sort(),
-        );
-        expect(f['stats.best.1']).toBe('400');
-        expect(f['settings.noteStyle']).toBe('"marks"');
+    it('the healthy save is what it says: the game, the Use it boards and the history resume as saved', () => {
+      const f = wanted();
+      expect(f['game.puzzle']).toBe('0');
+      expect(f['game.elapsed']).toBe(spare === 'refused' ? '6' : '5');
+      expect(f['game.mistakes']).toBe('1');
+      expect(JSON.parse(f['game.undo'] ?? '[]')).toHaveLength(2);
+      expect(JSON.parse(f['game.redo'] ?? '[]')).toHaveLength(1);
+      expect(Object.keys(f).filter((k) => /^game\.notes\./.test(k) && f[k] !== '0')).toHaveLength(1);
+      expect(f['xwing.told']).toBe('true');
+      expect(f['xwing.hints']).toBe('2');
+      expect(Object.keys(f).filter((k) => /^xwing\.b\./.test(k) && f[k] !== '0').length).toBe(
+        (XWING_P?.b ?? '').replace(/0/g, '').length + 1,
+      );
+      expect(Object.keys(f).filter((k) => /^notesbox\.\d+$/.test(k) && f[k] !== '[]')).toHaveLength(1);
+      expect(Object.keys(f).filter((k) => k.startsWith('attempts.scan@'))).toHaveLength(60);
+      expect(f['lesson.scan.mastered']).toBe('true');
+      expect(f['lesson.notes.mastered']).toBe('false');
+      expect(f['lesson.hiddensingle.spot.n']).toBe('12');
+      expect(f['sessions.keys']?.split(',')).toEqual(
+        [NOTES_KEY, XWING_KEY, 'drill:nakedsingle:drill', 'warm:kite'].sort(),
+      );
+      expect(f['stats.best.1']).toBe('400');
+      expect(f['settings.noteStyle']).toBe('"marks"');
+    });
+
+    const record = process.env.SWEEP_RECORD;
+    if (record) {
+      it('records this build as the expected outcome', () => {
+        const all = new Set<string>();
+        for (const by of Object.values(run()))
+          for (const sync of SYNCS) for (const f of [...by[sync].open, ...by[sync].lost]) all.add(f);
+        const facts = [...all].sort();
+        const out: Expected = {
+          cases: Object.keys(run()).length,
+          names: names(),
+          facts,
+          sets: [],
+          open: [],
+          lost: [],
+        };
+        const ix = (list: string[]): number => {
+          const r = ranges(list.map((f) => facts.indexOf(f)).sort((x, y) => x - y));
+          if (!out.sets.includes(r)) out.sets.push(r);
+          return out.sets.indexOf(r);
+        };
+        for (const [c, by] of Object.entries(run())) {
+          // main has no revision record: its outcome is the same whatever happens to that key
+          for (const sync of SYNCS) expect([c, sync, by[sync]]).toEqual([c, sync, by['as is']]);
+          out.open.push(by['as is'].open.length ? ix(by['as is'].open) : -1);
+          out.lost.push(by['as is'].lost.length ? ix(by['as is'].lost) : -1);
+        }
+        const text = JSON.stringify(out, null, 1).replace(/\[[-\d,\s]*\]/g, (list) => list.replace(/\s+/g, ''));
+        writeFileSync(record + '/' + name, text + '\n');
       });
+      return;
+    }
+    const want = JSON.parse(readFileSync(fixture, 'utf8')) as Expected;
 
-      const record = process.env.SWEEP_RECORD;
-      if (record) {
-        it('records this build as the expected outcome', () => {
-          const all = new Set<string>();
-          for (const by of Object.values(run()))
-            for (const sync of SYNCS) for (const f of [...by[sync].open, ...by[sync].lost]) all.add(f);
-          const facts = [...all].sort();
-          const out: Expected = {
-            cases: Object.keys(run()).length,
-            names: names(),
-            facts,
-            sets: [],
-            open: [],
-            lost: [],
-          };
-          const ix = (list: string[]): number => {
-            const r = ranges(list.map((f) => facts.indexOf(f)).sort((x, y) => x - y));
-            if (!out.sets.includes(r)) out.sets.push(r);
-            return out.sets.indexOf(r);
-          };
-          for (const [c, by] of Object.entries(run())) {
-            // main has no revision record: its outcome is the same whatever happens to that key
-            for (const sync of SYNCS) expect([c, sync, by[sync]]).toEqual([c, sync, by['as is']]);
-            out.open.push(by['as is'].open.length ? ix(by['as is'].open) : -1);
-            out.lost.push(by['as is'].lost.length ? ix(by['as is'].lost) : -1);
+    it('runs the cases main was run on', () => {
+      expect(Object.keys(run()).length).toBe(want.cases);
+      expect(names()).toBe(want.names);
+    });
+
+    it('with the revision record as is, refused, absent and stale: nothing more is lost than on main, at either look', () => {
+      const worse: string[] = [];
+      const better: string[] = [];
+      Object.entries(run()).forEach(([c, by], k) => {
+        for (const sync of SYNCS)
+          for (const look of ['open', 'lost'] as const) {
+            const main = new Set(unranges(want.sets[want[look][k] ?? -1], want.facts));
+            const here = new Set(by[sync][look]);
+            for (const f of here) if (!main.has(f)) worse.push(sync + ' | ' + c + ', ' + look + ': ' + f);
+            for (const f of main) if (!here.has(f)) better.push(sync + ' | ' + c + ', ' + look + ': ' + f);
           }
-          const text = JSON.stringify(out, null, 1).replace(/\[[-\d,\s]*\]/g, (list) => list.replace(/\s+/g, ''));
-          writeFileSync(record + '/' + name, text + '\n');
-        });
-        return;
-      }
-      const want = JSON.parse(readFileSync(fixture, 'utf8')) as Expected;
-
-      it('runs the cases main was run on', () => {
-        expect(Object.keys(run()).length).toBe(want.cases);
-        expect(names()).toBe(want.names);
       });
-
-      it('with the revision record as is, refused, absent and stale: what is lost equals main, at either look', () => {
-        const worse: string[] = [];
-        const better: string[] = [];
-        Object.entries(run()).forEach(([c, by], k) => {
-          for (const sync of SYNCS)
-            for (const look of ['open', 'lost'] as const) {
-              const main = new Set(unranges(want.sets[want[look][k] ?? -1], want.facts));
-              const here = new Set(by[sync][look]);
-              for (const f of here) if (!main.has(f)) worse.push(sync + ' | ' + c + ', ' + look + ': ' + f);
-              for (const f of main) if (!here.has(f)) better.push(sync + ' | ' + c + ', ' + look + ': ' + f);
-            }
-        });
-        // SWEEP_DUMP=<folder>: every case that differs from main, for a closer look
-        if (process.env.SWEEP_DUMP)
-          writeFileSync(
-            process.env.SWEEP_DUMP + '/differs-' + name.replace(/\.json$/, '.txt'),
-            ['worse:', ...worse, 'better:', ...better].join('\n') + '\n',
-          );
-        // a case that differs either way means recovery changed: equality, not "at least"
-        expect(worse.slice(0, 40)).toEqual([]);
-        expect(better.slice(0, 40)).toEqual([]);
-        expect(worse.length + better.length).toBe(0);
-      });
-    },
-  );
+      // SWEEP_DUMP=<folder>: every case that differs from main, for a closer look
+      if (process.env.SWEEP_DUMP)
+        writeFileSync(
+          process.env.SWEEP_DUMP + '/differs-' + name.replace(/\.json$/, '.txt'),
+          ['worse:', ...worse, 'better:', ...better].join('\n') + '\n',
+        );
+      expect(worse.slice(0, 40)).toEqual([]);
+      expect(worse.length).toBe(0);
+    });
+  });
 }
