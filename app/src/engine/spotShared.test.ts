@@ -1,6 +1,17 @@
 // Spot prepares a skill's boards once and every later deal shares them, so playing on them must leave them as they were.
 import { expect, it } from 'vitest';
-import { S, catalog, checkSpot, freshKeep, hintSpot, nextSpot, skipSpot, startSpot, type SpotSettings } from './index';
+import {
+  S,
+  SPOT_SKILLS,
+  catalog,
+  checkSpot,
+  freshKeep,
+  hintSpot,
+  nextSpot,
+  skipSpot,
+  startSpot,
+  type SpotSettings,
+} from './index';
 import { spotLevel } from './spot-stream';
 
 it.each([S.POINTING, S.HIDDEN_SUBSET, S.COLORING])('playing Spot changes none of its boards (skill %i)', (t) => {
@@ -25,4 +36,13 @@ it.each([S.POINTING, S.HIDDEN_SUBSET, S.COLORING])('playing Spot changes none of
   // the same boards came round again, not new copies
   expect(dealt.size).toBeLessThan(40);
   for (const [from, was] of dealt) expect(JSON.stringify(from)).toBe(was);
+});
+
+it.each(SPOT_SKILLS)('every board Spot can deal has its pattern (skill %i)', (t) => {
+  for (const level of [1, 2, 3] as const)
+    expect(
+      spotLevel(catalog, t, level)
+        .pos.filter((p) => !p.move)
+        .map((p) => p.key),
+    ).toEqual([]);
 });
