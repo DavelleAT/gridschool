@@ -15,5 +15,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
+    // many tests go through every board, and GitHub's machines are slow: the usual five seconds stops them midway
+    testTimeout: 60_000,
   },
 });

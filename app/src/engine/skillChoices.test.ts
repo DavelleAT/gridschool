@@ -39,7 +39,6 @@ describe('Name the skill: the four choices', () => {
     expect(boards.length).toBeGreaterThanOrEqual(14);
   });
 
-  // every board takes seconds, and a slow machine needs more than the usual five
   it('every board, many times over: four skills, in the order taught, and only the answer gives a move', () => {
     for (const q of boards)
       for (const salt of salts) {
@@ -53,7 +52,7 @@ describe('Name the skill: the four choices', () => {
           for (const t of four)
             expect(submitQuestion(chooseTechnique(q, t)).question.state === 'right').toBe(t === answerOf(q));
       }
-  }, 60_000);
+  });
 
   it('the wrong ones are close to the answer in the order taught', () => {
     const taught = MAIN.filter((t) => all.has(t));
