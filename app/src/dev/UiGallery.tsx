@@ -754,7 +754,7 @@ export default function UiGallery() {
 
         <Section
           title="Board squares"
-          note="Green is part of the reason, pink is the square in question, and a wrong number flips to ink with a strike. Eyes open only on a number that explains a square, never more than two pairs."
+          note="Green is part of the reason, pink is the square in question, and a wrong number flips to ink. Eyes open only on a number that explains a square, never more than two pairs."
         >
           {() => (
             <>

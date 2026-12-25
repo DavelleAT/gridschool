@@ -572,11 +572,11 @@ function showPlayHint(g: PlayGame, prefs: PlayPreferences) {
 }
 export const CHECK_ASK = 'Check your numbers? This shows which ones are wrong.';
 const CHECK_HELP = { t: S.SCAN, tier: 0 } as const;
-/** What a board says about the `n` numbers it crosses out. */
-export const crossedOut = (n: number) =>
-  cap((n === 1 ? 'one of your numbers isn’t right' : numWord(n) + ' of your numbers aren’t right') + ' (crossed out).');
+/** What a board says about the `n` numbers it shows as wrong. */
+export const notRight = (n: number) =>
+  cap(n === 1 ? 'one of your numbers isn’t right.' : numWord(n) + ' of your numbers aren’t right.');
 function wrongLine(g: PlayGame, wrong: number[]) {
-  g.message = `${crossedOut(wrong.length)} Fix ${wrong.length === 1 ? 'it' : 'them'} and the coach can help again.`;
+  g.message = `${notRight(wrong.length)} Fix ${wrong.length === 1 ? 'it' : 'them'} and the coach can help again.`;
   g.marks = { bad: wrong };
 }
 /**
@@ -603,7 +603,7 @@ export function playHint(game: PlayGame, prefs: PlayPreferences, now: number, hi
   return nextRung(g, prefs, now);
 }
 /**
- * Yes to "Check your numbers?": wrong ones show (crossed out) and the coach waits for them; all right, and the hint goes on.
+ * Yes to "Check your numbers?": wrong ones show and the coach waits for them; all right, and the hint goes on.
  * Either way the check is help, so the solve sets no best (tier 0, as the Show mistakes warning).
  */
 export function playCheck(game: PlayGame, prefs: PlayPreferences, now: number) {

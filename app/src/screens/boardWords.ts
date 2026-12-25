@@ -21,7 +21,9 @@ function shows(v: Shown | null, wrong: number): Record<string, boolean> {
     circle: marks.includes('circle'),
     diamond: marks.includes('diamond'),
     outlined: !!v?.beams?.some((b) => b.outline) || marks.includes('ring'),
-    'crossed out': struck || wrong > 0,
+    // only notes are crossed out: a wrong number is flipped
+    'crossed out': struck,
+    'wrong number': wrong > 0,
     struck,
     flipped: /no|keep/.test(notes),
     highlighted: notes.includes('seen'),
@@ -38,6 +40,7 @@ const NAMES: [RegExp, string][] = [
   [/\bcrossed[- ]out\b/i, 'crossed out'],
   [/\bstruck\b/i, 'struck'],
   [/\bflipped\b/i, 'flipped'],
+  [/\bof your numbers (isn|aren)’t right\b/i, 'wrong number'],
   [/\bhighlighted\b/i, 'highlighted'],
   [/\bmarked squares\b/i, 'marked squares'],
 ];

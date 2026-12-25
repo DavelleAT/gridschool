@@ -304,7 +304,7 @@
     transform: scale(0.82);
   }
 }
-/* wrong: flipped to ink, with a pink strike. Never red */
+/* wrong: flipped to ink. Never red */
 .board-cell.is-wrong {
   z-index: 2;
 }
@@ -317,17 +317,6 @@
 .board-cell.is-wrong .board-digit {
   color: var(--bad-ink);
   font-weight: 640;
-}
-.board-cell.is-wrong .board-digit::after {
-  content: '';
-  position: absolute;
-  left: -14%;
-  right: -14%;
-  top: 47%;
-  height: 0.11em;
-  border-radius: 9px;
-  background: var(--open);
-  transform: rotate(-38deg);
 }
 /* an empty square you picked that isn't part of the answer: flipped too, with its notes */
 .board-cell.m-no {

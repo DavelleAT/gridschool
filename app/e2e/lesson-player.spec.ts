@@ -472,9 +472,7 @@ test('Swordfish: push any of the three 7s and the other two go with it; one squa
   await expect(page.locator('.push')).toHaveCount(0);
 });
 
-test('X-Wing step 13: the two 1s that break the rule are black squares with no strike, and say so', async ({
-  page,
-}) => {
+test('X-Wing step 13: the two 1s that break the rule are black squares and say so', async ({ page }) => {
   await open(page, 'learn/xwing/watch', at('breaks-a-rule'));
   await expect(name(page)).toHaveText('That breaks a rule');
   const wrong = page.locator('.board-cell.is-wrong');

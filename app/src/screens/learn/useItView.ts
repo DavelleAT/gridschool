@@ -14,7 +14,7 @@ import type { BoardProps } from '../../ui/board/Board';
 import { apart, sees } from '../../ui/board/boardLogic';
 import { moveView, whereView, type HintView } from '../play/hintView';
 
-/** The wrong number just tried: it isn't kept, but it's shown, struck, for as long as its square is picked and the words
+/** The wrong number just tried: it isn't kept, but it's shown, flipped, for as long as its square is picked and the words
  *  are about it. */
 export function triedNumber(s: UseItBoard): { cell: number; digit: number; by: number[] } | null {
   const last = s.wrong?.at(-1);

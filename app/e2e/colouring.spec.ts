@@ -108,7 +108,7 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('Use it: a rejected 1 is struck in its square, and the 1s it repeats look at it; no line crosses a note', async ({
+test('Use it: a rejected 1 is shown in its square, and the 1s it repeats look at it; no line crosses a note', async ({
   page,
 }) => {
   const cell = await rejectOne(page);

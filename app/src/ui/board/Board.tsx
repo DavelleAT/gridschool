@@ -3,7 +3,7 @@
 // between the squares and what's written in them.
 //
 // A square is: given, yours, open (an empty one you picked), around it (peer), green (a number you tapped, or part of a
-// reason), awake (green, raised, with eyes), the same number (outlined), wrong (flipped, with a pink strike), or one of
+// reason), awake (green, raised, with eyes), the same number (outlined), wrong (flipped), or one of
 // a lesson's marks. Which numbers get eyes, and never more than two, is openEyes in boardLogic.ts.
 // Color-blind shapes (the Setting) add a small shape to right and wrong squares.
 //

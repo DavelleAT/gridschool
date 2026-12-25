@@ -210,7 +210,7 @@ export interface Settings {
   haptics: boolean;
   /** animations on; the phone's reduce-motion setting turns them off whatever this says */
   motion: boolean;
-  /** wrong numbers are struck through and shake */
+  /** wrong numbers flip and shake */
   showMistakes: boolean;
   /** a small shape on right and wrong squares */
   colorBlindShapes: boolean;

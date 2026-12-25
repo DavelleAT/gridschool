@@ -3,10 +3,10 @@
 import {
   S,
   T,
-  crossedOut,
   hasSpot,
   learnDone,
   logicalNotes,
+  notRight,
   playHintsGiven,
   values,
   type MarkMode,
@@ -143,12 +143,12 @@ export function wrongSquares(g: PlayGame, showMistakes: boolean): Set<number> {
   return out;
 }
 
-/** What a full board that isn't solved says ('' for any other). With Show mistakes off nothing is crossed out, so it
+/** What a full board that isn't solved says ('' for any other). With Show mistakes off nothing is marked, so it
  *  says neither which numbers nor how many. */
 export function fullWords(g: PlayGame, showMistakes: boolean): string {
   if (g.data.finished || g.data.b.includes(0)) return '';
   const n = wrongSquares(g, showMistakes).size;
-  return n ? crossedOut(n) : 'Not all of your numbers are right.';
+  return n ? notRight(n) : 'Not all of your numbers are right.';
 }
 
 /** A square shown as wrong, the numbers it clashes with (nearest first), and the words for it. Only numbers known to be
@@ -159,7 +159,7 @@ export function clashAt(g: PlayGame, i: number): { at: number; by: number[]; wor
   return { at: i, by, words: clashWords(b[i] ?? 0, lines, by.length) };
 }
 
-/** Why the number in square `i` is wrong, for one shown as wrong with a coach. On your own it's crossed out and counted,
+/** Why the number in square `i` is wrong, for one shown as wrong with a coach. On your own it's marked and counted,
  *  and nothing says or shows why. */
 export const whyWrong = (g: PlayGame, i: number, showMistakes: boolean): ReturnType<typeof clashAt> | null =>
   g.mode === 'coach' && wrongSquares(g, showMistakes).has(i) ? clashAt(g, i) : null;

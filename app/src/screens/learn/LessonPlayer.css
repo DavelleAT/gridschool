@@ -141,11 +141,6 @@
   opacity: 0;
 }
 
-/* numbers that break a rule: black squares, with no strike. Nothing is being erased */
-.teach .board-cell.is-wrong .board-digit::after {
-  content: none;
-}
-
 /* ---- Back and Next ---- */
 .teach-foot {
   flex: none;

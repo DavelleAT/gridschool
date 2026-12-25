@@ -1,6 +1,6 @@
 // The first sudoku, at the end of How sudoku works: a real puzzle's screen, with a few squares to go.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { crossedOut } from '../../engine';
+import { notRight } from '../../engine';
 import { useSettings } from '../../save';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
@@ -34,7 +34,7 @@ interface FirstState {
 /** What it says once every square is full and a number is wrong ('' until then). */
 function fullWords(values: readonly number[]): string {
   const wrong = values.filter((v, i) => v !== SOLUTION[i]).length;
-  return wrong && !values.includes(0) ? crossedOut(wrong) : '';
+  return wrong && !values.includes(0) ? notRight(wrong) : '';
 }
 
 export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {

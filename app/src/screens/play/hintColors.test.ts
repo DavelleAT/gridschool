@@ -63,17 +63,21 @@ describe('hints name only what the board shows', () => {
     const never = [...skills].filter((t) => !seen.has(t)).map((t) => T[t]?.name);
     expect(never).toEqual([]);
   });
-  it('a wrong number is said to be crossed out, and is', async () => {
+  it('a wrong number is said to be wrong, and is shown so; nothing says it’s crossed out', async () => {
     const prefs = { auto: false, marks: false };
     const g = { ...(await startPlay(0, 0, 'coach', prefs)), paused: false };
     const i = g.given.findIndex((v) => !v);
     g.data.b[i] = ((g.solution[i] ?? 1) % 9) + 1;
     const told = playHint(g, prefs, 0);
-    expect(told.message).toMatch(/crossed out/);
+    expect(told.message).toBe('One of your numbers isn’t right. Fix it and the coach can help again.');
     expect(missing(told.message, hintView(told), wrongSquares(told, false).size)).toEqual([]);
   });
   it('the check itself fails on a color that isn’t there', () => {
     expect(missing('Look at the red square.', null)).toEqual(['red']);
     expect(missing('The green circles (outlined).', null)).toEqual(['green', 'circle', 'outlined']);
+    // a wrong number isn't crossed out, only a note is; and words about one need one on the board
+    expect(missing('Two of your numbers aren’t right (crossed out).', null, 2)).toEqual(['crossed out']);
+    expect(missing('One of your numbers isn’t right.', null, 1)).toEqual([]);
+    expect(missing('One of your numbers isn’t right.', null)).toEqual(['wrong number']);
   });
 });

@@ -2187,10 +2187,10 @@
       "to": "'At least one roof square is '"
     },
     {
-      "why": "Redesign round 2: a wrong number is struck through on the new board, never red",
+      "why": "The owner, 12/24: a wrong number is flipped on the new board, with no strike, and never red",
       "file": "play",
       "from": "' (red). Fix '",
-      "to": "' (crossed out). Fix '"
+      "to": "'. Fix '"
     },
     {
       "why": "Round 5b: Use it's words name what the new board shows (green for a placed number, crossed out for notes that can go, outlined for notes put back, Coloring's green circles and pink diamonds)",

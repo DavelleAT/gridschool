@@ -81,11 +81,11 @@ describe('Hint with Show mistakes off asks before it checks (A4, owner Q4)', () 
     expect(a2.message).toBe('');
     expect(b2.data.hints).toEqual([]);
   });
-  it('Yes on a wrong number shows it (crossed out) and counts as help', async () => {
+  it('Yes on a wrong number shows it and counts as help', async () => {
     const { g, i } = await oneGuess(false);
     const checked = playHint(playHint(g, prefs, 0, true), prefs, 0, true);
     expect(checked.ask).toBeUndefined();
-    expect(checked.message).toBe('One of your numbers isn’t right (crossed out). Fix it and the coach can help again.');
+    expect(checked.message).toBe('One of your numbers isn’t right. Fix it and the coach can help again.');
     expect(checked.marks.bad).toEqual([i]);
     expect([...wrongSquares(checked, false)]).toEqual([i]);
     expect(checked.data.hints).toEqual([{ t: S.SCAN, tier: 0 }]);

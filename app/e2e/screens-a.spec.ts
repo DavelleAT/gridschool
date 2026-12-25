@@ -632,14 +632,14 @@ test('the first sudoku: full, with a wrong number: the line says so, after a rel
     await expect(page.getByText('One of your numbers')).toHaveCount(0);
     await put(i, d);
   }
-  await expect(words).toHaveText('One of your numbers isn’t right (crossed out).');
-  await expect(page.locator('#app-live')).toContainText('One of your numbers isn’t right (crossed out).');
+  await expect(words).toHaveText('One of your numbers isn’t right.');
+  await expect(page.locator('#app-live')).toContainText('One of your numbers isn’t right.');
   await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
   await page.reload();
-  await expect(words).toHaveText('One of your numbers isn’t right (crossed out).');
+  await expect(words).toHaveText('One of your numbers isn’t right.');
   // a right number picked says nothing of its own; the wrong one says why
   await page.locator('.board-cell[data-i="13"]').click();
-  await expect(words).toHaveText('One of your numbers isn’t right (crossed out).');
+  await expect(words).toHaveText('One of your numbers isn’t right.');
   await page.locator('.board-cell[data-i="2"]').click();
   await expect(words).toHaveText(/4.*sees? this square\.$|^Not 4\./);
   // put right, it's solved

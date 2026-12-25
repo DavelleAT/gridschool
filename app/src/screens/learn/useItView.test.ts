@@ -84,7 +84,7 @@ describe('a wrong number (D1)', () => {
   const digit = s0.b[cause] ?? 0;
   const tried = step({ ...s0, sel: cell }, { type: 'place', cell, digit });
 
-  it('is shown struck in its square, with the numbers it repeats looking at it', () => {
+  it('is shown in its square, with the numbers it repeats looking at it', () => {
     const v = puzzleBoard(tried);
     expect(v.values[cell]).toBe(digit);
     expect([...(v.wrong ?? [])]).toEqual([cell]);

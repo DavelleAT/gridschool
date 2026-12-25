@@ -55,7 +55,7 @@ test('The first sudoku: a corrected number takes the complaint with it (Codex C6
   await expect(words).toHaveText(/9.*sees? this square\.$/);
   await expect(page.locator('.board-cell.is-awake .board-eyes')).not.toHaveCount(0);
   await page.getByRole('button', { name: '4', exact: true }).click();
-  // nothing left of the complaint: no words, no struck number, nobody looking at it
+  // nothing left of the complaint: no words, no wrong number, nobody looking at it
   await expect(words).toHaveCount(0);
   await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
   await expect(page.locator('.board [data-i="13"] .board-digit')).toHaveText('4');

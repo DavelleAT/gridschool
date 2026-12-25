@@ -263,9 +263,7 @@ test.describe('behavior', () => {
     await placeWrong(page);
     await expect(line(page)).toHaveText(/already sees? this square\.$|^Not \d\. /);
     await hintKey(page).click();
-    await expect(line(page)).toHaveText(
-      'One of your numbers isn’t right (crossed out). Fix it and the coach can help again.',
-    );
+    await expect(line(page)).toHaveText('One of your numbers isn’t right. Fix it and the coach can help again.');
     await page.keyboard.press('Control+z');
     for (const [word, next] of [
       ['Hint', 'Where?'],
@@ -354,9 +352,7 @@ test.describe('behavior', () => {
     await expect(live).toHaveText(/^\d is not right\. .+\. Mistakes: \d+\.$/);
     await expect(board(page).locator('.board-cell.is-wrong')).toHaveAttribute('aria-label', /mistake/);
     await hintKey(page).click();
-    await expect(live).toHaveText(
-      'One of your numbers isn’t right (crossed out). Fix it and the coach can help again.',
-    );
+    await expect(live).toHaveText('One of your numbers isn’t right. Fix it and the coach can help again.');
     await page.keyboard.press('Control+z');
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
@@ -500,7 +496,7 @@ test.describe('behavior', () => {
         const goOn = page.getByRole('button', { name: 'Keep playing' });
         await goOn.click();
         await expect(page.locator('.board-cell.is-wrong')).toHaveCount(show ? 1 : 0);
-        const says = show ? 'One of your numbers isn’t right (crossed out).' : 'Not all of your numbers are right.';
+        const says = show ? 'One of your numbers isn’t right.' : 'Not all of your numbers are right.';
         await expect(page.getByText(says)).toHaveCount(0);
         await page.locator(`.board [data-i="${String(z)}"]`).click();
         await page.keyboard.press(String(solution[z]));
@@ -529,7 +525,7 @@ test.describe('behavior', () => {
     [320, 568],
     [402, 874],
   ] as const)
-    test(`${String(w)}x${String(h)}: on my own a wrong number is crossed out and counted, never explained, and the board stays put`, async ({
+    test(`${String(w)}x${String(h)}: on my own a wrong number is shown and counted, never explained, and the board stays put`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: w, height: h });
@@ -595,7 +591,7 @@ test.describe('behavior', () => {
     expect(await tiers()).not.toContain(0);
     // a second, separate press is a decision: it checks
     await page.getByRole('button', { name: 'Yes, check' }).press('Enter');
-    await expect(line(page)).toHaveText(/isn’t right \(crossed out\)/);
+    await expect(line(page)).toHaveText(/^One of your numbers isn’t right\. Fix it/);
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
     await expect.poll(tiers).toContain(0);
   });
@@ -632,7 +628,7 @@ test.describe('behavior', () => {
     await expect(line(page)).toHaveText('Check your numbers? This shows which ones are wrong.');
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(0);
     await page.getByRole('button', { name: 'Yes, check' }).click();
-    await expect(line(page)).toHaveText(/isn’t right \(crossed out\)/);
+    await expect(line(page)).toHaveText(/^One of your numbers isn’t right\. Fix it/);
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
     await page.keyboard.press('Control+z');
     // auto-notes (set in Settings: the tools have no Auto, D10): every possible digit

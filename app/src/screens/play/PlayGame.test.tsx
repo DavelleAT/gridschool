@@ -351,7 +351,7 @@ describe('E7: the shapes tip with Show mistakes off', () => {
 });
 
 // The owner, 12/24: "It will show mistakes, it will show that the number is wrong, it just won't tell you why."
-describe('a wrong number: crossed out both ways, explained only with a coach', () => {
+describe('a wrong number: shown both ways, explained only with a coach', () => {
   /** The first Easy puzzle with a number its row already has put in its first empty square. */
   async function putWrong(mode: 'coach' | 'free', full = false) {
     const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
@@ -391,15 +391,15 @@ describe('a wrong number: crossed out both ways, explained only with a coach', (
   /** what lights up, opens its eyes or looks along a line */
   const looking = () =>
     document.querySelectorAll('.board :is(.is-awake, .is-lit, .board-eyes, .board-beam:not(.is-off))').length;
-  const crossed = (i: number) => {
+  const flipped = (i: number) => {
     const cell = document.querySelector(`.board [data-i="${String(i)}"]`);
     return !!cell?.classList.contains('is-wrong') && !!cell.getAttribute('aria-label')?.endsWith('mistake');
   };
 
-  it('On my own: crossed out, counted, heard and felt, with no reason, now, tapped again and after a reload', async () => {
+  it('On my own: flipped, counted, heard and felt, with no reason, now, tapped again and after a reload', async () => {
     const { i, d, other, show, tap } = await putWrong('free');
     const plain = (when: string) => {
-      expect(crossed(i), when).toBe(true);
+      expect(flipped(i), when).toBe(true);
       expect(line(), when).toBe('');
       expect(looking(), when).toBe(0);
       expect(screen.getByText('1 mistake'), when).toBeTruthy();
@@ -420,7 +420,7 @@ describe('a wrong number: crossed out both ways, explained only with a coach', (
   it('With a coach: the same, and what it clashes with, said and shown', async () => {
     const { i, d, other, tap } = await putWrong('coach');
     const told = (when: string) => {
-      expect(crossed(i), when).toBe(true);
+      expect(flipped(i), when).toBe(true);
       expect(line(), when).toMatch(/already sees? this square\.$/);
       expect(looking(), when).toBeGreaterThan(0);
     };
@@ -434,7 +434,7 @@ describe('a wrong number: crossed out both ways, explained only with a coach', (
   });
   it('On my own, a full board says one is wrong, on the wrong one too, and never which numbers it clashes with', async () => {
     const { i, d, other, tap } = await putWrong('free', true);
-    const says = 'One of your numbers isn’t right (crossed out).';
+    const says = 'One of your numbers isn’t right.';
     expect(line()).toBe(says);
     expect(looking()).toBe(0);
     expect(heard()).toBe(`${String(d)} is not right. ${says} Mistakes: 1.`);

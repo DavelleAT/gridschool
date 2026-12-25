@@ -136,7 +136,7 @@ test('the hint steps; Show me and Do it stop the solve counting, and it says why
   await expect(button(page, 'Start over')).toBeVisible();
 });
 
-test('a wrong number is shown struck, heard and counted, and counts as practice today; Notes comes back on after a reload (A10, A11, D1)', async ({
+test('a wrong number is shown, heard and counted, and counts as practice today; Notes comes back on after a reload (A10, A11, D1)', async ({
   page,
 }) => {
   await open(page, 'learn/nakedsingle/useit');
@@ -508,3 +508,58 @@ for (const [name, route] of [
     await finished.click();
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
   });
+
+// the owner, 12/24: "I don't like the look of the strikes when a number is wrong. Just the shake and the color"
+for (const theme of ['light', 'dark'] as const)
+  for (const [name, route, shapes] of [
+    ['Use it', 'learn/hiddensingle/useit', true],
+    ['the first sudoku', 'intro/10', false],
+    ['Play', 'play', true],
+  ] as const)
+    test(`${theme}: ${name}: a wrong number flips its square, with no line through it, picked or not`, async ({
+      page,
+    }) => {
+      await open(page, 'learn/hiddensingle/useit', theme, (s) => {
+        s.settings.colorBlindShapes = true;
+      });
+      await page.goto('./#/' + route);
+      if (name === 'Play') await button(page, 'Start an Easy puzzle').click();
+      const gap = page.locator('.board-cell[aria-label*="empty"]');
+      await gap.first().click();
+      const wrong = page.locator('.board-cell.is-wrong');
+      for (let d = 1; d <= 9 && !(await wrong.count()); d++) {
+        await page.keyboard.press(String(d));
+        await page.waitForTimeout(60);
+        if (await wrong.count()) break;
+        await page.keyboard.press('Control+z');
+        await gap.first().click();
+      }
+      const look = () =>
+        wrong.evaluate((e) => {
+          const digit = e.querySelector('.board-digit') ?? e;
+          const css = getComputedStyle(document.documentElement);
+          const color = (v: string) => {
+            const paint = document.createElement('i');
+            paint.style.color = css.getPropertyValue(v);
+            document.body.append(paint);
+            const c = getComputedStyle(paint).color;
+            paint.remove();
+            return c;
+          };
+          return {
+            line: getComputedStyle(digit, '::after').content,
+            lineBefore: getComputedStyle(digit, '::before').content,
+            flipped: getComputedStyle(e, '::after').backgroundColor === color('--bad'),
+            number: getComputedStyle(digit).color === color('--bad-ink'),
+            x: !!e.querySelector('.board-shape'),
+          };
+        });
+      const plain = { line: 'none', lineBefore: 'none', flipped: true, number: true, x: shapes };
+      await expect(wrong).toHaveClass(/is-sel/);
+      await expect.poll(look).toEqual(plain);
+      // Use it takes a wrong number back when you leave its square
+      if (name === 'Use it') return;
+      await gap.last().click();
+      await expect(wrong).not.toHaveClass(/is-sel/);
+      await expect.poll(look).toEqual(plain);
+    });

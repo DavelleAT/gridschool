@@ -264,7 +264,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     [persist, setGame],
   );
   const showMistakes = settings.showMistakes;
-  // the ladder for a number that went in: right (green), a finished row, column or box (its numbers jump), wrong (struck,
+  // the ladder for a number that went in: right (green), a finished row, column or box (its numbers jump), wrong (flipped,
   // a shake, and with a coach the clash). With Show mistakes off nothing says right or wrong: the number just goes in,
   // and only a row, column or box holding 1 to 9 once each (which shows anyway) jumps
   const afterEntry = useCallback(
