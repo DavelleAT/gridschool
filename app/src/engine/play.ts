@@ -2,7 +2,19 @@ import { S, logicOrder, techRank } from './curriculum';
 import { skillOrder } from './skill-play';
 import { spotSeed, symBoard, symmetry } from './spot-stream';
 import { emptyNotes, readBoard } from './position';
-import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solutions, trace, units } from './solver';
+import {
+  apply,
+  bit,
+  canProveErase,
+  candidates,
+  cells,
+  movesFor,
+  peers,
+  solutions,
+  trace,
+  units,
+  values,
+} from './solver';
 import { T, skillName, techLabel } from './lessons';
 import { aN, cap, list, numWord, setWords, unitName, unitsOfCell } from './words';
 import { areaList, facts } from './facts';
@@ -51,8 +63,10 @@ export interface PlayData {
   was?: number | null;
 }
 export interface PlayGame {
-  /** the level, 0 to 3; -1 for a skill's own puzzle */
+  /** the level, 0 to 3; -1 for any other puzzle */
   L: number;
+  /** a puzzle from elsewhere (typed in, sent, the day's): its name in the save (save/extraPuzzles.ts) */
+  extra?: string;
   /** the skill this puzzle is for, when it's not a level's */
   skill?: Technique;
   s: number;
@@ -124,19 +138,29 @@ export const startSkillPlay = (
   prefs: PlayPreferences = { auto: false, marks: false },
   saved?: SavedPlay,
 ): PlayGame => openGame({ L: -1, s: 0, key: 'play:skill', given, hardest: skill, skill }, mode, prefs, saved);
+/** A puzzle from elsewhere, checked already (extra-play.ts). */
+export const startExtraPlay = (
+  extra: string,
+  { given, solution }: { given: Board; solution: Board },
+  mode: PlayMode = 'coach',
+  prefs: PlayPreferences = { auto: false, marks: false },
+  saved?: SavedPlay,
+): PlayGame =>
+  openGame({ L: -1, s: 0, key: 'play:' + extra, given, hardest: S.NAKED_SINGLE, extra }, mode, prefs, saved, solution);
 /** The skills the coach tries on this puzzle, in order. */
 const orderOf = (g: Pick<PlayGame, 'skill'>) => (g.skill === undefined ? logicOrder : skillOrder(g.skill));
 
 function openGame(
-  puzzle: Pick<PlayGame, 'L' | 's' | 'key' | 'given' | 'hardest' | 'skill'>,
+  puzzle: Pick<PlayGame, 'L' | 's' | 'key' | 'given' | 'hardest' | 'skill' | 'extra'>,
   mode: PlayMode,
   prefs: PlayPreferences,
   saved?: SavedPlay,
+  solution?: Board,
 ): PlayGame {
   const { given } = puzzle;
   const g: PlayGame = {
     ...puzzle,
-    solution: solutions(given, 1)[0]!,
+    solution: solution ? [...solution] : solutions(given, 1)[0]!,
     data: {
       b: [...given],
       notes: emptyNotes(),
@@ -652,28 +676,53 @@ export function playNoCheck(game: PlayGame) {
   g.marks = {};
   return g;
 }
-function nextRung(g: PlayGame, prefs: PlayPreferences, now: number) {
-  g.shown ??= available(g)[0] ?? null;
-  if (!g.shown) {
-    g.message = prefs.marks
-      ? 'The coach can’t find a step it can explain from here.'
-      : 'Your notes have hidden a possibility. Turn on auto-notes in Settings to let the coach see the full picture.';
+export const NO_STEP = 'The coach can’t explain the next step. “Do it” puts in a number.';
+/** No skill the coach has finds a step (a puzzle typed in or sent can be like that): it says so, then puts a number in. */
+function unexplained(g: PlayGame, now: number) {
+  if (g.hint !== 3) {
+    g.hint = 3;
+    g.data.hints.push({ t: S.SCAN, tier: 1 });
+    g.message = NO_STEP;
+    g.marks = {};
     return g;
   }
+  const m = logicalNotes(g);
+  const i = cells.filter((j) => !g.data.b[j]).sort((a, b) => values(m[a]!).length - values(m[b]!).length)[0];
+  if (i === undefined) return g;
+  const n = g.solution[i]!;
+  editGame(g, now, (s) => {
+    writeIn(s, i, n);
+    s.hints.push({ t: S.SCAN, tier: 4 });
+  });
+  landed(g, i, n);
+  return g;
+}
+/** The coach's number goes in, and its notes go from the squares that see it. */
+function writeIn(s: PlayData, i: number, n: number) {
+  s.b[i] = n;
+  s.notes[i] = s.corner[i] = s.center[i] = 0;
+  for (const j of peers[i]!) {
+    s.notes[j]! &= ~bit(n);
+    s.corner[j]! &= ~bit(n);
+    s.center[j]! &= ~bit(n);
+  }
+}
+/** Its square is the one picked, and it needs no check. */
+function landed(g: PlayGame, i: number, n: number) {
+  if (!g.data.finished) g.selected = i;
+  g.placed = i;
+  (g.checked ??= emptyNotes())[i] = n;
+}
+function nextRung(g: PlayGame, prefs: PlayPreferences, now: number) {
+  g.shown ??= available(g)[0] ?? null;
+  if (!g.shown) return unexplained(g, now);
   const mv = g.shown;
   if (g.hint === 3) {
     const why = coachWhy(g, mv, facts(mv, g.data.b, logicalNotes(g)), prefs);
     editGame(g, now, (s) => {
       if (mv.put) {
         const [i, n] = mv.put;
-        s.b[i] = n;
-        s.notes[i] = s.corner[i] = s.center[i] = 0;
-        for (const j of peers[i]!) {
-          s.notes[j]! &= ~bit(n);
-          s.corner[j]! &= ~bit(n);
-          s.center[j]! &= ~bit(n);
-        }
-        g.selected = i;
+        writeIn(s, i, n);
         s.reasons[i] = { cell: i, text: why };
       }
       // the ruled-out number goes from every kind of note: full notes, and corner and center notes (A8)
@@ -686,11 +735,7 @@ function nextRung(g: PlayGame, prefs: PlayPreferences, now: number) {
       logMove(s, mv);
       s.hints.push({ t: mv.t, tier: 4 });
     });
-    if (mv.put) {
-      g.placed = mv.put[0];
-      // the coach's own number needs no check
-      (g.checked ??= emptyNotes())[mv.put[0]] = mv.put[1];
-    }
+    if (mv.put) landed(g, ...mv.put);
     return g;
   }
   g.hint++;
