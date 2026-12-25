@@ -175,7 +175,6 @@ export const lesson: StepLesson = {
         no: {
           pattern: 'This 9 is in the chain, so it stays.',
           one: 'This square sees only one color, so its 9 can stay.',
-          outside: 'This square doesn’t see either color, so its 9 can stay.',
         },
         right: 'It sees both colors, and one of them is all 9s.',
       },

@@ -147,7 +147,7 @@ export const lesson: StepLesson = {
       id: 'erase-zone',
       part: 'why',
       h: 'The erase zone',
-      p: 'It’s the same for every square in the {beam|box} that’s outside the column. That’s the erase zone here: none of those squares can be 3.',
+      p: 'It’s the same for every square in the {beam|box} that’s outside the column. That’s the erase zone here. Top or bottom, the same three 3s have to go.',
       solo: 3,
       beams: [box],
       open: PAIR,

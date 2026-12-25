@@ -599,6 +599,9 @@ describe.each([
       expect(there.every((i) => sees(i, at ?? -1))).toBe(true);
       expect(s.cut).toBeUndefined();
     }
+    // so it's said, and struck, once the question has been asked
+    expect(plain(byId(lesson, 'erase-zone').p)).toContain(`the same three ${String(n)}s have to go`);
+    expect(byId(lesson, 'erase-zone').cut).toEqual(cut);
     expect(cut).toContain(Number(Object.keys(byId(lesson, 'contradiction').trial ?? {})[0]));
     leavesSingle(lesson);
   });
