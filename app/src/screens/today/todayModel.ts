@@ -82,8 +82,6 @@ export function turnOf(s: SaveV1, now = new Date()): Turn {
 export interface DaySquare {
   /** Which day of the run: 1 is its first. */
   day: number;
-  /** Its number, 1 to 9: day 10 starts again at 1. */
-  n: number;
   /** Today, or the day of the week it was or will be. */
   name: string;
   state: 'done' | 'open' | 'later';
@@ -110,8 +108,8 @@ export const dayCounts = (s: SaveV1, now = new Date()): boolean => s.today.strea
 
 /**
  * The run of days, and the three to show: the last two and today, or on the first two days the ones to come. Up to two
- * rest days in a row keep a run going without adding to it, so a practice day says which day of the week it was, and
- * "in a row" is only said when no day was missed.
+ * rest days in a row keep a run going without adding to it, so a practice day says which day of the week it was. The
+ * title is the same before and after today is done, so nothing under it moves: the square says it's done.
  */
 export function dayRun(s: SaveV1, now = new Date()): DayRun {
   const today = localDay(now);
@@ -124,20 +122,17 @@ export function dayRun(s: SaveV1, now = new Date()): DayRun {
         .sort()
         .slice(-before)
     : [];
-  const first = past[0];
-  const whole =
-    first === undefined || Math.round((dayOf(today).getTime() - dayOf(first).getTime()) / 86400000) === before;
   const start = Math.max(1, day - 2);
   return {
     day,
     done,
-    title: done && day > 1 && whole ? `${String(day)} days in a row` : `Day ${String(day)}`,
+    title: `Day ${String(day)}`,
     squares: [0, 1, 2].map((i) => {
       const x = start + i;
       const state = x > day ? 'later' : x === day && !done ? 'open' : 'done';
       const at =
         x < day ? dayOf(past[x - 1] ?? today) : new Date(now.getFullYear(), now.getMonth(), now.getDate() + x - day);
-      return { day: x, n: ((x - 1) % 9) + 1, name: x === day ? 'Today' : weekday(at), state };
+      return { day: x, name: x === day ? 'Today' : weekday(at), state };
     }),
   };
 }
@@ -286,7 +281,7 @@ export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
       const best = spotBest(sp, sp?.level ?? 1);
       return item({ k: 'spot', name: spotName(t), t }, said(r.done) ?? (best ? `best ${secsSay(best)}` : undefined));
     }
-    // today's puzzle; once it's solved, one left open somewhere, or another (fix T8). One that isn't a level's is today's
+    // today's puzzle; once it's solved, one left open somewhere, or the level's next (fix T8). One that isn't a level's is today's
     // when it was played last, or when the level has none open. The puzzle of the day has its own row
     const all = openPuzzles(s).filter((at) => !isExtra(at) || readExtra(s, at.x)?.day !== localDay(now));
     const other =
@@ -300,7 +295,7 @@ export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
     const open = left !== undefined || (!r.done && openAt(s, s.play.level));
     return {
       k: 'play',
-      name: r.done && !open ? 'Another puzzle' : puzzleName(s, at, now),
+      name: puzzleName(s, at, now),
       puzzle: { at, open },
     };
   });

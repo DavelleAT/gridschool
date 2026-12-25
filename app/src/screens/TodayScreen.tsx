@@ -70,12 +70,13 @@ function Days({ run, now, hero, left }: { run: DayRun; now: Date; hero: HeroView
   // tapping today's square goes where today can be filled: a puzzle left open, or what's next
   const next = heroNext(hero);
   return (
-    <ol className="today-row" aria-label="Your days">
-      {run.squares.map(({ day, n, name, state }, i) => {
+    // one size for all three, from the longest number: 8, 9, 10
+    <ol className="today-row" data-digits={String(run.squares.at(-1)?.day).length} aria-label="Your days">
+      {run.squares.map(({ day, name, state }, i) => {
         const inside = (
           <>
             <span className="today-num" aria-hidden="true">
-              {n}
+              {day}
             </span>
             <span className="today-name">{name}</span>
             <span className="sr-only">

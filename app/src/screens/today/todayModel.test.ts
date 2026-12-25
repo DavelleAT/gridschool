@@ -76,7 +76,7 @@ describe('the run of days', () => {
     const days = back.map(key).sort();
     return { ...s, today: { days, streak: { days, did: {} } } };
   };
-  const row = (s: SaveV1) => dayRun(s, now).squares.map((d) => [d.n, d.name, d.state]);
+  const row = (s: SaveV1) => dayRun(s, now).squares.map((d) => [d.day, d.name, d.state]);
 
   it('the first day: today is open, and the next two are still to come', () => {
     expect(dayRun(on(), now)).toMatchObject({ day: 1, done: false, title: 'Day 1' });
@@ -86,7 +86,7 @@ describe('the run of days', () => {
       [3, 'Friday', 'later'],
     ]);
   });
-  it('the first day done keeps its title: one day isn’t a row', () => {
+  it('the first day done keeps its title', () => {
     expect(dayRun(on(0), now)).toMatchObject({ day: 1, done: true, title: 'Day 1' });
   });
   it('the third day, open and then done', () => {
@@ -96,10 +96,11 @@ describe('the run of days', () => {
       [2, 'Tuesday', 'done'],
       [3, 'Today', 'open'],
     ]);
-    expect(dayRun(on(2, 1, 0), now).title).toBe('3 days in a row');
+    // the title stays, so nothing under it moves: the green square says it's done (F8)
+    expect(dayRun(on(2, 1, 0), now).title).toBe('Day 3');
     expect(row(on(2, 1, 0)).at(-1)).toEqual([3, 'Today', 'done']);
   });
-  it('rest days keep the run and don’t count: each square says its own day, and nothing says "in a row"', () => {
+  it('rest days keep the run and don’t count: each square says its own day', () => {
     expect(row(on(5, 3))).toEqual([
       [1, 'Friday', 'done'],
       [2, 'Sunday', 'done'],
@@ -110,11 +111,12 @@ describe('the run of days', () => {
   it('three days missed ends the run: day 1 again', () => {
     expect(dayRun(on(6, 5, 4), now)).toMatchObject({ day: 1, title: 'Day 1' });
   });
-  it('day 10 is a 1 again, and day 82 starts a second board', () => {
+  it('the squares say the real day, and day 82 starts a second board (F3)', () => {
     const days = (n: number) => Array.from({ length: n }, (_, i) => i);
-    expect(row(on(...days(10))).map((x) => x[0])).toEqual([8, 9, 1]);
-    expect(dayRun(on(...days(81)), now).title).toBe('81 days in a row');
-    expect(dayRun(on(...days(82)), now).title).toBe('82 days in a row');
+    expect(row(on(...days(10))).map((x) => x[0])).toEqual([8, 9, 10]);
+    expect(row(on(...days(120))).map((x) => x[0])).toEqual([118, 119, 120]);
+    expect(dayRun(on(...days(81)), now).title).toBe('Day 81');
+    expect(dayRun(on(...days(82)), now).title).toBe('Day 82');
     expect(dayBoards(81)).toEqual({ filled: 81, full: 0 });
     expect(dayBoards(82)).toEqual({ filled: 1, full: 1 });
     expect(dayBoards(163)).toEqual({ filled: 1, full: 2 });
@@ -271,10 +273,10 @@ describe('Today’s puzzle row (T8)', () => {
   it('today’s solved: the puzzle still open is the row', () => {
     expect(puzzle(played())).toMatchObject({ name: 'Expert puzzle', puzzle: { at: 3, open: true } });
   });
-  it('today’s solved and nothing open: another one', () => {
+  it('today’s solved and nothing open: the next one, by its level (T2)', () => {
     const s = played();
     const none = { ...s, play: { ...s.play, level: 0 as const, games: { 'play:0:0': board(NOW - 60000) } } };
-    expect(puzzle(none)).toMatchObject({ name: 'Another puzzle', puzzle: { at: 0, open: false } });
+    expect(puzzle(none)).toMatchObject({ name: 'Easy puzzle', puzzle: { at: 0, open: false } });
   });
   // A12 (bugs-codex #9)
   it('a solved puzzle replaced by a new one leaves the open ones, the last chosen first', () => {

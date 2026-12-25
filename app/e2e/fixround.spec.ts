@@ -139,9 +139,7 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('Today: a rest day keeps the run and isn’t counted: each square names its own day, and nothing says "in a row"', async ({
-  page,
-}) => {
+test('Today: a rest day keeps the run and isn’t counted: each square names its own day', async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 13, 12, 0, 0));
   const run = (days: string[]) => (s: SaveV1) => {
     s.app.intro = 'done';
@@ -154,7 +152,7 @@ test('Today: a rest day keeps the run and isn’t counted: each square names its
   await expect(page.locator('.today-name')).toHaveText(['Thursday', 'Saturday', 'Today']);
   // none off (Codex C19)
   await open(page, 'today', 'light', run(['2026-12-11', '2026-12-12', '2026-12-13']));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 days in a row');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Day 3');
   // three days missed: the run is over, and today is day 1 of a new one
   await open(page, 'today', 'light', run(['2026-12-08', '2026-12-09']));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Day 1');

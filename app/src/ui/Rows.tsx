@@ -37,7 +37,9 @@ export function ItemRow({ title, note, say, pic, onClick, href }: ItemRowProps) 
       <span className="ui-item-text">
         {say ? <span className="sr-only">{say} </span> : null}
         {title}
-        {note ? <small> {note}</small> : null}
+        {/* the space is outside: beside a picture the small words are a box of their own, which would drop it */}
+        {note ? ' ' : null}
+        {note ? <small>{note}</small> : null}
       </span>
       {pic === undefined ? null : <SkillPic t={pic} />}
       <IconChevron />

@@ -591,11 +591,11 @@ test('the first sudoku: a wrong number, a hint, then solved: Today moves on', as
   await expect(page.locator('.board-solved')).toHaveCount(1);
   await expect(page.locator('.number-pad')).toHaveCount(0);
   const vp = page.viewportSize() ?? { width: 402, height: 874 };
-  for (const name of ['Learn to scan', 'Today']) {
+  for (const name of ['Start Scanning', 'Today']) {
     const b = await page.getByRole('link', { name, exact: true }).boundingBox();
     expect(b && b.y + b.height, `${name} on screen (D10)`).toBeLessThanOrEqual(vp.height);
   }
-  await expect(page.getByRole('link', { name: 'Learn to scan' })).toHaveAttribute('href', /#\/learn\/scan$/);
+  await expect(page.getByRole('link', { name: 'Start Scanning' })).toHaveAttribute('href', /#\/learn\/scan$/);
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page).toHaveURL(/#\/today$/);
   await expect(page.getByRole('heading', { name: 'How sudoku works' })).toHaveCount(0);
@@ -684,7 +684,7 @@ test('Today: the run of days, what’s next with its picture, its parts and one 
   page,
 }) => {
   await open(page, '#/today', MID);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 days in a row');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Day 3');
   await expect(page.locator('.today-num')).toHaveText(['1', '2', '3']);
   await expect(page.locator('.today-sq.is-done')).toHaveCount(3);
   const next = page.locator('.today-next');
@@ -719,16 +719,50 @@ const dayDone = (days: number): Seed => ({
     did: { [day(0)]: ['play', 'lesson'] },
   },
 });
+for (const days of [9, 38, 100, 388])
+  test(`Today, day ${String(days)}: the real number fits its square at every size (F3)`, async ({ page }) => {
+    test.skip(isLaptop(page), 'the sizes are set here: once is enough');
+    await open(page, '#/today', dayDone(days));
+    await expect(page.locator('.today-num').last()).toHaveText(String(days));
+    for (const [w, h] of [
+      [320, 568],
+      [375, 667],
+      [402, 812],
+      [844, 390],
+      [1280, 800],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      const over = await page.locator('.today-num').evaluateAll(
+        (all) =>
+          all.filter((e) => {
+            const [n, sq] = [e.getBoundingClientRect(), (e.parentElement ?? e).getBoundingClientRect()];
+            return n.left < sq.left + 4 || n.right > sq.right - 4 || n.top < sq.top || n.bottom > sq.bottom;
+          }).length,
+      );
+      expect(over, `${String(w)}x${String(h)}`).toBe(0);
+    }
+  });
+test('Today: nothing moves once the day is done: the title stays (F8)', async ({ page }) => {
+  const did = dayDone(5) as { streak: { days: string[] } };
+  await open(page, '#/today', { ...did, streak: { days: did.streak.days.slice(0, -1), did: {} } });
+  const top = (p: Page) => p.locator('.today-row').evaluate((e) => e.getBoundingClientRect().bottom);
+  await expect(page.locator('.today-sq.is-open')).toHaveCount(1);
+  const before = await top(page);
+  const later = await page.context().newPage();
+  await open(later, '#/today', did);
+  await expect(later.locator('.today-sq.is-open')).toHaveCount(0);
+  expect(await top(later)).toBe(before);
+});
 for (const [days, filled, boards, numbers] of [
   [3, 3, 0, ['1', '2', '3']],
-  [81, 81, 0, ['7', '8', '9']],
-  [82, 1, 1, ['8', '9', '1']],
+  [81, 81, 0, ['79', '80', '81']],
+  [82, 1, 1, ['80', '81', '82']],
 ] as const)
   test(`Today, day ${String(days)} all done: nothing is left open, and the run is a board of days`, async ({
     page,
   }) => {
     await open(page, '#/today', dayDone(days));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${String(days)} days in a row`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Day ${String(days)}`);
     await expect(page.locator('.today-num')).toHaveText([...numbers]);
     await expect(page.locator('.today-board > i')).toHaveCount(81);
     await expect(page.locator('.today-board > .is-on')).toHaveCount(filled);

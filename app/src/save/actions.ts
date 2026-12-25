@@ -70,6 +70,12 @@ export const markIntro =
     return { ...s, app: { ...s.app, welcomed: true, intro } };
   };
 
+/** How sudoku works was finished, its sudoku too. The first time, that's the day's work, on the day it was finished. */
+export const finishIntro =
+  (now = new Date()): Recipe =>
+  (s) =>
+    s.app.intro === 'done' ? s : markPractice('lesson', true, now)(markIntro('done')(s));
+
 /**
  * Start over from scratch (About): lessons, streak, puzzles and stats go, and the app opens on Welcome again.
  * Settings stay, as in the live app, and so does having met the Sound switch. The save's rev and meta carry on (it's the same device's save).

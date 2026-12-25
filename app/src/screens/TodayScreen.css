@@ -8,6 +8,17 @@
   padding-top: calc(var(--safe-t) + 8px);
 }
 
+/* longer days are smaller: two digits, three, and a run of a thousand */
+.today-row[data-digits='2'] {
+  --today-num: 0.142;
+}
+.today-row[data-digits='3'] {
+  --today-num: 0.1;
+}
+.today-row[data-digits='4'] {
+  --today-num: 0.076;
+}
+
 /* ---- three days: done is green, today is pink until something's done, the ones to come are faint ---- */
 .today-row {
   display: grid;
@@ -37,7 +48,7 @@
 }
 .today-num {
   margin-top: -0.1em;
-  font: 800 calc(var(--w) * 0.235) / 1 var(--num);
+  font: 800 calc(var(--w) * var(--today-num, 0.235)) / 1 var(--num);
   transition: transform var(--t-back) var(--spring);
 }
 .today-name {

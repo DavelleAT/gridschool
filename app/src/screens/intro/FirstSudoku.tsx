@@ -182,7 +182,7 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
         given={start.given}
         last={last}
         sound={<SoundOnce n={st.values[last]} />}
-        main={{ label: 'Learn to scan', href: lessonHref('scan') }}
+        main={{ label: 'Start Scanning', href: lessonHref('scan') }}
         other={{ label: 'Today', href: todayHref() }}
       >
         <FocusedTitle>Solved</FocusedTitle>

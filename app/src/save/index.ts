@@ -18,6 +18,7 @@ export { RESTORE_MESSAGES } from './backup';
 export type { ProgressSummary } from './backup';
 export {
   didToday,
+  finishIntro,
   kindStreak,
   markIntro,
   markPractice,

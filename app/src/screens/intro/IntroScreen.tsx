@@ -1,8 +1,8 @@
 // How sudoku works, #/intro/1 to #/intro/10: nine steps on the lessons' stage (IntroSteps), then a first sudoku to finish
-// (FirstSudoku). Finishing it, or skipping, is recorded in the save, so Today opens on a lesson instead. The x goes back
-// to where it was opened from: Welcome, Today or Settings.
+// (FirstSudoku). Finishing it, or skipping, is recorded in the save, so Today opens on a lesson instead; finishing
+// it the first time is also that day's work. The x goes back to where it was opened from: Welcome, Today or Settings.
 import { useState } from 'react';
-import { getSaveStore, markIntro, useSaveActions } from '../../save';
+import { finishIntro, getSaveStore, markIntro, useSaveActions } from '../../save';
 import { closeBack, navigate, useRoute } from '../../shell/router';
 import { useToast } from '../../ui/useToast';
 import { FirstSudoku } from './FirstSudoku';
@@ -24,7 +24,7 @@ export default function IntroScreen() {
       <FirstSudoku
         onClose={close}
         onDone={() => {
-          save.update(markIntro('done'));
+          save.update(finishIntro());
         }}
       />
     );
