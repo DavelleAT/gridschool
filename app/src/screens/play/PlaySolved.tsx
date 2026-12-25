@@ -172,7 +172,8 @@ export function PlaySolved({ game, onNew }: Props) {
                   Solved
                 </h1>
               )}
-              <h2 className="play-won-can">This puzzle can use</h2>
+              {/* the coach may not know a step of a puzzle typed in or sent */}
+              {route.uses.length ? <h2 className="play-won-can">This puzzle can use</h2> : null}
             </>
           )}
         </div>
@@ -218,8 +219,8 @@ function Time({ game }: { game: PlayGame }) {
         {clock(game.elapsed)}
         {best ? <span className="stage-time-old">{old}</span> : null}
       </h1>
-      {/* a skill's own puzzle has no best times */}
-      {game.skill !== undefined ? null : helped ? (
+      {/* only a level's puzzle has best times */}
+      {game.skill !== undefined || game.extra !== undefined ? null : helped ? (
         <p>No best time with a hint.</p>
       ) : best ? (
         <p>New best</p>

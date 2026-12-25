@@ -11,9 +11,11 @@ import './ScreenHeader.css';
 interface Props {
   title: string;
   leading?: ReactNode;
+  /** at the right end, beside the title */
+  action?: ReactNode;
 }
 
-export function ScreenHeader({ title, leading }: Props) {
+export function ScreenHeader({ title, leading, action }: Props) {
   useEffect(takeTitleFocus, []);
   const kind = leading ? 'back' : 'page';
   return (
@@ -24,6 +26,7 @@ export function ScreenHeader({ title, leading }: Props) {
           {title}
         </h1>
       </div>
+      {action}
     </header>
   );
 }

@@ -11,7 +11,7 @@ import {
   type Technique,
   type TodayHero,
 } from '../../engine';
-import { didToday, hasNoProgress, kindStreak, localDay, readPlayGame } from '../../save';
+import { didToday, extraPlaying, hasNoProgress, kindStreak, localDay, readExtra, readPlayGame } from '../../save';
 import type { Level, LessonProgress, LessonStage, SaveV1, SpotProgress } from '../../save';
 import {
   lessonNext,
@@ -26,7 +26,8 @@ import {
 } from '../learn/model';
 import { secsSay } from '../learn/spotTime';
 import { levelName } from '../play/model';
-import type { Place } from '../play/openPuzzle';
+import { extraTitle, openExtraGames } from '../play/extraPuzzle';
+import { isExtra, type Place } from '../play/openPuzzle';
 import { openSkill, skillPuzzleName } from '../play/skillPuzzle';
 
 // The save keeps a Spot answer's yes as number | null (the live app's own data); the engine's type says number. The
@@ -241,17 +242,21 @@ export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
       const best = spotBest(sp, sp?.level ?? 1);
       return item({ k: 'spot', name: spotName(t), t }, said(r.done) ?? (best ? `best ${secsSay(best)}` : undefined));
     }
-    // today's puzzle; once it's solved, one left open somewhere, or another (fix T8). The one for a skill is today's
-    // when it was played last, or when the level has none open
-    const all = openPuzzles(s);
-    const skill = all[0] === 'skill' || (!openAt(s, s.play.level) && all.includes('skill'));
-    const left = r.done ? all[0] : skill ? 'skill' : undefined;
+    // today's puzzle; once it's solved, one left open somewhere, or another (fix T8). One that isn't a level's is today's
+    // when it was played last, or when the level has none open. The puzzle of the day has its own row
+    const all = openPuzzles(s).filter((at) => !isExtra(at) || readExtra(s, at.x)?.day !== localDay(now));
+    const other =
+      typeof all[0] !== 'number'
+        ? all[0]
+        : openAt(s, s.play.level)
+          ? undefined
+          : all.find((at) => typeof at !== 'number');
+    const left = r.done ? all[0] : other;
     const at = left ?? s.play.level;
     const open = left !== undefined || (!r.done && openAt(s, s.play.level));
-    const p = at === 'skill' ? openSkill(s) : null;
     return {
       k: 'play',
-      name: r.done && !open ? 'Another puzzle' : p ? skillPuzzleName(p.t) : `${levelName(Number(at))} puzzle`,
+      name: r.done && !open ? 'Another puzzle' : puzzleName(s, at, now),
       puzzle: { at, open },
     };
   });
@@ -259,6 +264,17 @@ export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
   return { items, allDone };
 }
 const item = (x: TodayItem, note: string | undefined): TodayItem => (note ? { ...x, note } : x);
+
+/** "Easy puzzle", "X-Wing puzzle", "Puzzle sent to you". */
+function puzzleName(s: SaveV1, at: Place, now: Date): string {
+  if (isExtra(at)) {
+    const p = readExtra(s, at.x);
+    return p ? extraTitle(p, now) : '';
+  }
+  if (at !== 'skill') return `${levelName(at)} puzzle`;
+  const p = openSkill(s);
+  return p ? skillPuzzleName(p.t) : '';
+}
 
 const openAt = (s: SaveV1, L: number): boolean => {
   const g = readPlayGame(s, L);
@@ -268,5 +284,9 @@ const openAt = (s: SaveV1, L: number): boolean => {
 export function openPuzzles(s: SaveV1): Place[] {
   const levels = ([s.play.level, 0, 1, 2, 3] as Level[]).filter((L, i, all) => all.indexOf(L) === i && openAt(s, L));
   const p = openSkill(s);
-  return !p ? levels : p.playing ? ['skill', ...levels] : [...levels, 'skill'];
+  const taught: Place[] = !p ? levels : p.playing ? ['skill', ...levels] : [...levels, 'skill'];
+  const last = extraPlaying(s);
+  const others = openExtraGames(s).map((x): Place => ({ x: x.name }));
+  const isLast = (at: Place) => isExtra(at) && at.x === last;
+  return [...others.filter(isLast), ...taught, ...others.filter((at) => !isLast(at))];
 }

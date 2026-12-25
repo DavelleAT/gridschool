@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { MAIN, PUZZLE_SKILLS, readSkillGiven, skillPuzzle, type Board, type Technique } from '../../engine';
 import {
   readSkillPuzzle,
+  setExtraPlaying,
   skillCounts,
+  skillPlaying,
   startSkillPuzzle,
   type PlayGameSave,
   type PlayMode,
@@ -78,8 +80,10 @@ export const nextOf = (s: SaveV1, t: Technique): number => skillCounts(s).n[idOf
 /** The change that starts a skill's next puzzle, once its numbers are here. */
 export async function newSkillPuzzle(s: SaveV1, t: Technique, mode: PlayMode): Promise<Recipe> {
   const given = await download(skillPuzzle(t, nextOf(s, t)));
-  return startSkillPuzzle(idOf(t), given.join(''), mode);
+  return (now) => setExtraPlaying(null)(startSkillPuzzle(idOf(t), given.join(''), mode)(now));
 }
+/** The one left open is the one played last. */
+export const chooseSkill: Recipe = (s) => setExtraPlaying(null)(skillPlaying(true)(s));
 
 /** "X-Wings", "naked pairs", "Simple Coloring": a skill's name for the puzzles that need it. */
 export const manyOf = (t: Technique): string => {

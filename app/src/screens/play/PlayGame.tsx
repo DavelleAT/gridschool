@@ -6,7 +6,7 @@ import { DownloadError } from '../states/DownloadError';
 import { Waiting } from '../states/Waiting';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, type PlayGame as Game } from '../../engine';
-import { RESTORE_MESSAGES, getSaveStore, useSaveStatus, useSettings } from '../../save';
+import { RESTORE_MESSAGES, getSaveStore, readExtra, useSaveStatus, useSettings } from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
 import { IconButton } from '../../ui/IconButton';
@@ -40,8 +40,9 @@ import { hintView } from './hintView';
 import { doneOpenIntent, peekOpenIntent } from './intent';
 import { PlayPaused } from './PlayPaused';
 import { PlaySolved } from './PlaySolved';
-import { usePlayGame, type PlayApi } from './usePlayGame';
+import { usePlayGame, type PlayApi, type Which } from './usePlayGame';
 import type { LevelIndex } from './model';
+import { extraTitle } from './extraPuzzle';
 import { newSkillPuzzle, skillPuzzleName } from './skillPuzzle';
 
 function useOpenIntent() {
@@ -59,9 +60,12 @@ function PlayTimer({ source }: { source: ReturnType<typeof usePlayGame>['clock']
   );
 }
 
-/** "Hard puzzle", or "X-Wing puzzle" for a skill's own. */
-const nameOfPuzzle = (g: Game): string =>
-  g.skill === undefined ? `${levelName(g.L)} puzzle` : skillPuzzleName(g.skill);
+/** "Hard puzzle", "X-Wing puzzle" for a skill's own, or "Puzzle of the day". */
+const nameOfPuzzle = (g: Game): string => {
+  const extra = g.extra === undefined ? null : readExtra(getSaveStore().get(), g.extra);
+  if (extra) return extraTitle(extra);
+  return g.skill === undefined ? `${levelName(g.L)} puzzle` : skillPuzzleName(g.skill);
+};
 
 /** The line under the board, about the square or the hint you're on. */
 const wordsOf = (g: Game, { why, nudge }: PlayApi, showMistakes: boolean) =>
@@ -74,11 +78,11 @@ const canAskWhy = (g: Game, showMistakes: boolean) =>
 /** The square you picked, on the board as it was then: a number put in since makes it another one. */
 const pickOf = (b: readonly number[], i: number) => `${b.join('')}:${String(i)}`;
 
-export function PlayGame({ skill = false }: { skill?: boolean }) {
+export function PlayGame({ which = 'level' }: { which?: Which }) {
   const intent = useOpenIntent();
   const [settings] = useSettings();
   const status = useSaveStatus();
-  const api = usePlayGame(intent, skill);
+  const api = usePlayGame(intent, which);
   const [read, setRead] = useState('');
   const [picked, setPicked] = useState('');
   const { game: g, prefs } = api;
@@ -99,7 +103,7 @@ export function PlayGame({ skill = false }: { skill?: boolean }) {
     if (api.mistake) mention();
   }, [api.mistake]);
 
-  // a puzzle that isn't there (none open at this difficulty, or for a skill): back to setup
+  // a puzzle that isn't there (none open at this difficulty or for a skill, or one that has ended): back to setup
   useEffect(() => {
     if (api.phase === 'none') navigate('play');
   }, [api.phase]);
@@ -111,6 +115,11 @@ export function PlayGame({ skill = false }: { skill?: boolean }) {
 
   const startNew = () => {
     if (!g) return;
+    if (g.extra !== undefined) {
+      // there's no next one of these: Play has what to start
+      navigate('play');
+      return;
+    }
     api.startFresh(
       g.skill === undefined
         ? startNewPuzzle(g.L as LevelIndex, g.mode)

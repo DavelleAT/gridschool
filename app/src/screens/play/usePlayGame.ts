@@ -10,6 +10,7 @@ import {
   playNoCheck,
   playWhy,
   savePlay,
+  startExtraPlay,
   startPlay,
   startSkillPlay,
   wholeSecs,
@@ -20,8 +21,10 @@ import {
   getSaveStore,
   markPractice,
   readPlayGame,
+  recordExtraSolve,
   recordSkillSolve,
   recordSolve,
+  setExtraGame,
   setPlayGame,
   setSkillGame,
   useSave,
@@ -45,6 +48,7 @@ import {
   toSave,
   whyWrong,
 } from './model';
+import { savedExtra } from './extraPuzzle';
 import { savedSkill } from './skillPuzzle';
 import { idOf } from '../learn/model';
 
@@ -61,11 +65,18 @@ export type NoteModeChoice = 'off' | 'notes' | 'corner' | 'center';
 const finishes = (units: readonly UnitName[]) =>
   units.length ? `That finishes ${units.map((u) => 'a ' + u).join(' and ')}.` : '';
 
-/** Which puzzle that is in the save: a level's by its place in the library, a skill's by its numbers. */
+/** Which puzzle a page plays: the level's, the one for a skill, or one from elsewhere by its name. */
+export type Which = 'level' | 'skill' | { extra: string };
+/** Which one that is in the save: a level's by its place in the library, a skill's by its numbers. */
 const placeOf = (g: PlayGame): string =>
-  g.skill === undefined ? `${String(g.L)}:${String(g.s)}` : `${idOf(g.skill)}:${g.given.join('')}`;
-/** The one to open: the level's, or the one for a skill. '' for none. */
-function openAt(s: SaveV1, skill: boolean): string {
+  g.extra !== undefined
+    ? `x:${g.extra}`
+    : g.skill === undefined
+      ? `${String(g.L)}:${String(g.s)}`
+      : `${idOf(g.skill)}:${g.given.join('')}`;
+/** The one to open; '' for none. */
+function openAt(s: SaveV1, skill: boolean, extra: string | null): string {
+  if (extra !== null) return savedExtra(s, extra) ? `x:${extra}` : '';
   if (skill) {
     const p = savedSkill(s);
     return p ? `${p.id}:${p.text}` : '';
@@ -73,7 +84,13 @@ function openAt(s: SaveV1, skill: boolean): string {
   const cur = s.play.cur[s.play.level] ?? -1;
   return cur < 0 ? '' : `${String(s.play.level)}:${String(cur)}`;
 }
-async function load(s: SaveV1, skill: boolean, prefs: PlayPreferences): Promise<PlayGame> {
+async function load(s: SaveV1, skill: boolean, extra: string | null, prefs: PlayPreferences): Promise<PlayGame> {
+  if (extra !== null) {
+    const p = savedExtra(s, extra);
+    if (!p) throw new Error('No such puzzle');
+    const puzzle = { given: p.board, solution: p.solution };
+    return startExtraPlay(extra, puzzle, p.game?.mode ?? s.play.mode, prefs, p.game ? fromSave(p.game) : undefined);
+  }
   if (skill) {
     const p = savedSkill(s);
     if (!p) throw new Error('No puzzle for a skill');
@@ -86,11 +103,15 @@ async function load(s: SaveV1, skill: boolean, prefs: PlayPreferences): Promise<
 }
 /** Its game in the save: written, or with null dropped (Start over). */
 const keep = (g: PlayGame, saved: ReturnType<typeof toSave> | null): Recipe =>
-  g.skill !== undefined
-    ? setSkillGame(idOf(g.skill), g.given.join(''), saved)
-    : saved
-      ? setPlayGame(g.L, g.s, saved)
-      : restartPuzzle(g.L, g.s);
+  g.extra !== undefined
+    ? setExtraGame(g.extra, saved, Date.now())
+    : g.skill !== undefined
+      ? setSkillGame(idOf(g.skill), g.given.join(''), saved)
+      : saved
+        ? setPlayGame(g.L, g.s, saved)
+        : restartPuzzle(g.L, g.s);
+/** A puzzle at a level has a best time; no other does. */
+const atLevel = (g: PlayGame): boolean => g.skill === undefined && g.extra === undefined;
 
 function createClock() {
   let elapsed = 0;
@@ -152,11 +173,12 @@ export interface PlayApi {
   restart: () => void;
 }
 
-/** `skill`: the puzzle for a skill, not the level's. */
-export function usePlayGame(intent: OpenIntent, skill = false): PlayApi {
+export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi {
+  const skill = which === 'skill',
+    extra = typeof which === 'object' ? which.extra : null;
   const status = useSaveStatus();
   const [settings] = useSettings();
-  const at = useSave((s) => openAt(s, skill));
+  const at = useSave((s) => openAt(s, skill, extra));
   const lessons = useSave((s) => s.learn.lessons);
   const prefs = playPrefs(settings, lessons);
   const prefsRef = useRef(prefs);
@@ -217,7 +239,7 @@ export function usePlayGame(intent: OpenIntent, skill = false): PlayApi {
     // the same puzzle loading again (this tab lost or took the claim): keep what's on screen, board or Paused
     const shown = gameRef.current;
     const pause = shown && placeOf(shown) === at ? shown.paused : intentRef.current === 'paused';
-    void download(load(getSaveStore().get(), skill, prefsRef.current)).then(
+    void download(load(getSaveStore().get(), skill, extra, prefsRef.current)).then(
       (g) => {
         if (!live) return;
         if (!g.data.finished) g.paused = pause;
@@ -236,7 +258,7 @@ export function usePlayGame(intent: OpenIntent, skill = false): PlayApi {
     return () => {
       live = false;
     };
-  }, [at, skill, canSave, persist, setGame, cameBack, attempt]);
+  }, [at, skill, extra, canSave, persist, setGame, cameBack, attempt]);
 
   // ---------------------------------------------------------------- the clock
   // It runs while the puzzle is on screen, open, not paused, and this tab saves.
@@ -318,14 +340,17 @@ export function usePlayGame(intent: OpenIntent, skill = false): PlayApi {
       if (solving) {
         const secs = wholeSecs(next.elapsed / 1000),
           helped = next.data.hints.length > 0;
-        // a skill's puzzle counts as solved, and has no best time
-        store.update(next.skill === undefined ? recordSolve(next.L, secs, helped) : recordSkillSolve);
+        store.update(
+          atLevel(next)
+            ? recordSolve(next.L, secs, helped)
+            : next.extra === undefined
+              ? recordSkillSolve
+              : recordExtraSolve,
+        );
         store.update(markPractice('play'));
         store.update(tipSeen);
         const was = next.data.was;
-        feedback(
-          next.skill === undefined && !helped && (was === null || was === undefined || secs < was) ? 'best' : 'solved',
-        );
+        feedback(atLevel(next) && !helped && (was === null || was === undefined || secs < was) ? 'best' : 'solved');
       }
     },
     [persist, setGame],

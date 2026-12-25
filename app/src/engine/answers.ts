@@ -158,6 +158,8 @@ export type Verdict =
   | { k: 'clash'; at: number[] }
   /** fewer than 17 numbers: no sudoku has one answer then */
   | { k: 'few'; n: number }
+  /** no empty square: there's nothing to solve */
+  | { k: 'full' }
   | { k: 'ready'; solution: Board }
   /** `one`: every number that, taken out, leaves the rest an answer: if one is wrong, it's one of these. Null: it gave
    *  up looking */
@@ -174,6 +176,7 @@ export function* judge(b: readonly number[]): Generator<Verdict | undefined, Ver
   if (at.length) return { k: 'clash', at };
   const n = b.filter(Boolean).length;
   if (n < FEWEST) return { k: 'few', n };
+  if (n > 80) return { k: 'full' };
   const { found, sure } = yield* searchAnswers(b);
   const [first, second] = found;
   if (first && !second) return sure ? { k: 'ready', solution: first } : { k: 'unsure' };

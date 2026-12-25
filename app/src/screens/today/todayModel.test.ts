@@ -1,9 +1,28 @@
 // What Today shows: the run of days (rest days, a run that ended, day 82), what's next and how its button says it, and
 // the list, which draws only on mastered skills and never leaves a solved day open.
 import { describe, expect, it } from 'vitest';
-import { IDS, ORDER, S, hasSpot, keepDeal, readBoard, solutions, startKeep, type Technique } from '../../engine';
+import {
+  IDS,
+  ORDER,
+  S,
+  hasSpot,
+  keepDeal,
+  puzzleCode,
+  readBoard,
+  solutions,
+  startKeep,
+  type Technique,
+} from '../../engine';
 import { SKILL_PUZZLES } from '../../engine/skill-puzzles';
-import { setSkillGame, skillPlaying, startSkillPuzzle } from '../../save';
+import {
+  extraName,
+  localDay,
+  setExtraPlaying,
+  setSkillGame,
+  skillPlaying,
+  startExtra,
+  startSkillPuzzle,
+} from '../../save';
 import type { LessonProgress, PlayGameSave, SaveV1 } from '../../save';
 import { markPractice } from '../../save/actions';
 import { startNewPuzzle } from '../play/model';
@@ -269,6 +288,39 @@ describe('Today’s puzzle row (T8)', () => {
     expect(puzzle({ ...s, today: { days: [], streak: { days: [], did: {} } } })).toMatchObject({
       name: 'Expert puzzle',
       puzzle: { at: 3, open: true },
+    });
+  });
+
+  describe('one typed in, sent or of the day', () => {
+    const now = new Date(NOW);
+    const board = readBoard(SKILL_PUZZLES[S.XWING]?.[0] ?? '').join('');
+    const begin = (kind: 'own' | 'sent' | 'day', day: string | null = null) =>
+      startExtra({
+        name: extraName(puzzleCode(board), day),
+        kind,
+        mode: 'coach',
+        now: NOW,
+        today: localDay(now),
+        end: null,
+      });
+    const at = (day: string | null = null) => ({ x: extraName(puzzleCode(board), day) });
+
+    it('played last: it’s the row, and first on Play', () => {
+      const s = begin('sent')(played());
+      expect(puzzle(s)).toMatchObject({ name: 'Puzzle sent to you', puzzle: { at: at(), open: true } });
+      expect(openPuzzles(s)).toEqual([at(), 3]);
+    });
+    it('a level’s played since: the level’s first, and nothing is ended', () => {
+      const s = setExtraPlaying(null)(begin('own')(played()));
+      expect(puzzle(s)).toMatchObject({ name: 'Expert puzzle' });
+      expect(openPuzzles(s)).toEqual([3, at()]);
+    });
+    it('today’s puzzle of the day has its own row, so it isn’t listed twice; an earlier day’s is', () => {
+      const today = localDay(now);
+      const s = begin('day', today)(played());
+      expect(puzzle(s)).toMatchObject({ name: 'Expert puzzle' });
+      expect(openPuzzles(s)).toEqual([at(today), 3]);
+      expect(puzzle(begin('day', '2026-12-01')(played()))).toMatchObject({ name: 'December 1' });
     });
   });
 

@@ -1,17 +1,17 @@
 // Play is a column: a puzzle for the newest skill you've learned, then the four levels, one under another. The chosen one's
 // square grows into a box and the top of its next puzzle deals itself out beside it. A level whose puzzles can use skills
 // you haven't learned wears its own dark tone, and can still be started. Before a skill is learned there's no row for one.
-// A puzzle left open comes first, with a small picture of its board; a level keeps one puzzle at a time, and so do the
-// skills together, so any others left open are rows under it, and starting over one asks first. With one open, both parts
-// draw in (Play.css, .play-open), so the new puzzle's button still shows above the tab bar.
-import { useState, type CSSProperties } from 'react';
+// Puzzles left open come first, each with a small picture of its board, in one strip to swipe: ten take the height of one.
+// A level keeps one puzzle at a time, and so do the skills together, so starting over one asks first; those typed in, sent
+// or of the day never end another. With any open, both parts draw in (Play.css, .play-open), so the new puzzle's button
+// still shows above the tab bar.
+import { useId, useState, type CSSProperties } from 'react';
 import { LEVEL_SKILLS, type Technique } from '../../engine';
 import { aN, numWord } from '../../engine/words';
 import { useSave, useSaveStatus, useSettings, type PlayMode } from '../../save';
 import { announce } from '../../ui/announce';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { ItemRow } from '../../ui/Rows';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Segmented } from '../../ui/Switch';
 import { SkillPic } from '../../ui/SkillPic';
@@ -20,9 +20,10 @@ import { useToast } from '../../ui/useToast';
 import { nameInText, nameOf } from '../learn/model';
 import { openPuzzles } from '../today/todayModel';
 import { clock, clockWords, levelName, LEVELS, startNewPuzzle, type LevelIndex } from './model';
-import { useGiven, useOpen, useOpenPuzzle, type Place } from './openPuzzle';
-import { manyOf, newestSkill, newSkillPuzzle, nextOf, openSkill, useNextSkillPuzzle } from './skillPuzzle';
+import { isExtra, nameOfPlace, placeKey, useGiven, useOpen, useOpenPuzzle, type Place } from './openPuzzle';
+import { manyOf, newestSkill, newSkillPuzzle, nextOf, useNextSkillPuzzle } from './skillPuzzle';
 import { knownSkills } from './skills';
+import { typeHref } from '../links';
 import { OtherTab } from '../OtherTab';
 
 const HOW: { value: PlayMode; label: string }[] = [
@@ -30,22 +31,19 @@ const HOW: { value: PlayMode; label: string }[] = [
   { value: 'free', label: 'On my own' },
 ];
 const ALL: readonly LevelIndex[] = [0, 1, 2, 3];
+/** What a new puzzle can be started for here. */
+type Pick = LevelIndex | 'skill';
 
-/** What a puzzle left open is called: its level, or the skill it's for. */
-function useNameOf(at: Place): string {
-  const skill = useSave((s) => openSkill(s)?.t);
-  return at === 'skill' ? (skill === undefined ? '' : nameOf(skill)) : levelName(at);
-}
-
-/** The puzzle left open: its board, small, with your numbers green, then how far it is. */
+/** A puzzle left open: its board, small, with your numbers green, then how far it is. */
 function Resume({ at, onOpen }: { at: Place; onOpen: () => void }) {
   const left = useOpenPuzzle(at);
-  const name = useNameOf(at);
+  const name = useSave((s) => nameOfPlace(s, at));
   const [{ showTimer }] = useSettings();
+  const id = useId();
   if (!left) return null;
   const { board, given, done, elapsed } = left;
   return (
-    <section className="play-resume" aria-labelledby="play-resume-level">
+    <section className="play-resume" aria-labelledby={id}>
       <div className="play-resume-row">
         <div className="play-mini" aria-hidden="true">
           {board.map((n, i) => (
@@ -55,7 +53,9 @@ function Resume({ at, onOpen }: { at: Place; onOpen: () => void }) {
           ))}
         </div>
         <div className="play-resume-side">
-          <h2 id="play-resume-level">{name}</h2>
+          <h2 id={id} className={isExtra(at) ? 'is-long' : undefined}>
+            {name}
+          </h2>
           <div className="play-resume-facts">
             <p>{done}</p>
             {showTimer ? (
@@ -65,16 +65,13 @@ function Resume({ at, onOpen }: { at: Place; onOpen: () => void }) {
               </p>
             ) : null}
           </div>
-          <Button onClick={onOpen} aria-describedby="play-resume-level">
+          <Button onClick={onOpen} aria-describedby={id}>
             Keep playing
           </Button>
         </div>
       </div>
     </section>
   );
-}
-function Other({ at, onOpen }: { at: Place; onOpen: () => void }) {
-  return <ItemRow say="Keep playing:" title={useNameOf(at)} note={useOpenPuzzle(at)?.done} onClick={onOpen} />;
 }
 
 /** The top of the next puzzle: its first three rows, from the fourth column on; `whole` with a puzzle open, when its box
@@ -106,8 +103,8 @@ function SkillDeal({ t, whole }: { t: Technique; whole: boolean }) {
 interface ColumnProps {
   /** the newest skill that has puzzles, for the top row */
   skill: Technique | null;
-  value: Place;
-  onChange: (at: Place) => void;
+  value: Pick;
+  onChange: (at: Pick) => void;
   whole: boolean;
 }
 function Column({ skill, value, onChange, whole }: ColumnProps) {
@@ -115,7 +112,7 @@ function Column({ skill, value, onChange, whole }: ColumnProps) {
   const best = useSave((s) => s.stats.best);
   const known = knownSkills(useSave((s) => s));
   const [{ showTimer }] = useSettings();
-  const { onKeyDown, bind } = useRadio<Place>(skill === null ? ALL : ['skill', ...ALL], value, onChange);
+  const { onKeyDown, bind } = useRadio<Pick>(skill === null ? ALL : ['skill', ...ALL], value, onChange);
   return (
     <div
       className={'play-column' + (skill === null ? '' : ' has-skill')}
@@ -182,13 +179,13 @@ export function PlaySetup() {
   const save = useSave((s) => s);
   const toast = useToast();
   const skill = newestSkill(save);
-  const [pick, setPick] = useState<Place>(skill === null ? save.play.level : 'skill');
+  const [pick, setPick] = useState<Pick>(skill === null ? save.play.level : 'skill');
   const [how, setHow] = useState<PlayMode>(save.play.mode);
   const [asking, setAsking] = useState(false);
   const picked = useOpenPuzzle(pick);
-  const pickedName = useNameOf(pick);
+  const pickedName = nameOfPlace(save, pick);
   // the one played last first
-  const [first, ...others] = openPuzzles(save);
+  const left = openPuzzles(save);
   const open = useOpen();
 
   const start = () => {
@@ -203,43 +200,41 @@ export function PlaySetup() {
     setAsking(false);
   };
   return (
-    <div
-      className={first === undefined ? 'play' : 'play play-open'}
-      // a row is 65px, and there are 16 over the first
-      style={others.length ? ({ '--others': `${String(others.length * 65 + 16)}px` } as CSSProperties) : undefined}
-    >
-      <ScreenHeader title="Play" />
+    <div className={left.length ? 'play play-open' : 'play'}>
+      <ScreenHeader
+        title="Play"
+        action={
+          <a className="play-type" href={typeHref()}>
+            Type in a puzzle
+          </a>
+        }
+      />
       <OtherTab className="play-other-tab" />
-      {first !== undefined ? (
+      {left.length ? (
         <>
-          <Resume
-            at={first}
-            onOpen={() => {
-              open(first);
-            }}
-          />
-          {others.length ? (
-            <div className="play-others" role="group" aria-label="Other puzzles left open">
-              {others.map((at) => (
-                <Other
-                  key={at}
-                  at={at}
-                  onOpen={() => {
-                    open(at);
-                  }}
-                />
-              ))}
-            </div>
-          ) : null}
+          <div
+            className={'play-strip' + (left.length > 1 ? ' is-many' : '')}
+            {...(left.length > 1 ? { role: 'group', 'aria-label': 'Puzzles left open' } : {})}
+          >
+            {left.map((at) => (
+              <Resume
+                key={placeKey(at)}
+                at={at}
+                onOpen={() => {
+                  open(at);
+                }}
+              />
+            ))}
+          </div>
           <h2 className="play-new">New puzzle</h2>
         </>
       ) : null}
-      <Column skill={skill} value={pick} onChange={setPick} whole={first !== undefined} />
+      <Column skill={skill} value={pick} onChange={setPick} whole={left.length > 0} />
       <div className="play-foot">
         <Segmented label="Help" choices={HOW} value={how} onChange={setHow} />
         <Button
           className="play-go"
-          variant={first === undefined ? 'main' : 'quiet'}
+          variant={left.length ? 'quiet' : 'main'}
           disabled={!canSave}
           onClick={() => {
             if (picked) setAsking(true);

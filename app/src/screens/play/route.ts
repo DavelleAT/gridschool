@@ -76,7 +76,8 @@ export function routeOf(given: readonly number[], order: readonly Technique[] = 
   while (b.includes(0)) {
     let mv: Move | undefined;
     for (const t of order) if ((mv = movesFor(b, m, t)[0])) break;
-    if (!mv) throw new Error('No step from here');
+    // a puzzle typed in or sent can need more than the coach has: its replays go as far as the coach does
+    if (!mv) break;
     // two numbers can point from the same squares, and the coach joins them into one hint: here each has its own replay
     if (ONE.has(mv.t)) {
       const n = mv.cut[0]![1];

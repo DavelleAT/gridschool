@@ -41,7 +41,7 @@ function usePuzzle(): (at: Place, open: boolean) => void {
   const mode = useSave((s) => s.play.mode);
   return (at, open) => {
     if (!canSave) navigate('play');
-    else go(at, open || at === 'skill' ? undefined : startNewPuzzle(at, mode));
+    else go(at, open || typeof at !== 'number' ? undefined : startNewPuzzle(at, mode));
   };
 }
 

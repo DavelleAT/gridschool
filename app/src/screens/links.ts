@@ -15,6 +15,8 @@ export const spotHref = (lessonId: string): string => hrefFor('learn', lessonId,
 export const keepHref = (): string => '#/keep';
 /** Play: setup, or the puzzle in progress. */
 export const playHref = (): string => hrefFor('play');
+/** Typing in a puzzle of your own. */
+export const typeHref = (): string => hrefFor('type');
 /** Settings and its pages. */
 export const settingsHref = (page?: 'backup' | 'restore' | 'about'): string =>
   page ? hrefFor('settings', page) : hrefFor('settings');

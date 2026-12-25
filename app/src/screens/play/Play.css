@@ -1,22 +1,18 @@
 /* Play's first page (the mock's .resume, .play-col, .play-lv and .deal), edge to edge. The puzzle itself is ui/stage. */
 
 /* ---- with a puzzle open, the page holds two things to do, and the button of the second stays above the tab bar. It all
-   fits a window 667px high; --spare is what this one has over that, less the notch, the home bar and the rows of any
-   other puzzles left open (--others) and the row for a skill (--more), shared out below.
+   fits a window 667px high; --spare is what this one has over that, less the notch, the home bar and the row for a skill
+   (--more), shared out below.
    svh, not dvh: a browser's bars come and go as you scroll, and nothing may move then ---- */
 .play-open {
-  --spare: clamp(
-    0px,
-    100svh - var(--safe-t) - max(var(--safe-b), 14px) - 653px - var(--more, 0px) - var(--others, 0px),
-    207px
-  );
+  --spare: clamp(0px, 100svh - var(--safe-t) - max(var(--safe-b), 14px) - 653px - var(--more, 0px), 207px);
   --mini: calc(104px + var(--spare) * 0.1);
 }
 /* the row for a skill takes 47px. A window without that to spare gets it from the picture of the open board, the chosen
    row and the heading (--tight), never from the height of a button */
 .play-open:has(.has-skill) {
   --more: 47px;
-  --tight: clamp(0px, 720px + var(--others, 0px) + var(--safe-t) + max(var(--safe-b), 14px) - 100svh, 47px);
+  --tight: clamp(0px, 720px + var(--safe-t) + max(var(--safe-b), 14px) - 100svh, 47px);
   --mini: calc(104px + var(--spare) * 0.1 - var(--tight) * 0.45);
 }
 .play-open .has-skill > .play-level[aria-checked='true'] {
@@ -109,9 +105,52 @@
   font-feature-settings: 'tnum';
   color: var(--ink-2);
 }
-.play-others {
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
+.play-resume h2.is-long {
+  font-size: min(4.2vw, 17px);
+  line-height: 26px;
+  white-space: nowrap;
+}
+/* more than one: a strip to swipe, with the edge of the next one showing */
+.play-strip.is-many {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 0 var(--side) 4px;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--side);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+/* a mouse can't swipe: it gets the bar */
+@media (hover: hover) and (pointer: fine) {
+  .play-strip.is-many {
+    scrollbar-width: thin;
+  }
+}
+.play-strip.is-many > .play-resume {
+  flex: 0 0 calc(100% - 44px);
+  padding: 0;
+  scroll-snap-align: start;
+}
+/* beside the title: no taller than it, so the page under it stays where it is */
+.play-type {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -2px;
+  padding: 0 16px;
+  border-radius: var(--r-key);
+  background: var(--wash);
+  color: var(--ink);
+  font: var(--type-word);
+  text-decoration: none;
+  transition: transform var(--t-back) var(--spring);
+}
+.play-type:active {
+  transform: scale(0.94);
+  transition-duration: var(--t-press);
 }
 .play-new {
   padding: calc(8px + var(--spare) * 0.08) var(--side) 10px;
