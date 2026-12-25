@@ -59,7 +59,7 @@ a {
 }
 /* focus goes to a screen's title when it opens, so a screen reader starts there; it isn't something to press */
 /* the large green area (the mock's .field): a screen that has one at its top also calls useFieldTop (shell/theme.ts),
-   which turns the browser's bar green with it */
+   which turns the browser's bar and the strip behind the iPhone's clock green with it */
 .ui-field {
   background: var(--field);
   color: var(--field-ink);
@@ -84,6 +84,44 @@ h1:focus-visible {
   position: fixed;
   top: 0;
   left: 0;
+}
+
+/* ---- The iPhone's strip behind the clock. iOS paints it itself: with the body's color, ignoring theme-color, and blurs
+   the page's top row into it. A pinned strip in the page's top color makes it carry that color up instead, with no
+   blur. It has to be an element (not ::before), 6px tall or more, and a new one for each color (theme.ts). The
+   layouts with the board on the left are left out, because the board reaches the top edge there. ---- */
+#app-top {
+  display: none;
+  position: fixed;
+  z-index: var(--z-top);
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: var(--paper);
+  pointer-events: none;
+}
+/* only iPhones and iPads know this property */
+@supports (-webkit-touch-callout: none) {
+  #app-top {
+    display: block;
+  }
+  @media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+    #app-top {
+      display: none;
+    }
+  }
+}
+:root[data-top='field'] #app-top {
+  background: var(--field);
+}
+/* a page with a green top, pulled down past it: the gap shows the body's color, so the body turns green while it's open
+   (theme.ts), and the page keeps its own color */
+:root[data-top='field'][data-pulled] body {
+  background: var(--field);
+}
+#root {
+  background: var(--paper);
 }
 
 /* ---- a page opens the way its place is built: Today's squares slide along a row, Learn's grow as boxes, Play's drop

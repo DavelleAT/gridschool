@@ -237,6 +237,7 @@
   /* ---- layers: the one scale. Anything else only stacks its own parts, from -1 to 3, inside its box
      (styles/hygiene.test.ts holds this). ---- */
   --z-app: 1;
+  --z-top: 2; /* the strip under the iPhone's clock: over the page, under everything else */
   --z-nav: 20;
   --z-sheet: 40;
   --z-toast: 60;

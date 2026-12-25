@@ -1,7 +1,8 @@
 // Theme: light, dark or auto (follows the phone, live). The choice lives in the save (settings.theme, src/save); the
 // save also mirrors it to THEME_KEY, which index.html reads before first paint (no flash; keep the two in step).
 // The resolved theme is set as data-theme on <html> (tokens.css keys every color off it) and the browser bar color
-// follows it. Another tab's change arrives through the save.
+// follows it. Another tab's change arrives through the save. A Home Screen app on an iPhone ignores that color and takes
+// the page's top from #app-top, which base.css colors by data-top and data-pulled.
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { getSaveStore, setSaveStoreForTests } from '../save/hooks';
 import type { ThemePref } from '../save/types';
@@ -43,11 +44,22 @@ let started = false;
 let unsubscribeSave: (() => void) | null = null;
 /** How many green tops are on screen (two for a moment, while one screen replaces another). */
 let fieldTops = 0;
+/** The theme and top #app-top was last made for. */
+let topColor = '';
 
 function apply(next: ThemeState): void {
   const root = document.documentElement;
   root.dataset.theme = next.theme;
   root.dataset.themePref = next.pref;
+  const top = fieldTops ? 'field' : 'paper';
+  const color = `${next.theme} ${top}`;
+  root.dataset.top = top;
+  if (color !== topColor) {
+    topColor = color;
+    // iOS reads this strip's color once and keeps it: only a new element is read again
+    const strip = document.getElementById('app-top');
+    strip?.replaceWith(strip.cloneNode());
+  }
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     meta.content = (fieldTops ? FIELD_COLOR : THEME_COLOR)[next.theme];
   }
@@ -60,6 +72,11 @@ function update(pref: ThemePref): void {
   for (const l of listeners) l();
 }
 
+/** Pulled down past its top, as only Safari's engine allows: the gap that opens there takes the top's color. */
+function markPulled(): void {
+  document.documentElement.toggleAttribute('data-pulled', window.scrollY < 0);
+}
+
 function start(): void {
   if (started) return;
   started = true;
@@ -67,6 +84,7 @@ function start(): void {
   darkQuery()?.addEventListener('change', () => {
     update(state.pref);
   });
+  window.addEventListener('scroll', markPulled, { passive: true });
   // the save changed (this tab, another tab, a restore)
   unsubscribeSave = getSaveStore().subscribe(() => {
     const pref = savedPref();
@@ -99,7 +117,8 @@ export function useTheme(): ThemeState & { setPref: (pref: ThemePref) => void } 
   return { ...s, setPref: setThemePref };
 }
 
-/** For a screen whose top is green (--field): the browser bar turns green with it, and back when it goes. */
+/** For a screen whose top is green (--field): the browser bar and the strip behind the iPhone's clock turn green with
+ *  it, and back when it goes. */
 export function useFieldTop(): void {
   useLayoutEffect(() => {
     fieldTops++;
@@ -116,8 +135,10 @@ export function resetThemeForTests(): void {
   unsubscribeSave?.();
   unsubscribeSave = null;
   setSaveStoreForTests(null);
+  window.removeEventListener('scroll', markPulled);
   started = false;
   fieldTops = 0;
+  topColor = '';
   listeners.clear();
   state = { pref: 'auto', theme: 'light' };
 }
