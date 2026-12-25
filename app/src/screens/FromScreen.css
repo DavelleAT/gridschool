@@ -22,9 +22,9 @@
 .from-top.ui-field {
   border-bottom: var(--gap) solid var(--rule);
 }
-/* and the same under the board (LessonPlayer.css) */
+/* and one under the board (LessonPlayer.css) */
 .board + .from-foot {
-  background: linear-gradient(var(--rule) 0 0) top / 100% var(--gap) no-repeat;
+  background: linear-gradient(var(--box-line) 0 0) top / 100% var(--gap) no-repeat;
 }
 .from-title {
   padding: 0 var(--side) 14px;

@@ -173,8 +173,8 @@ test('Practice: the warm-up, then a round: the hint steps, the answer, saved', a
   await page.getByRole('button', { name: 'Skip the warm-up' }).click();
   await expect(page.getByRole('img', { name: 'Question 1 of 6' })).toBeVisible();
   await expect.poll(async () => (await readSave(page)).learn.lessons.hiddensingle?.warm).toBe(true);
-  // no Check until there's something to check
-  await expect(page.getByRole('button', { name: 'Check', exact: true })).toHaveCount(0);
+  // no Check to press until there's something to check (a number pad keeps its key, turned off)
+  await expect(page.getByRole('button', { name: 'Check', exact: true, disabled: false })).toHaveCount(0);
   await expect(helpButton(page)).toHaveText('Hint');
   const asked = await words(page).innerText();
   await helpButton(page).click();
