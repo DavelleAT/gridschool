@@ -103,6 +103,8 @@ for (const theme of ['light', 'dark'] as const)
           wrap.dataset.theme = theme;
           wrap.append(still, board);
           document.body.append(wrap);
+          // the rest of the page goes away: every change to the square would style all of it again
+          for (const e of document.body.children) if (e !== wrap) (e as HTMLElement).style.display = 'none';
           const paint = (sel: string) => {
             const e = document.createElement('div');
             e.className = sel;
