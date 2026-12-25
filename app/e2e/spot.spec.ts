@@ -1,7 +1,7 @@
 // Spot practice at its three speeds, and Keep sharp: they fit at every size, the clock and the best times, moving up or
 // staying, a miss, Skip, the ends, and what is saved.
 import { expect, test, type Page } from '@playwright/test';
-import { IDS, ORDER, S, hasSpot, startSpot, type Technique } from '../src/engine';
+import { IDS, ORDER, S, hasSpot, startKeep, startSpot, type Technique } from '../src/engine';
 import type { SaveV1 } from '../src/save';
 import { spotSettingsOf } from '../src/screens/learn/spotSettings';
 import { MASTERED, SIZES, button, cell, fits, lesson, noConsoleErrors, open, readSave } from './stage-screens';
@@ -222,6 +222,36 @@ test('Keep sharp mixes the skills, and a day with it counts as practice', async 
   }
   expect(met.size).toBeGreaterThan(1);
   await expect.poll(async () => (await readSave(page)).today.days.length).toBe(1);
+});
+
+test('the mix says when a skill moves up a speed, once, on the answer that did it', async ({ page }) => {
+  test.setTimeout(60_000);
+  await open(page, 'keep', 'light', (s) => {
+    for (const id of ['xwing', 'pointing']) lesson(s, id, { ...MASTERED, spot: { ...FRESH, streak: 1 } });
+  });
+  const line = /You’ll get (X-\u2060?Wing|pointing pairs & triples) at speed 2 from\snow\son\./;
+  let moves = 0;
+  // the two skills take turns: the second answer to each is its third in a row
+  for (let k = 0; k < 6; k++) {
+    await page.waitForTimeout(500);
+    const s = await readSave(page);
+    const { run } = startKeep(spotSettingsOf(s), [S.POINTING, S.XWING], new Set(), 0);
+    if (!run || 'enough' in run) throw new Error('no board');
+    const id = IDS[run.t] ?? '';
+    const was = s.learn.lessons[id]?.spot?.level;
+    for (const i of run.task.x.move?.key ?? []) await cell(page, i).click();
+    if (await button(page, 'Check').count()) await button(page, 'Check').click();
+    await expect(button(page, 'Next question')).toBeVisible();
+    await expect.poll(async () => (await readSave(page)).learn.keep.ans?.st).toBe('right');
+    const up = (await spotOf(page, id))?.level !== was;
+    if (up) {
+      moves++;
+      await expect(words(page)).toHaveText(line);
+      expect((await spotOf(page, id))?.level).toBe(2);
+    } else await expect(words(page)).not.toHaveText(line);
+    await button(page, 'Next question').click();
+  }
+  expect(moves).toBe(2);
 });
 
 test('Keep sharp rests with nothing due and today done; it can be opened anyway once all is learned', async ({
