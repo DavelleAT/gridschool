@@ -37,18 +37,21 @@ test('Play and Today show the four left open, and each opens as it was', async (
   await expect(page.getByRole('button', { name: /Expert puzzle.*10% done/ })).toBeVisible();
 
   await page.goto('./#/play');
-  await expect(page.getByText(DONE[3] ?? '', { exact: true })).toBeVisible();
-  await expect(page.locator('.play-mini i')).toHaveText(boardOf(3));
+  const card = (L: number) =>
+    page.locator('.play-resume').filter({ has: page.getByRole('heading', { name: NAMES[L] ?? '', exact: true }) });
+  await expect(page.locator('.play-resume')).toHaveCount(4);
+  // Expert's was played last, so it's first in the strip
+  await expect(page.locator('.play-resume h2').first()).toHaveText('Expert');
+  for (const L of [3, 0, 1, 2]) {
+    await expect(card(L).getByText(DONE[L] ?? '', { exact: true })).toBeVisible();
+    await expect(card(L).locator('.play-mini i')).toHaveText(boardOf(L));
+  }
   // your numbers, the six put in, told from the given ones
-  await expect(page.locator('.play-mini i.is-mine')).toHaveCount(6);
-  for (const L of [0, 1, 2])
-    await expect(page.getByRole('button', { name: new RegExp(`${NAMES[L] ?? ''}.*${DONE[L] ?? ''}`) })).toBeVisible();
+  await expect(card(3).locator('.play-mini i.is-mine')).toHaveCount(6);
 
-  // Expert's is the card; the others are rows, and opening one makes it the card
   for (const L of [3, 0, 1, 2]) {
     await page.goto('./#/play');
-    if (L === 3) await page.getByRole('button', { name: 'Keep playing' }).first().click();
-    else await page.getByRole('button', { name: new RegExp(`${NAMES[L] ?? ''}.*${DONE[L] ?? ''}`) }).click();
+    await card(L).getByRole('button', { name: 'Keep playing' }).click();
     await expect(board(page)).toBeVisible();
     await expect.poll(() => digits(page)).toEqual(boardOf(L));
   }

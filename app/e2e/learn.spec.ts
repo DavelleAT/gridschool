@@ -891,7 +891,7 @@ test('Today: no locked rows in the daily list, only what can be done now (audit 
     Object.assign(s.learn.lessons.scan ?? {}, { learned: true, step: 1 });
   });
   const list = page.getByRole('navigation', { name: 'More for today' });
-  await expect(list.getByRole('button')).toHaveText(['Easy puzzle']);
+  await expect(list.getByRole('button')).toHaveText(['Puzzle of the day', 'Easy puzzle']);
   await expect(list.getByRole('link')).toHaveCount(0);
 });
 

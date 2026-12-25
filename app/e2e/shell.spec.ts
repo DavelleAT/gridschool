@@ -142,6 +142,31 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+// Learn's tiles grow past their size for a moment as they arrive, and the page was wider than the window with them. Seen
+// only when the check landed in that moment, so this goes through every moment of it
+test('no sideways scroll at any moment while a page arrives, at 320 and 402', async ({ page }) => {
+  for (const width of [320, 402]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const screen of ['today', 'learn', 'play', 'settings', 'type']) {
+      await page.goto(`./#/${screen}`);
+      await expect(page.locator('#screen-title')).toBeVisible();
+      const most = await page.evaluate(() => {
+        const all = document.getAnimations();
+        let wide = 0;
+        for (let t = 0; t <= 1500; t += 10) {
+          for (const a of all) {
+            a.pause();
+            a.currentTime = t;
+          }
+          wide = Math.max(wide, document.documentElement.scrollWidth);
+        }
+        return wide;
+      });
+      expect(most, `${screen} at ${String(width)}`).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
 test('the tab bar floats in the middle of the window, at every size; on a laptop, Today has it beside the days', async ({
   page,
 }) => {
