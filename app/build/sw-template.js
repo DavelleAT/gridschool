@@ -14,6 +14,7 @@ const FILES = __FILES__;
 const NETWORK_TIMEOUT_MS = 4000;
 const SCOPE = self.registration.scope;
 const ASSETS = new Set(FILES.map((f) => new URL(f, SCOPE).href));
+const HASHED = new URL('./assets/', SCOPE).href;
 const INDEX = new URL('./', SCOPE).href;
 const RETIRED = new URL('./next/', SCOPE).href;
 
@@ -22,7 +23,11 @@ self.addEventListener('install', (e) => {
     (async () => {
       const cache = await caches.open(CACHE);
       // A quota failure must fail installation, leaving the current offline build intact.
-      await cache.addAll([...ASSETS].map((url) => new Request(url, { cache: 'reload' })));
+      const save = (kept) =>
+        cache.addAll([...ASSETS].map((url) => new Request(url, { cache: url.startsWith(HASHED) ? kept : 'reload' })));
+      // The page has just downloaded most of these. A file with a hash in its name never changes, so the browser's own
+      // copy will do; if one of those is bad (a page saved in its place), all of it comes from the server.
+      await save('default').catch(() => save('reload'));
       // Only the legacy app needs immediate takeover. Ordinary upgrades wait
       // until the last tab using the previous chunk names has closed.
       if ((await caches.keys()).some((key) => key.startsWith(OLD_APP_PREFIX))) await self.skipWaiting();
