@@ -134,12 +134,13 @@ function heroNext(hero: HeroView): { name: string; button: string; href: string;
 
 function Next({ hero }: { hero: HeroView }) {
   const { name, button, href } = heroNext(hero);
-  const t = hero.k === 'lesson' ? hero.t : hero.k === 'intro' ? undefined : S.TOGETHER;
+  const first = hero.k === 'intro';
+  const t = hero.k === 'lesson' ? hero.t : first ? 'intro' : S.TOGETHER;
   return (
-    <section className="today-next" aria-labelledby="today-next-title">
+    <section className={'today-next' + (first ? ' is-first' : '')} aria-labelledby="today-next-title">
       <div className="today-head">
         <h2 id="today-next-title">{name}</h2>
-        {t !== undefined ? <SkillPic t={t} {...(hero.k === 'lesson' ? { draws: 'loops' as const } : {})} /> : null}
+        <SkillPic t={t} {...(hero.k === 'lesson' ? { draws: 'loops' as const } : {})} />
       </div>
       {hero.k === 'lesson' ? <Parts parts={hero.parts} /> : null}
       <LinkButton className="today-go" href={href} aria-describedby="today-next-title">
@@ -194,6 +195,18 @@ function PuzzleItem({ name, level, open }: { name: string; level: LevelIndex; op
 const Item = ({ item }: { item: TodayItem }) =>
   item.puzzle ? (
     <PuzzleItem name={item.name} level={item.puzzle.level} open={item.puzzle.open} />
+  ) : item.k === 'back' && item.t !== undefined ? (
+    <ItemRow
+      title={item.name}
+      note={
+        <>
+          <span className="sr-only">last practiced </span>
+          {item.note}
+        </>
+      }
+      pic={item.t}
+      href={spotHref(idOf(item.t))}
+    />
   ) : (
     <ItemRow title={item.name} note={item.note} href={item.t === undefined ? keepHref() : spotHref(idOf(item.t))} />
   );

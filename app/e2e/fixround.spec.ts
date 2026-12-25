@@ -187,3 +187,91 @@ test('320x568: the tab bar floats whole on screen along the bottom; Today’s bu
     expect(last, route).toBeLessThanOrEqual(top);
   }
 });
+
+test('Today, the first day: the lesson’s picture is big, whole, and clear of its button and the tab bar', async ({
+  page,
+  browserName,
+  viewport,
+}) => {
+  test.skip(browserName !== 'chromium' || (viewport?.width ?? 0) > 900, 'the sizes are set here: once is enough');
+  const cdp = await page.context().newCDPSession(page);
+  for (const [w, h, least, bottom = 0] of [
+    [320, 568, 76],
+    [375, 667, 100],
+    [402, 714, 120],
+    // opened from the iPhone's Home Screen: the bar at the bottom takes 34px
+    [402, 812, 190, 34],
+    [402, 874, 220],
+    [768, 1024, 220],
+    [874, 402, 76],
+    [1280, 800, 220],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom } });
+    await open(page, 'today', 'light');
+    const at = `${String(w)}x${String(h)}`;
+    const pic = await page.locator('.today-next .skill-pic').boundingBox();
+    const go = await page.locator('.today-go').boundingBox();
+    const bar = await page.locator('.tabbar').boundingBox();
+    expect(pic?.width, at).toBeGreaterThanOrEqual(least);
+    expect((pic?.y ?? 0) + (pic?.height ?? 0), at).toBeLessThan(go?.y ?? 0);
+    expect((go?.y ?? 0) + (go?.height ?? 0), at).toBeLessThan(bar?.y ?? 0);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), at).toBeLessThanOrEqual(0);
+  }
+});
+
+test('Today names the skill that’s slipping and when it was last practiced; one tap practices it, and then the mix is back', async ({
+  page,
+  browserName,
+  viewport,
+}) => {
+  test.skip(browserName !== 'chromium' || (viewport?.width ?? 0) > 900, 'the sizes are set here: once is enough');
+  const cdp = await page.context().newCDPSession(page);
+  const ago = (days: number) => Date.now() - days * 86400000;
+  const slipped = (s: SaveV1) => {
+    s.app.intro = 'done';
+    for (const [id, days] of [
+      ['nakedsingle', 2],
+      ['xwing', 2],
+      ['pointing', 22],
+    ] as const)
+      s.learn.lessons[id] = {
+        ...s.learn.lessons[id],
+        mastered: true,
+        passed: true,
+        learned: true,
+        drilled: true,
+        attempts: [{ ok: true, time: ago(days) }],
+      } as never;
+  };
+  const list = page.locator('.today-list');
+  const row = list.getByRole('link', { name: 'Pointing pairs & triples last practiced 3 weeks ago' });
+  for (const [w, h, bottom] of [
+    [320, 568, 0],
+    [375, 667, 0],
+    [402, 812, 34],
+    [874, 402, 0],
+    [1280, 800, 0],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom } });
+    await open(page, 'today', 'light', slipped);
+    await expect(row).toBeVisible();
+    await expect(list.getByText('Spot a mix of skills')).toHaveCount(0);
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const last = await list.locator('.ui-item').last().boundingBox();
+    const bar = await page.locator('.tabbar').boundingBox();
+    expect((last?.y ?? 0) + (last?.height ?? 0), `${String(w)}x${String(h)}`).toBeLessThanOrEqual(bar?.y ?? 0);
+  }
+  await row.click();
+  await expect(page).toHaveURL(/#\/learn\/pointing\/spot$/);
+  await page.locator('.ask .board').waitFor();
+  for (const step of ['Hint', 'Where?', 'Show me', 'Do it'])
+    await page.getByRole('button', { name: step, exact: true }).click();
+  await page.waitForTimeout(500);
+  await page.goto('./#/today');
+  await expect(list.getByText('Spot a mix of skills')).toBeVisible();
+  await expect(row).toHaveCount(0);
+});

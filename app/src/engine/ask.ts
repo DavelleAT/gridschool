@@ -1,6 +1,7 @@
 // What the green area says in Practice and the level checks: the question, a reason for each wrong answer, what's said
 // when it's right and when it's shown, and the hint steps. Each is a headline and, often, a line under it. What an
 // answer is worth is check.ts's business alone; this only puts it in words, and says what the board points at.
+import { blame, blameSays, thirdPlace } from './blame';
 import { idleShapes } from './check';
 import { GROUPS, S, SPOT_ONE_DIGIT, SUBSET_SKILLS, type Technique } from './curriculum';
 import { commonUnits, setName, type Facts } from './facts';
@@ -503,12 +504,15 @@ export function shownWords(q: Question): Words {
 const isnt = (k: number, one: string, many: string) =>
   k === 1 ? `That square isn’t ${one}.` : `${cap(numWord(k))} of those aren’t ${many}.`;
 
+/** The number, once the question has named it. */
+const namedIn = (q: Question): number =>
+  (q.only || q.x.t === S.COLORING || (q.mode === 'learn' && q.example <= 1) ? q.x.facts!.digit : 0) ?? 0;
+
 /** What to look for instead, for a tapped square that isn't part of the pattern. */
 function findLook(q: Question): [string, string, string] {
   const { x } = q;
   const f = x.facts!;
-  // the number, once the question has named it
-  const named = q.only || x.t === S.COLORING || (q.mode === 'learn' && q.example <= 1) ? f.digit : 0;
+  const named = namedIn(q);
   const nd = named ? `the ${String(named)}` : 'a number';
   switch (x.t) {
     case S.POINTING:
@@ -640,6 +644,17 @@ function strongWhy(x: Position, sel: ReadonlySet<number>): AskReason {
   });
 }
 
+/** Four corners on one number, where a line has another place for it: that square is the one to look at. */
+function cornersWhy(q: Question, wrong: number[]): AskReason | null {
+  const { x, sel } = q;
+  const at = [...sel];
+  if (x.t !== S.XWING || at.length !== 4 || new Set(at.map(row)).size !== 2 || new Set(at.map(col)).size !== 2)
+    return null;
+  const both = values(at.reduce((m, i) => m & (x.b[i] ? 0 : x.m![i]!), 0x1ff));
+  const third = both.length === 1 ? thirdPlace(x, at, both[0]!) : null;
+  return third && why('That isn’t an X-Wing.', third.line, { wrong, miss: [third.cell] });
+}
+
 /** What's wrong with the squares you picked in Spot, where it can be said without the answer. */
 function spotWhy(q: Question): string {
   const { x, sel } = q;
@@ -703,6 +718,12 @@ function findWhy(q: Question, withIdle: boolean): AskReason {
       },
     );
   const [one, many, look] = findLook(q);
+  // one square to blame: it's named, and why it doesn't fit is said of that square
+  const others = [...sel].filter((k) => k !== i);
+  const said = extra.length === 1 ? blame(x, i, others, namedIn(q)) : undefined;
+  if (said) return why(isnt(1, one, many), said, { wrong: extra });
+  const corners = cornersWhy(q, extra);
+  if (corners) return corners;
   if (q.mode === 'spot') {
     const said = spotWhy(q);
     if (said) return why(`That isn’t ${skillName(t, 'article') ?? 'it'}.`, said, { wrong: extra });
@@ -1065,6 +1086,8 @@ export function longestWords(q: Question, hints: readonly Words[] = []): Words[]
   // looking for the patterns that erase nothing takes a phone too long; what's said about one is always this
   if (q.kind === 'find' && !q.x.move?.put && !q.x.anyLink)
     add(idleWhy(skillName(q.x.t, 'shape', Math.max(3, q.x.move?.key.length ?? 3)) ?? '').words);
+  if (q.kind === 'find' || q.kind === 'spot')
+    for (const line of blameSays(q.x.t)) add([isnt(1, findLook(q)[0], ''), line]);
   for (const a of wrongAnswers(q, false)) add(wrongWhy(a, false).words);
   const by = (f: (w: Words) => number, n: number) => [...all.values()].sort((a, b) => f(b) - f(a)).slice(0, n);
   return [
