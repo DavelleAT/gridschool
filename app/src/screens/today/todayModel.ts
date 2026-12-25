@@ -36,6 +36,7 @@ import {
   upNext,
   type LessonPart,
 } from '../learn/model';
+import { mixIsOpen } from '../learn/spotSettings';
 import { secsSay } from '../learn/spotTime';
 import { levelName } from '../play/model';
 import { extraTitle, openExtraGames } from '../play/extraPuzzle';
@@ -252,6 +253,7 @@ export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
   const lastSkill = techOf(s.learn.last?.id ?? '');
   const rows = todayRows(engineHero, {
     skills,
+    mixing: mixIsOpen(s, now.getTime()),
     // only for the old app's line under the mix ("Due: X-Wing"), which isn't shown: `back` is how Today says it
     due: [],
     ...(lastSkill !== -1 ? { lastSkill } : {}),

@@ -1,22 +1,28 @@
 // What Today shows: the run of days (rest days, a run that ended, day 82), what's next and how its button says it, and
 // the list, which draws only on mastered skills and never leaves a solved day open.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   IDS,
   ORDER,
   S,
+  checkSpot,
   hasSpot,
   keepDeal,
+  nextMix,
   puzzleCode,
   readBoard,
   solutions,
   startKeep,
+  type SpotRun,
+  type SpotSettings,
   type Technique,
 } from '../../engine';
 import { SKILL_PUZZLES } from '../../engine/skill-puzzles';
 import {
   extraName,
+  leaveMixRound,
   localDay,
+  readMixRound,
   setExtraPlaying,
   setSkillGame,
   skillPlaying,
@@ -28,7 +34,7 @@ import { markPractice } from '../../save/actions';
 import { startNewPuzzle } from '../play/model';
 import { freshSave } from '../../save/model';
 import { spotName } from '../learn/model';
-import { keepOf, spotSettingsOf } from '../learn/spotSettings';
+import { keepOf, putSpotChanges, spotSettingsOf } from '../learn/spotSettings';
 import { agoSay, dayBoards, dayCounts, dayRun, firstRun, heroOf, listOf, openPuzzles } from './todayModel';
 
 const DAY = 86400000;
@@ -158,6 +164,42 @@ describe('Today’s review picks (T7)', () => {
     st.keep = { ...st.keep, id: IDS[learned[0] as Technique] ?? '', sn: 0 };
     const out = startKeep(st, skills, dueSet, NOW, '2026-01-01');
     expect(out.run && out.run.t).toBe(due);
+  });
+});
+
+describe('a round of the mix left halfway', () => {
+  const singles = [S.NAKED_SINGLE, S.HIDDEN_SINGLE];
+  const now = new Date(NOW);
+  const deal = (st: SpotSettings) => startKeep(st, singles, new Set(), NOW, localDay(now));
+  /** Both singles learned, and this many of the round right, with the next question open. */
+  const played = (count: number) => {
+    vi.useFakeTimers({ now, toFake: ['Date'] });
+    let s = save(singles);
+    for (let k = 0; k <= count; k++) {
+      const was = spotSettingsOf(s);
+      let r = deal(was);
+      if (k < count) {
+        const run = r.run as SpotRun;
+        const { move } = run.task.x;
+        const done = checkSpot(run, { ...run.task, sel: new Set([move?.put?.[0] ?? -1]) }, r.state, NOW);
+        r = nextMix(done.run, done.state, NOW, keepOf(s, NOW).skills);
+      }
+      s = putSpotChanges(was, r.state)(s);
+    }
+    vi.useRealTimers();
+    return s;
+  };
+  const kinds = (s: SaveV1, at = now) => listOf(s, heroOf(s, at), at).items.map((x) => x.k);
+  it('stays on Today once naked singles have ended and one skill is left to mix', () => {
+    const s = played(3);
+    expect(readMixRound(s)).toMatchObject({ at: 3, got: [true, true, true] });
+    expect(keepOf(s, NOW).skills).toEqual([S.HIDDEN_SINGLE]);
+    expect(kinds(s)).toEqual(['keep', 'spot', 'play']);
+    expect(list(s).items[0]).toMatchObject({ name: 'Spot a mix of skills' });
+  });
+  it('but a new round still takes two skills: the next day, or once its ending is closed', () => {
+    expect(kinds(played(3), new Date(NOW + DAY))).not.toContain('keep');
+    expect(kinds(leaveMixRound(played(6)))).toEqual(['spot', 'play']);
   });
 });
 

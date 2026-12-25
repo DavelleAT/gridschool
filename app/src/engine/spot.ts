@@ -199,6 +199,16 @@ function mixOn(state: SpotSettings, round: MixRound, t: Technique, skills: reado
   state.keep.n++;
   delete state.keep.ans;
 }
+/** The mix's own answer to the skill's board as it stands. `same`: that board is still the mix's. */
+function mixKept(state: SpotSettings, t: Technique) {
+  const K = state.keep,
+    id = IDS[t] ?? '',
+    spot = progressFor(state, t),
+    seen = spot.seen;
+  const same = K.id === id && K.sn === spot.n && !(seen?.n === spot.n && seen.by !== 'keep');
+  const ans = same && K.ans?.id === id && K.ans.n === spot.n ? K.ans : undefined;
+  return { same, ans, a: ans && keptAnswer(t, spot, ans) ? ans : undefined };
+}
 /** The board for the round's question: the one it had, or the skill's next. No board: the round is over. */
 function dealMix(state: SpotSettings, now: number, skills: readonly Technique[]): SpotRun | null {
   const K = state.keep,
@@ -213,9 +223,7 @@ function dealMix(state: SpotSettings, now: number, skills: readonly Technique[])
     id = IDS[t] ?? '',
     spot = progressFor(state, t),
     seen = spot.seen;
-  const same = K.id === id && K.sn === spot.n && !(seen?.n === spot.n && seen.by !== 'keep');
-  const ans = same && K.ans?.id === id && K.ans.n === spot.n ? K.ans : undefined;
-  const a = ans && keptAnswer(t, spot, ans) ? ans : undefined;
+  const { same, ans, a } = mixKept(state, t);
   // answered and counted, but its board is gone (Spot or an older copy of the app moved on): the next question
   if (round.got[round.at] !== undefined && (!a || a.st === 'open')) {
     mixOn(state, round, t, skills);
@@ -251,10 +259,16 @@ export function startKeep(
     const last = state.round;
     delete state.round;
     if (!keepOpen(skills)) return { state, run: null };
-    state.round = { day, plan: planMix(skills, due, state.keep.n, last, state.had), at: 0, got: [] };
-    // a board left from the round before isn't this one's
-    state.keep.id = '';
-    delete state.keep.ans;
+    // the mix had no rounds yet (an older version of the app): the question it left half answered comes first
+    const left = last ? undefined : skills.find((t) => IDS[t] === state.keep.id && mixKept(state, t).a?.st === 'open');
+    state.round = { day, plan: planMix(skills, due, state.keep.n, last, state.had, left), at: 0, got: [] };
+    if (left !== undefined) {
+      if (state.keep.ans?.hint || state.keep.ans?.tries) mixLate(state);
+    } else {
+      // a board left from the round before isn't this one's
+      state.keep.id = '';
+      delete state.keep.ans;
+    }
   }
   return { state, run: dealMix(state, now, skills) };
 }
@@ -367,7 +381,8 @@ export function checkSpot(run: SpotRun, question: Question, settings: SpotSettin
       s.streak++;
       if (K) K.streak++;
       s.got = (s.got ?? 0) + 1;
-      if (s.streak >= SPOT_UP && s.level < 3) {
+      // the mix can ask one whose Spot has ended: there's no speed to move up to
+      if (s.streak >= SPOT_UP && s.level < 3 && !spotDone(run.t, s)) {
         s.level = s.level === 1 ? 2 : 3;
         s.best = Math.max(s.best, s.level);
         s.streak = 0;

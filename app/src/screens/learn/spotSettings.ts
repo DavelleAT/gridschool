@@ -85,16 +85,19 @@ export const putSpotChanges =
     const skills: SpotSettings['skills'] = {};
     for (const t of ORDER) if (next.skills[t] && !same(prev.skills[t], next.skills[t])) skills[t] = next.skills[t];
     const now = spotSettingsOf(s);
+    const sameKeep = same(prev.keep, next.keep);
+    // written only when it moved on, or its question did (a miss on one that was late already): writing it makes it
+    // today's, past midnight too
+    const round = !same(prev.round, next.round) ? next.round : sameKeep ? undefined : now.round;
     return putSpotSettings({
       skills,
       how: {
         keep: next.how.keep !== prev.how.keep ? next.how.keep : now.how.keep,
         spot: next.how.spot !== prev.how.spot ? next.how.spot : now.how.spot,
       },
-      keep: same(prev.keep, next.keep) ? now.keep : next.keep,
+      keep: sameKeep ? now.keep : next.keep,
       had: (same(prev.had, next.had) ? now.had : next.had) ?? [],
-      // only when it moved on: writing it makes it today's
-      ...(next.round && !same(prev.round, next.round) ? { round: next.round } : {}),
+      ...(round ? { round } : {}),
     })(s);
   };
 

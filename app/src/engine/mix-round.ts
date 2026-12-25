@@ -50,7 +50,7 @@ export function mixResult(r: MixRound): { got: Technique[]; miss: Technique[] } 
 
 /**
  * The next round's six. What the last one missed comes first, then the skills still waiting for a turn (due ones before
- * the rest), then the others. With fewer than six skills they go round again in the same order, so the same one never
+ * the rest), then the others. `first`: with no last round, the skill to start with. With fewer than six skills they go round again in the same order, so the same one never
  * comes twice in a row.
  */
 export function planMix(
@@ -59,11 +59,13 @@ export function planMix(
   n: number,
   last: MixRound | undefined,
   had: readonly Technique[] = [],
+  first?: Technique,
 ): Technique[] {
   const prev = last?.plan[Math.min(last.at, last.plan.length - 1)] ?? -1;
-  const order = last ? mixAsked(last).filter((t) => skills.includes(t)) : [];
-  // the one just asked doesn't come straight back, unless it's the only one missed
-  if (order.length > 1 && order[0] === prev) order.push(order.shift() as Technique);
+  const order = last ? mixAsked(last).filter((t) => skills.includes(t)) : first === undefined ? [] : [first];
+  // the one just asked doesn't come straight back: another missed one goes before it, or any other skill
+  if (order[0] === prev && order.length > 1) order.push(order.shift() as Technique);
+  else if (order[0] === prev && skills.length > 1) order.unshift(keepDeal(skills, due, n, prev, had) as Technique);
   while (order.length < Math.min(MIX_ROUND, skills.length)) {
     const left = skills.filter((t) => !order.includes(t));
     order.push(keepDeal(left, due, n + order.length, order.length ? -1 : prev, had) as Technique);

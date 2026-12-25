@@ -13,6 +13,8 @@ export type TodayHero = { k: 'keep' | 'play' } | { k: 'lesson'; t: Technique; st
 
 export interface TodayState {
   skills: readonly Technique[];
+  /** The mix has a round to go on with: that takes no two skills. */
+  mixing?: boolean;
   due: readonly Technique[];
   lastSkill?: Technique;
   spotLevels: Partial<Record<Technique, number>>;
@@ -83,7 +85,7 @@ export const PLAY_ARTICLE = ['An easy', 'A medium', 'A hard', 'An expert'] as co
 export function todayRows(hero: TodayHero, state: TodayState): TodayRow[] {
   const rows: Omit<TodayRow, 'done'>[] = [];
   if (hero.k !== 'keep') {
-    if (state.skills.length >= 2)
+    if (state.skills.length >= 2 || state.mixing)
       rows.push({
         k: 'keep',
         a: 'keep',

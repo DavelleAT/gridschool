@@ -1,7 +1,18 @@
 // The mix's round is kept in the save (C): over a reload, a backup code and other copies of the app; and which finished
 // skills hang crooked on Learn (D).
-import { describe, expect, it } from 'vitest';
-import { IDS, S, checkSpot, nextMix, startKeep, type SpotRun, type SpotSettings, type Technique } from '../../engine';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  IDS,
+  S,
+  checkSpot,
+  hintSpot,
+  nextMix,
+  startKeep,
+  startSpot,
+  type SpotRun,
+  type SpotSettings,
+  type Technique,
+} from '../../engine';
 import { leaveMixRound, localDay, markPractice, readMixRound, type SaveV1 } from '../../save';
 import { makeBackupCode, readBackupCode } from '../../save/backup';
 import { freshLesson } from '../../save/legacy';
@@ -101,6 +112,55 @@ describe('the round in the save', () => {
     // the mix's own place came from the other side: the round still asks its question
     const r = startKeep(spotSettingsOf(both), MIX, NONE, NOW, today);
     expect(IDS[r.run?.t ?? 0]).toBe(readMixRound(a)?.plan[1]);
+  });
+});
+
+describe('played past midnight', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const before = new Date(2026, 11, 25, 23, 58),
+    after = new Date(2026, 11, 26, 0, 3);
+  const two = [S.POINTING, S.XWING] as Technique[];
+  const deal = (st: SpotSettings) => startKeep(st, two, NONE, Date.now(), localDay(new Date()));
+  /** Three right and Next, then a hint on question four, before midnight: the save, and the stream still open on it. */
+  const upToFour = () => {
+    vi.useFakeTimers({ now: before, toFake: ['Date'] });
+    let live = deal(spotSettingsOf(freshSave()));
+    let s = putSpotChanges(spotSettingsOf(freshSave()), live.state)(freshSave());
+    const go = (next: { state: SpotSettings; run: unknown }) => {
+      s = reread(putSpotChanges(live.state, next.state)(s));
+      live = next as typeof live;
+    };
+    const run = () => live.run as SpotRun;
+    for (let k = 0; k < 3; k++) {
+      go(checkSpot(run(), { ...run().task, sel: new Set(run().task.x.move?.key) }, live.state, Date.now()));
+      go(nextMix(run(), live.state, Date.now(), two));
+    }
+    go(hintSpot(run(), live.state));
+    return { go, run, state: () => live.state, save: () => s };
+  };
+  it('a miss after midnight takes the round into the new day, though the question was late already', () => {
+    const at = upToFour();
+    expect(readMixRound(at.save())).toMatchObject({ day: '2026-12-25', at: 3, got: [true, true, true], late: true });
+    const { t, board } = at.run();
+    vi.setSystemTime(after);
+    at.go(checkSpot(at.run(), { ...at.run().task, sel: new Set([0]) }, at.state(), Date.now()));
+    expect(readMixRound(at.save())).toMatchObject({ day: '2026-12-26', at: 3, got: [true, true, true], late: true });
+    const back = deal(spotSettingsOf(at.save()));
+    expect(back.state.round).toMatchObject({ at: 3, got: [true, true, true] });
+    expect(back.run).toMatchObject({ t, board, task: { tries: 1 } });
+  });
+  it('so does another hint; Spot by itself doesn’t', () => {
+    const at = upToFour();
+    vi.setSystemTime(after);
+    const s = at.save();
+    const was = spotSettingsOf(s);
+    const solo = startSpot(S.XWING, was, Date.now());
+    const alone = checkSpot(solo.run as SpotRun, (solo.run as SpotRun).task, solo.state, Date.now(), true);
+    expect(readMixRound(putSpotChanges(was, alone.state)(s))?.day).toBe('2026-12-25');
+    at.go(hintSpot(at.run(), at.state()));
+    expect(readMixRound(at.save())?.day).toBe('2026-12-26');
   });
 });
 

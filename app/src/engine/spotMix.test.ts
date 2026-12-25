@@ -104,6 +104,21 @@ describe('which six', () => {
       expect(round(r).plan[0]).not.toBe(was);
     }
   });
+  it('Six more after only the last one was missed: another skill, and then the miss', () => {
+    for (const skills of [[S.POINTING, S.XWING] as Technique[], TEN]) {
+      const r = play(start(fresh(), skills), skills, (k) => k === 5);
+      const missed = round(r).plan[5];
+      // it's due now too, and still doesn't come straight back
+      const { plan } = round(start(r.state, skills, new Set([missed as Technique]), true));
+      expect(plan[0]).not.toBe(missed);
+      expect(plan[1]).toBe(missed);
+      apart(plan);
+      expect(new Set(plan).size).toBe(Math.min(6, skills.length));
+    }
+    // with nothing else to ask, it's asked
+    const alone = { day: DAY, plan: [S.XWING], at: 1, got: [false] } as MixRound;
+    expect(planMix([S.XWING] as Technique[], NONE, 0, alone)[0]).toBe(S.XWING);
+  });
   it('fewer than two skills is nothing to mix', () => {
     expect(start(fresh(), [S.XWING])).toMatchObject({ run: null });
     expect(start(fresh(), [S.XWING]).state.round).toBeUndefined();
@@ -133,6 +148,87 @@ describe('how each counts', () => {
     const r = play(start(fresh(), mine), mine, (k) => k === 4);
     const { plan } = round(r);
     expect(mixResult(round(r))).toEqual({ got: [plan[0], plan[2]], miss: [plan[1]] });
+  });
+});
+
+describe('naked singles, which end after two', () => {
+  const singles = [S.NAKED_SINGLE, S.HIDDEN_SINGLE] as Technique[];
+  it('the third one right in a round says nothing about a speed: there’s no Spot of it left', () => {
+    let r = start(fresh(), singles);
+    const ups: [Technique, number][] = [];
+    for (let k = 0; k < 6; k++) {
+      r = right(r);
+      ups.push([open(r).t, open(r).up]);
+      r = next(r, singles);
+    }
+    expect(ups.filter(([t]) => t === S.NAKED_SINGLE).map(([, up]) => up)).toEqual([0, 0, 0]);
+    expect(r.state.skills[S.NAKED_SINGLE]).toMatchObject({ got: 3, level: 1, best: 1 });
+    // the other one, which goes on, does move up on its third
+    expect(ups.filter(([t]) => t === S.HIDDEN_SINGLE).map(([, up]) => up)).toEqual([0, 0, 2]);
+    expect(mixResult(round(r)).got).toHaveLength(2);
+  });
+});
+
+describe('a question left open by the app before there were rounds', () => {
+  const singles = [S.NAKED_SINGLE, S.HIDDEN_SINGLE] as Technique[];
+  /** The mix as it was: its question, with a hint or a miss on it, and no round. */
+  const older = (skills: readonly Technique[], act: (r: Now) => Now) => {
+    const r = act(start(fresh(), skills));
+    const state = structuredClone(r.state);
+    delete state.round;
+    return { t: open(r).t, run: open(r), state };
+  };
+  const hinted = (r: Now): Now => hintSpot(open(r), r.state);
+  const missed = (r: Now): Now => checkSpot(open(r), { ...open(r).task, sel: new Set([0, 1, 2, 3]) }, r.state, 0);
+  it('it’s the round’s first, on its own board, with its hint or its miss, and one to work on', () => {
+    for (const skills of [singles, TEN])
+      for (const act of [hinted, missed]) {
+        const was = older(skills, act);
+        // whatever else is due
+        const due = new Set(skills.filter((t) => t !== was.t));
+        const r = start(was.state, skills, due);
+        expect(open(r).t).toBe(was.t);
+        expect(open(r).board).toEqual(was.run.board);
+        expect(open(r).task).toMatchObject({ state: 'open', hint: was.run.task.hint, tries: was.run.task.tries });
+        const { plan } = round(r);
+        expect(plan).toHaveLength(6);
+        apart(plan);
+        expect(new Set(plan).size).toBe(Math.min(6, skills.length));
+        // and over a reload
+        const again = start(structuredClone(r.state), skills, due);
+        expect(open(again).board).toEqual(was.run.board);
+        expect(round(again).plan).toEqual(plan);
+        expect(round(right(again)).got).toEqual([false]);
+      }
+  });
+  it('with only squares tapped, they’re still tapped, and it can still be got', () => {
+    const was = older(TEN, (r) => {
+      const run = { ...open(r), task: { ...open(r).task, sel: new Set([4]) } };
+      return { run, state: saveSpot(run, r.state) };
+    });
+    const r = start(was.state, TEN);
+    expect(open(r).board).toEqual(was.run.board);
+    expect([...open(r).task.sel]).toEqual([4]);
+    expect(round(r).late).toBeUndefined();
+    expect(round(right(r)).got).toEqual([true]);
+  });
+  it('not one that’s answered, that Spot has moved on from, or that has left the mix', () => {
+    const answered = older(TEN, right);
+    expect(open(start(answered.state, TEN)).task.state).toBe('open');
+    const was = older(TEN, hinted);
+    const solo = startSpot(was.t, was.state, 0).state;
+    expect(open(start(solo, TEN)).task).toMatchObject({ state: 'open', hint: 0 });
+    const others = TEN.filter((t) => t !== was.t);
+    expect(round(start(was.state, others)).plan).not.toContain(was.t);
+  });
+  it('an expired round and Six more still start afresh', () => {
+    const r = hinted(start(fresh(), TEN));
+    const { n } = open(r).board;
+    const { t } = open(r);
+    for (const later of [start(r.state, TEN, NONE, false, '2026-12-26'), start(r.state, TEN, NONE, true)]) {
+      expect(open(later).task).toMatchObject({ state: 'open', hint: 0 });
+      expect(later.state.skills[t]?.n).toBe(open(later).t === t ? n + 1 : n);
+    }
   });
 });
 
@@ -231,10 +327,12 @@ describe('coming back', () => {
     r = checkSpot(first, { ...first.task, sel: new Set([0]) }, r.state, 0);
     const day2 = start(structuredClone(r.state), TEN, new Set([first.t]), false, '2026-12-26');
     expect(round(day2)).toMatchObject({ at: 0, got: [], day: '2026-12-26' });
-    // yesterday's miss comes first, and can be got
-    expect(open(day2).t).toBe(first.t);
-    expect(open(day2).board.n).toBe(first.board.n + 1);
-    expect(round(right(day2)).got).toEqual([true]);
+    // yesterday's miss was the last one asked: it comes second, and can be got
+    expect(round(day2).plan[1]).toBe(first.t);
+    const then = next(right(day2), TEN);
+    expect(open(then).t).toBe(first.t);
+    expect(open(then).board.n).toBe(first.board.n + 1);
+    expect(round(right(then)).got).toEqual([true, true]);
     const over = play(start(fresh(), TEN), TEN);
     over.state.round = { ...round(over), left: true };
     expect(round(again(over))).toMatchObject({ at: 0, got: [] });
