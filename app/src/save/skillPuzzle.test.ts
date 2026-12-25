@@ -9,10 +9,12 @@ import { mergeSaves } from './merge';
 import { freshSave, parseSave, toLegacy } from './model';
 import {
   SKILL_KEY,
+  offerSkill,
   readSkillPuzzle,
   recordSkillSolve,
   setSkillGame,
   skillCounts,
+  skillOffered,
   skillPlaying,
   startSkillPuzzle,
 } from './skillPuzzle';
@@ -147,6 +149,27 @@ describe('backup and restore', () => {
     expect(r.learn.sessions[SKILL_KEY]).toEqual({ n: { xwing: 1 }, solved: 1 });
     expect(summaryOf(s).open).toBe(0);
   });
+  it('the skill Play has picked by itself comes over, on its own or with a puzzle, and isn’t picked again (I2)', async () => {
+    const { s, given } = await played();
+    const alone = await restored(offerSkill(id)(freshSave()));
+    expect(skillOffered(alone, id)).toBe(true);
+    expect(skillOffered(alone, 'wwing')).toBe(false);
+    expect(alone.learn.sessions[SKILL_KEY]).toEqual({ offered: id });
+    const both = await restored(offerSkill('wwing')(s));
+    expect(readSkillPuzzle(both)?.given).toBe(given);
+    expect(skillOffered(both, 'wwing')).toBe(true);
+    // with a puzzle the coach can't play, which stays behind
+    const broken = { id, given: '1' + '0'.repeat(80), game: null, n: { xwing: 5 }, solved: 2, offered: 'wwing' };
+    expect(skillOffered(await restored(withRecord(broken)), 'wwing')).toBe(true);
+  });
+  it('one that isn’t a skill stays out of a code, and out of a restore', async () => {
+    for (const offered of ['jellyfish', 7, null, ['xwing']]) {
+      expect(backupPayload(withRecord({ offered })).learnSessions).toEqual({});
+      const payload = { ...backupPayload(freshSave()), learnSessions: { [SKILL_KEY]: { offered } } };
+      const code = 'GS0.' + Buffer.from(JSON.stringify(payload)).toString('base64url');
+      expect(restoredSave(freshSave(), await readBackupCode(code)).learn.sessions).toEqual({});
+    }
+  });
   it('a save that never had one makes the same code as before', () => {
     expect(backupPayload(freshSave()).learnSessions).toEqual({});
   });
@@ -198,7 +221,7 @@ describe('the old app (a rollback)', () => {
   });
   it('restores a new code, and just doesn’t have the puzzle', async () => {
     const old = loadOldApp();
-    const { s } = await played();
+    const s = offerSkill('wwing')((await played()).s);
     // (jsdom has no Blob streams: the uncompressed form)
     await expect(old.readBackupCode(await makeBackupCode(s, { compress: false }))).resolves.toBeTruthy();
   });

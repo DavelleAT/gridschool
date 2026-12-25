@@ -190,12 +190,14 @@ export function PlaySetup() {
   // the level played last; a newly learned skill's puzzle, the first time only (I2)
   const [pick, setPick] = useState<Pick>(skill === null || skillOffered(save, idOf(skill)) ? save.play.level : 'skill');
   const { update } = useSaveActions();
+  const [first] = useState(pick === 'skill' ? skill : null);
   const offered = useEffectEvent(() => {
-    if (pick === 'skill' && skill !== null && canSave) update(offerSkill(idOf(skill)));
+    if (skill !== null && canSave && (pick === 'skill' || first === skill)) update(offerSkill(idOf(skill)));
   });
+  // again once this tab can save: it was picked before that
   useEffect(() => {
     offered();
-  }, []);
+  }, [canSave]);
   const [how, setHow] = useState<PlayMode>(save.play.mode);
   const [asking, setAsking] = useState(false);
   const picked = useOpenPuzzle(pick);
