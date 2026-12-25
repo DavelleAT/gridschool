@@ -349,3 +349,108 @@ describe('E7: the shapes tip with Show mistakes off', () => {
     expect(store.get().app.shapesTip).toBeUndefined();
   });
 });
+
+// The owner, 12/24: "It will show mistakes, it will show that the number is wrong, it just won't tell you why."
+describe('a wrong number: crossed out both ways, explained only with a coach', () => {
+  /** The first Easy puzzle with a number its row already has put in its first empty square. */
+  async function putWrong(mode: 'coach' | 'free', full = false) {
+    const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
+    setSaveStoreForTests(store);
+    await flush();
+    store.update(startNewPuzzle(0, mode));
+    const g = await startPlay(0, 0, mode, { auto: false, marks: false });
+    const i = g.given.indexOf(0);
+    const d = g.given.find((n, k) => n && Math.floor(k / 9) === Math.floor(i / 9)) ?? 0;
+    if (full) {
+      g.data.b = g.solution.map((n, k) => (k === i ? 0 : n));
+      store.update(setPlayGame(0, 0, toSave(savePlay({ ...g, selected: -1 }))));
+    }
+    const show = async () => {
+      openPuzzle('resume');
+      const view = render(
+        <ToastProvider>
+          <PlayGame />
+        </ToastProvider>,
+      );
+      for (let k = 0; k < 50 && !view.container.querySelector('.board'); k++) await flush(100);
+    };
+    const tap = async (k: number) => {
+      fireEvent.click(document.querySelector(`.board [data-i="${String(k)}"]`) as HTMLElement);
+      await flush();
+    };
+    await show();
+    await tap(i);
+    calls.length = 0;
+    fireEvent.keyDown(document.body, { key: String(d) });
+    await flush();
+    const other = g.given.lastIndexOf(0);
+    return { store, i, d, other, show, tap };
+  }
+  const line = () => document.querySelector('.stage-voice p')?.textContent ?? '';
+  const heard = () => document.getElementById('app-live')?.textContent ?? '';
+  /** what lights up, opens its eyes or looks along a line */
+  const looking = () =>
+    document.querySelectorAll('.board :is(.is-awake, .is-lit, .board-eyes, .board-beam:not(.is-off))').length;
+  const crossed = (i: number) => {
+    const cell = document.querySelector(`.board [data-i="${String(i)}"]`);
+    return !!cell?.classList.contains('is-wrong') && !!cell.getAttribute('aria-label')?.endsWith('mistake');
+  };
+
+  it('On my own: crossed out, counted, heard and felt, with no reason, now, tapped again and after a reload', async () => {
+    const { i, d, other, show, tap } = await putWrong('free');
+    const plain = (when: string) => {
+      expect(crossed(i), when).toBe(true);
+      expect(line(), when).toBe('');
+      expect(looking(), when).toBe(0);
+      expect(screen.getByText('1 mistake'), when).toBeTruthy();
+    };
+    plain('as it goes in');
+    expect(calls).toEqual(['sound:wrong', 'haptic:wrong']);
+    expect(heard()).toBe(`${String(d)} is not right. Mistakes: 1.`);
+    await tap(other);
+    const before = heard();
+    await tap(i);
+    plain('tapped again');
+    expect(heard()).toBe(before);
+    cleanup();
+    await show();
+    await tap(i);
+    plain('after a reload');
+  });
+  it('With a coach: the same, and what it clashes with, said and shown', async () => {
+    const { i, d, other, tap } = await putWrong('coach');
+    const told = (when: string) => {
+      expect(crossed(i), when).toBe(true);
+      expect(line(), when).toMatch(/already sees? this square\.$/);
+      expect(looking(), when).toBeGreaterThan(0);
+    };
+    told('as it goes in');
+    expect(calls).toEqual(['sound:wrong', 'haptic:wrong']);
+    expect(heard()).toBe(`${String(d)} is not right. ${line()} Mistakes: 1.`);
+    await tap(other);
+    await tap(i);
+    told('tapped again');
+    expect(heard()).toBe(line());
+  });
+  it('On my own, a full board says one is wrong, on the wrong one too, and never which numbers it clashes with', async () => {
+    const { i, d, other, tap } = await putWrong('free', true);
+    const says = 'One of your numbers isn’t right (crossed out).';
+    expect(line()).toBe(says);
+    expect(looking()).toBe(0);
+    expect(heard()).toBe(`${String(d)} is not right. ${says} Mistakes: 1.`);
+    await tap(other);
+    expect(line()).toBe(says);
+    await tap(i);
+    expect(line()).toBe(says);
+    expect(looking()).toBe(0);
+  });
+  it('On my own, the shapes tip still waits until you leave the wrong number, so its line is heard first', async () => {
+    const { store, d, other, tap } = await putWrong('free');
+    expect(heard()).toContain(`${String(d)} is not right.`);
+    expect(line()).not.toBe(SHAPES_TIP);
+    expect(store.get().app.shapesTip).toBeUndefined();
+    await tap(other);
+    expect(line()).toBe(SHAPES_TIP);
+    expect(store.get().app.shapesTip).toBe(true);
+  });
+});

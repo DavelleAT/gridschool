@@ -159,6 +159,11 @@ export function clashAt(g: PlayGame, i: number): { at: number; by: number[]; wor
   return { at: i, by, words: clashWords(b[i] ?? 0, lines, by.length) };
 }
 
+/** Why the number in square `i` is wrong, for one shown as wrong with a coach. On your own it's crossed out and counted,
+ *  and nothing says or shows why. */
+export const whyWrong = (g: PlayGame, i: number, showMistakes: boolean): ReturnType<typeof clashAt> | null =>
+  g.mode === 'coach' && wrongSquares(g, showMistakes).has(i) ? clashAt(g, i) : null;
+
 /**
  * A Hint that points out a wrong number is help too: the solve can't set a best (Codex C3). (With Show mistakes off
  * the coach asks first, and its check counts the same way: engine playCheck, A4.) Kept with the game's

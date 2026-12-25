@@ -24,7 +24,6 @@ import { StageSide } from '../../ui/stage/StageSide';
 import { useShapesTip } from '../shapesTip';
 import {
   canErase,
-  clashAt,
   clock,
   clockWords,
   fullWords,
@@ -33,6 +32,7 @@ import {
   shownNotes,
   startNewPuzzle,
   toolMode,
+  whyWrong,
   wrongSquares,
 } from './model';
 import { hintView } from './hintView';
@@ -57,12 +57,9 @@ function PlayTimer({ source }: { source: ReturnType<typeof usePlayGame>['clock']
   );
 }
 
-/** A wrong number you're on, and the ones it clashes with. */
-const clashOf = (g: Game, showMistakes: boolean) =>
-  wrongSquares(g, showMistakes).has(g.selected) ? clashAt(g, g.selected) : null;
 /** The line under the board, about the square or the hint you're on. */
 const wordsOf = (g: Game, { why, nudge }: PlayApi, showMistakes: boolean) =>
-  why || nudge || g.message || clashOf(g, showMistakes)?.words || '';
+  why || nudge || g.message || whyWrong(g, g.selected, showMistakes)?.words || '';
 /** "Why is this number here?", for a number you placed. With Show mistakes off, offering it only under right numbers
  *  would give the answer away (Codex C2). */
 const canAskWhy = (g: Game, showMistakes: boolean) =>
@@ -87,7 +84,9 @@ export function PlayGame() {
   const whyAvailable =
     !!g && !about && canAskWhy(g, settings.showMistakes) && (!full || picked === pickOf(g.data.b, g.selected));
   const said = about || (whyAvailable ? '' : full);
-  const tip = useShapesTip(!!g && !g.paused && !g.data.finished && !said && !whyAvailable);
+  // the tip waits until you've left the wrong number, so it never talks over "is not right"
+  const onWrong = !!g && wrongSquares(g, settings.showMistakes).has(g.selected);
+  const tip = useShapesTip(!!g && !g.paused && !g.data.finished && !said && !whyAvailable && !onWrong);
   const mention = useEffectEvent(tip.mention);
   useEffect(() => {
     if (api.mistake) mention();
@@ -176,8 +175,8 @@ export function PlayGame() {
   const wrong = wrongSquares(g, settings.showMistakes);
   const sel = g.selected;
   const hint = hintView(g);
-  // a wrong number you're on: the ones it clashes with look at it, and the line says so
-  const clash = clashOf(g, settings.showMistakes);
+  // a wrong number you're on, with a coach: the ones it clashes with look at it, and the line says so
+  const clash = whyWrong(g, sel, settings.showMistakes);
   const mode = toolMode(g, prefs);
   const canAct = api.canAct;
   const hintsUsed = playHintCount(g);

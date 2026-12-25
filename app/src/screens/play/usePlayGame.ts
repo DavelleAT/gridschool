@@ -30,17 +30,7 @@ import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import type { BoardFlash } from '../../ui/board/Board';
 import { doneUnits, type UnitName } from '../../ui/board/boardLogic';
-import {
-  clashAt,
-  countWarning,
-  fromSave,
-  fullWords,
-  playPrefs,
-  restartPuzzle,
-  tipSeen,
-  toSave,
-  wrongSquares,
-} from './model';
+import { countWarning, fromSave, fullWords, playPrefs, restartPuzzle, tipSeen, toSave, whyWrong } from './model';
 
 /** How the puzzle opens: resume (Continue, Start: the clock runs) or paused (a reload, as the live app opens it). */
 export type OpenIntent = 'resume' | 'paused';
@@ -275,8 +265,8 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
   );
   const showMistakes = settings.showMistakes;
   // the ladder for a number that went in: right (green), a finished row, column or box (its numbers jump), wrong (struck,
-  // a shake, the clash). With Show mistakes off nothing says right or wrong: the number just goes in, and only a row,
-  // column or box holding 1 to 9 once each (which shows anyway) jumps
+  // a shake, and with a coach the clash). With Show mistakes off nothing says right or wrong: the number just goes in,
+  // and only a row, column or box holding 1 to 9 once each (which shows anyway) jumps
   const afterEntry = useCallback(
     (next: PlayGame, typed: boolean) => {
       if (next.placed < 0) return;
@@ -299,11 +289,11 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       if (!next.data.finished) feedback(wrong ? 'wrong' : units.length ? 'unit' : right ? 'right' : 'place');
       // heard too (audit D1); with Show mistakes off, only that it went in
       const line = wrong
-        ? clashAt(next, i).words
+        ? (whyWrong(next, i, showMistakes)?.words ?? fullWords(next, showMistakes))
         : [finishes(units.map((u) => u.name)), fullWords(next, showMistakes)].filter(Boolean).join(' ');
       announce(
         wrong
-          ? placedLine(d, `${line} Mistakes: ${String(next.data.mistakes)}.`)
+          ? placedLine(d, `${line ? line + ' ' : ''}Mistakes: ${String(next.data.mistakes)}.`)
           : [placedLine(d, null) + (line ? '.' : ''), line].join(' ').trim(),
       );
     },
@@ -319,8 +309,9 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       setWhy('');
       setNudge('');
       setFlash(null);
-      // a wrong number says again what it clashes with
-      if (wrongSquares(g, showMistakes).has(i)) announce(clashAt(g, i).words);
+      // with a coach, a wrong number says again what it clashes with
+      const clash = whyWrong(g, i, showMistakes);
+      if (clash) announce(clash.words);
     },
     [setGame, showMistakes],
   );

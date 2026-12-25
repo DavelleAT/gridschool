@@ -497,6 +497,50 @@ test.describe('behavior', () => {
         await expect(page.getByRole('heading', { level: 1, name: /^Solved in/ })).toBeVisible();
       });
 
+  // the owner, 12/24: on your own a wrong number is shown as wrong, but not explained
+  for (const [w, h] of [
+    [320, 568],
+    [402, 874],
+  ] as const)
+    test(`${String(w)}x${String(h)}: on my own a wrong number is crossed out and counted, never explained, and the board stays put`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await openSetup(page);
+      await page.getByRole('radio', { name: 'On my own' }).click();
+      await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+      await expect(board(page)).toBeVisible();
+      const place = await board(page).boundingBox();
+      const wrong = page.locator('.board-cell.is-wrong');
+      const plain = async () => {
+        await expect(wrong).toHaveCount(1);
+        await expect(mistakes(page)).toHaveText('1 mistake');
+        await expect(line(page)).toHaveCount(0);
+        await expect(page.locator('.board :is(.is-awake, .is-lit, .board-eyes, .board-beam:not(.is-off))')).toHaveCount(
+          0,
+        );
+        expect(await board(page).boundingBox()).toEqual(place);
+      };
+      const { given } = await startPlay(0, 0, 'free');
+      const i = given.indexOf(0);
+      // a number its row already has
+      const d = given.find((n, k) => n && Math.floor(k / 9) === Math.floor(i / 9)) ?? 0;
+      const sq = board(page).locator(`[data-i="${String(i)}"]`);
+      await sq.click();
+      await page.keyboard.press(String(d));
+      await plain();
+      await expect(page.locator('#app-live')).toHaveText(`${String(d)} is not right. Mistakes: 1.`);
+      // tapped again later (the shapes tip has its turn on the line in between)
+      await empties(page).last().click();
+      await sq.click();
+      await plain();
+      // a reload opens it paused
+      await page.reload();
+      await page.getByRole('button', { name: 'Keep playing' }).first().click();
+      await sq.click();
+      await plain();
+    });
+
   test('a held Enter on Hint asks once: no check and no help until a second press (Codex #2)', async ({ page }) => {
     await startEasy(page);
     // on a fresh board a held Enter gives one hint: it doesn't climb to Do it and play a move
