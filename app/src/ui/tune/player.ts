@@ -67,32 +67,43 @@ function drawn(ask: Ask, rate: number): Promise<Samples> {
   });
 }
 
+/** The short sounds: on their way, and ready. */
 const kept = new Map<string, Promise<AudioBuffer>>();
+const ready = new Map<string, AudioBuffer>();
 let keptRate = 0;
-function bufferOf(c: AudioContext, ask: Ask): Promise<AudioBuffer> {
-  if (keptRate !== c.sampleRate) kept.clear();
-  keptRate = c.sampleRate;
-  const id = [ask.name, ask.n, ask.step, ask.take].join();
+const idOf = (ask: Ask) => [ask.name, ask.n, ask.step, ask.take].join();
+function bufferOf(rate: number, ask: Ask): Promise<AudioBuffer> {
+  if (keptRate !== rate) {
+    kept.clear();
+    ready.clear();
+  }
+  keptRate = rate;
+  const id = idOf(ask);
   const had = kept.get(id);
   if (had) return had;
-  const made = drawn(ask, c.sampleRate).then((x) => {
-    const buffer = c.createBuffer(1, x.length, c.sampleRate);
+  const made = drawn(ask, rate).then((x) => {
+    const buffer = new AudioBuffer({ length: x.length, sampleRate: rate });
     buffer.copyToChannel(x, 0);
     return buffer;
   });
   // a finished row or a win is heard once and is long: only the short ones stay
   if (ask.name !== 'unit' && !isWin(ask.name)) {
     kept.set(id, made);
-    made.catch(() => kept.delete(id));
+    made.then(
+      (buffer) => {
+        if (kept.get(id) === made) ready.set(id, buffer);
+      },
+      () => kept.delete(id),
+    );
   }
   return made;
 }
 
 let stocked = 0;
 /** The short sounds, one at a time, so the one a finger asks for never waits behind more than one of them. */
-async function stock(c: AudioContext) {
-  if (stocked === c.sampleRate) return;
-  stocked = c.sampleRate;
+async function stock(rate: number) {
+  if (stocked === rate) return;
+  stocked = rate;
   const each = (name: SoundName, step = 0) => DIGITS.map((n): Ask => ({ name, n, step, row: [], take: 0 }));
   const all = [
     ...Array.from({ length: TAKES }, (_, take): Ask => ({ name: 'tap', n: 0, step: 0, row: [], take })),
@@ -104,11 +115,14 @@ async function stock(c: AudioContext) {
     ...each('right', 3),
   ];
   for (const ask of all) {
-    if (stocked !== c.sampleRate) return;
-    await bufferOf(c, ask);
+    if (stocked !== rate) return;
+    await bufferOf(rate, ask);
     if (noWorker) await new Promise((r) => setTimeout(r, 12));
   }
 }
+
+// ready before the first tap, at the rate nearly every phone has; another rate starts over when the audio is made
+stock(48000).catch(() => undefined);
 
 // ---------------------------------------------------------------- playing
 interface Voice {
@@ -141,11 +155,18 @@ function start(c: AudioContext, buffer: AudioBuffer, win: boolean, at: number) {
 let turn = 0;
 /** Plays these together, unless they're only ready after `until` (performance.now): late is worse than silent. */
 export async function play(c: AudioContext, cues: readonly Cue[], until: number): Promise<void> {
-  const mine = turn;
-  const ready = Promise.all(cues.map((q) => bufferOf(c, askOf(q))));
-  void stock(c).catch(() => undefined);
-  const buffers = await ready;
-  if (mine !== turn || c.state !== 'running' || performance.now() > until) return;
+  const asks = cues.map(askOf),
+    rate = c.sampleRate;
+  let buffers = asks.map((ask) => (keptRate === rate ? ready.get(idOf(ask)) : undefined));
+  // ready ones start in the tap itself, before the board is drawn again
+  if (buffers.includes(undefined)) {
+    const mine = turn;
+    const all = Promise.all(asks.map((ask) => bufferOf(rate, ask)));
+    stock(rate).catch(() => undefined);
+    buffers = await all;
+    if (mine !== turn || c.state !== 'running') return;
+  }
+  if (performance.now() > until) return;
   endWin();
   cues.forEach((q, i) => {
     const buffer = buffers[i];

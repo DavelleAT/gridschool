@@ -1,5 +1,5 @@
 // Playing: many quick ones never pile up, a win bows out for what comes next, and nothing plays late.
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Ask } from './tune';
 
 const drawn: Ask[] = [];
@@ -20,7 +20,6 @@ const ctx = {
   currentTime: 0,
   sampleRate: 48000,
   destination: {},
-  createBuffer: () => ({ copyToChannel: vi.fn() }),
   createGain: () => ({
     gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() },
     connect: (x: unknown) => x,
@@ -39,10 +38,20 @@ const ringing = () => srcs.filter((s) => !s.stop.mock.calls.length).length;
 let player: typeof import('./player');
 beforeEach(async () => {
   vi.resetModules();
+  vi.stubGlobal(
+    'AudioBuffer',
+    class {
+      copyToChannel = vi.fn();
+    },
+  );
   srcs = [];
   drawn.length = 0;
   ctx.state = 'running';
   player = await import('./player');
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 it('twenty quick numbers ring four at most', async () => {
@@ -63,13 +72,19 @@ it('late, asleep or switched off, it stays silent', async () => {
   const off = player.play(c, [{ name: 'tap' }], soon());
   player.hush();
   await off;
+  const asleep = player.play(c, [{ name: 'solved', n: 1 }], soon());
   ctx.state = 'interrupted';
-  await player.play(c, [{ name: 'tap' }], soon());
+  await asleep;
   expect(srcs).toHaveLength(0);
 });
 it('a number is drawn once, for every place it’s used', async () => {
   for (let k = 0; k < 3; k++) await player.play(c, [{ name: 'place', n: 6 }], soon());
   expect(drawn.filter((a) => a.name === 'place' && a.n === 6)).toHaveLength(1);
+});
+it('once ready, it starts in the tap itself, not after the board is drawn again', async () => {
+  await player.play(c, [{ name: 'place', n: 6 }], soon());
+  void player.play(c, [{ name: 'place', n: 6 }], soon());
+  expect(srcs).toHaveLength(2);
 });
 it('the last number and the row reach the drawing', async () => {
   const row = [1, 2, 3, 4, 5, 6, 7, 8, 9];
