@@ -1,4 +1,4 @@
-import { S, logicOrder } from './curriculum';
+import { S, SUBSET_SKILLS, logicOrder } from './curriculum';
 import type { Technique } from './curriculum';
 import type { Board, Notes, Move, CellDigit, NoteDelta } from './types';
 
@@ -469,11 +469,13 @@ export function trace(
   }
   return { b, m, steps, done: !b.includes(0) };
 }
-// Merge engine moves that describe the same pattern (same cells, same placement) into one teaching move.
+// Merge engine moves that describe the same pattern (same cells, same placement) into one teaching move. A pattern
+// about one number stays one number: two can use the same cells, and the words name only one. A subset's numbers are
+// its squares', so its moves in two areas are still one.
 export function movesFor(b: readonly number[], m: readonly number[], t: Technique) {
   const map = new Map<string, Move>();
   for (const mv of findMoves(b, m, t)) {
-    const k = JSON.stringify([mv.key, mv.put]),
+    const k = JSON.stringify([mv.key, mv.put, SUBSET_SKILLS.has(t) ? null : mv.cut[0]?.[1]]),
       e = map.get(k);
     if (e) {
       for (const c of mv.cut) if (!e.cut.some((x) => x[0] === c[0] && x[1] === c[1])) e.cut.push(c);

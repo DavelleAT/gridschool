@@ -2269,6 +2269,12 @@
       "file": "model/use-it",
       "from": "for(const [i,n] of mv.cut)s.m[i]&=~bit(n);",
       "to": "for(const [i,n] of mv.cut){s.m[i]&=~bit(n);if(s.t!==S.SCAN)ruleOut(i,bit(n))}"
+    },
+    {
+      "why": "A hint strikes only the number it names: two patterns on two numbers that use the same squares are two moves. Naked and hidden groups still merge across areas",
+      "file": "core/engine",
+      "from": "const k=JSON.stringify([mv.key,mv.put]),e=map.get(k);",
+      "to": "const k=JSON.stringify([mv.key,mv.put,SUBSET_SKILLS.has(t)?null:mv.cut[0]?.[1]]),e=map.get(k);"
     }
   ]
 }
