@@ -40,3 +40,37 @@ it('a screen shows as soon as its code is here, not when React’s 300 ms are ov
   expect(shown()).toBe('the screen');
   root.unmount();
 });
+
+it('the other screens’ code waits until the first screen is up', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+  vi.stubGlobal('requestIdleCallback', (fn: () => void) => {
+    fn();
+  });
+  const { lazyScreen, warmScreens, ScreenUp } = await import('./lazyScreen');
+  const other = vi.fn(() => Promise.resolve({ default: () => null }));
+  lazyScreen(other);
+  warmScreens();
+  for (let k = 0; k < 20; k++) await turn();
+  expect(other).not.toHaveBeenCalled();
+  const root = createRoot(document.createElement('div'));
+  root.render(<ScreenUp />);
+  await vi.waitFor(() => {
+    expect(other).toHaveBeenCalledTimes(1);
+  });
+  root.unmount();
+});
+
+it('it waits ten seconds at most: a first screen that never comes doesn’t stop the rest', async () => {
+  vi.useFakeTimers();
+  try {
+    const { firstScreen } = await import('./lazyScreen');
+    const then = vi.fn();
+    void firstScreen.then(then);
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(then).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(then).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});

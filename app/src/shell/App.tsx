@@ -16,7 +16,7 @@ import { TabBar } from '../ui/TabBar';
 import { ToastProvider } from '../ui/Toast';
 import { useRoute } from './router';
 import { requestTitleFocus } from './focus';
-import { useArrivals, warmScreens } from './lazyScreen';
+import { ScreenUp, useArrivals, warmScreens } from './lazyScreen';
 import { SCREEN_DEFS } from './screens';
 import { useTheme } from './theme';
 import './App.css';
@@ -87,6 +87,7 @@ export function App() {
             {/* keyed by screen: the old screen unmounts at once instead of hiding while the next one loads */}
             <Suspense key={route.screen} fallback={<LoadingScreen />}>
               <Screen />
+              <ScreenUp />
             </Suspense>
           </ErrorBoundary>
         </main>
