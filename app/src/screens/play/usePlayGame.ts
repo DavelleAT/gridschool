@@ -60,7 +60,6 @@ const PERSIST_TICKS = 15;
 /** How long the last number placed stays outlined on coming back (Board.css, board-last). */
 const LAST_MS = 2000;
 const PICK_FIRST = 'Tap a square first.';
-export const COACH_HERE = 'The coach is here. Your notes stay.';
 
 export type NoteModeChoice = 'off' | 'notes' | 'corner' | 'center';
 
@@ -488,8 +487,9 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
     if (!g || !canSaveRef.current || g.paused || g.data.finished || g.mode === 'coach') return;
     const next: PlayGame = { ...g, mode: 'coach' };
     setLast(null);
-    setNudge(COACH_HERE);
-    announce(COACH_HERE);
+    setNudge('');
+    // the key turning into Hint says it all, but a new name on the button in focus isn't always read out
+    announce('Hint');
     setGame(next);
     persist(next);
     feedback('place');

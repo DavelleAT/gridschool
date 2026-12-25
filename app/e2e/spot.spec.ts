@@ -262,6 +262,7 @@ test('Keep sharp rests with nothing due and today done; it can be opened anyway 
     keptToday(s);
   });
   await expect(page.getByRole('heading', { name: 'All caught up' })).toBeVisible();
+  await expect(page.locator('.stage-under p')).toHaveText('There’ll be a few for you tomorrow.');
   await expect(page.getByRole('link', { name: 'Learn something new' })).toHaveAttribute('href', /#\/learn$/);
   await expect(page.getByRole('link', { name: 'Play a puzzle instead' })).toHaveAttribute('href', /#\/play$/);
   await open(page, 'keep', 'light', (s) => {

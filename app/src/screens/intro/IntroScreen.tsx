@@ -31,7 +31,7 @@ export default function IntroScreen() {
   const skip = () => {
     save.update(markIntro('skipped'));
     navigate('learn');
-    toast('Skipped. How sudoku works is in Settings any time.');
+    toast('How sudoku works is in Settings.');
   };
   return (
     <IntroSteps

@@ -1,7 +1,7 @@
 // The words Restore uses around a code's progress: what changes (asked first, A9) and what came over (C20).
 import type { ProgressSummary } from '../../save';
 
-/** Said on Today once a code is in. A code with nothing in it says so, so it doesn't read like it failed (C20). */
+/** Heard on Today once a code is in. A code with nothing in it says so on screen too, so it doesn't read like it failed (C20). */
 export const restoredLine = (got: ProgressSummary): string =>
   got.empty ? 'Restored. That code had no progress in it yet.' : 'Progress restored.';
 

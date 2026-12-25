@@ -818,8 +818,8 @@ test.describe('behavior', () => {
       await coach.dblclick();
       await expect(hintKey(page)).toHaveText('Hint');
       await expect(coach).toHaveCount(0);
-      await expect(line(page)).toHaveText('The coach is here. Your notes stay.');
-      await expect(page.locator('.stage-words')).toHaveCount(0); // on its line, not over the pad
+      await expect(line(page)).toHaveCount(0); // the key says it
+      await expect(page.locator('#app-live')).toHaveText('Hint');
       expect(await at()).toEqual(was);
       await targets44(page);
       await noSideScroll(page);
@@ -900,7 +900,7 @@ test.describe('behavior', () => {
     await expect(page.locator('.board-cell.is-wrong')).toHaveCount(1);
   });
 
-  test('a hint asked for in another tab replaces the coach’s welcome on Use this tab (Improve 4 review)', async ({
+  test('a hint asked for in another tab replaces this tab’s old line on Use this tab (Improve 4 review)', async ({
     page,
     context,
   }) => {
@@ -908,7 +908,8 @@ test.describe('behavior', () => {
     await page.getByRole('radio', { name: 'On my own' }).click();
     await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     await page.getByRole('button', { name: 'Bring in the coach' }).click();
-    await expect(line(page)).toHaveText('The coach is here. Your notes stay.');
+    await page.keyboard.press('5');
+    await expect(line(page)).toHaveText('Tap a square first.');
     const other = await context.newPage();
     await other.goto('./#/play');
     await other.getByRole('button', { name: 'Keep playing' }).first().click();

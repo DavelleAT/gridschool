@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSaveActions, type RestoreCheck } from '../../save';
 import { navigate } from '../../shell/router';
+import { announce } from '../../ui/announce';
 import { Dialog } from '../../ui/Dialog';
 import { feedback } from '../../ui/feedback';
 import { useToast } from '../../ui/useToast';
@@ -45,7 +46,9 @@ export function RestoreSheet({ onClose }: { onClose: () => void }) {
     }
     feedback('solved');
     navigate('today');
-    toast(restoredLine(preview.inCode));
+    // Today shows what came over, so that's only heard; a code with nothing in it looks like a failure, so it says so
+    if (preview.inCode.empty) toast(restoredLine(preview.inCode));
+    else announce(restoredLine(preview.inCode), { carry: true });
   };
   const restore = async () => {
     if (busy) return;

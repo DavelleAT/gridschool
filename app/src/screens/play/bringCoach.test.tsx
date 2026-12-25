@@ -22,7 +22,7 @@ import { openPuzzle } from './intent';
 import { fromSave, startNewPuzzle, toSave } from './model';
 import { PlayGame } from './PlayGame';
 import { newSkillPuzzle } from './skillPuzzle';
-import { COACH_HERE, type Which } from './usePlayGame';
+import type { Which } from './usePlayGame';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
@@ -129,7 +129,9 @@ it.each(Object.keys(KINDS))('%s: Coach becomes Hint, and nothing else changes, n
 
   await press('Bring in the coach');
   expect(document.activeElement?.textContent).toBe('Hint'); // the same key
-  expect(document.querySelector('.stage-voice p')?.textContent).toBe('The coach is here. Your notes stay.');
+  // nothing on the line: the key says it, and a screen reader hears its new name
+  expect(document.querySelector('.stage-voice p, .stage-words-text')).toBeNull();
+  expect(document.getElementById('app-live')?.textContent).toBe('Hint');
   expect(document.querySelector('.board')?.innerHTML).toBe(board);
   const after = kind.read(store.get());
   expect(after).toEqual({ ...before, mode: 'coach', elapsed: after?.elapsed });
@@ -179,7 +181,7 @@ it('is for that puzzle only: the next one is On my own again, and so is this one
   expect(screen.getByRole('button', { name: 'Bring in the coach' })).toBeTruthy();
 });
 
-it('a hint asked for in another tab shows here on Use this tab, not the coach’s welcome (Improve 4 review, 2)', async () => {
+it('a hint asked for in another tab shows here on Use this tab, not this tab’s old line (Improve 4 review, 2)', async () => {
   const tabs = memoryTabs();
   const a = new SaveStore({ adapter: tabs.tab(), writeDelay: 0 });
   setSaveStoreForTests(a);
@@ -187,7 +189,9 @@ it('a hint asked for in another tab shows here on Use this tab, not the coach’
   a.update(startNewPuzzle(0, 'free'));
   await show('level');
   await press('Bring in the coach');
-  expect(document.querySelector('.stage-voice p')?.textContent).toBe(COACH_HERE);
+  fireEvent.keyDown(document.body, { key: '5' });
+  await flush();
+  expect(document.querySelector('.stage-voice p')?.textContent).toBe('Tap a square first.');
   // the other tab opens it and asks for one hint
   const b = new SaveStore({ adapter: tabs.tab(), writeDelay: 0 });
   await flush(400);

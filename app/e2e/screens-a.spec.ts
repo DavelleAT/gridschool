@@ -404,7 +404,9 @@ test('Welcome: a returning player can restore a backup code straight away (hunt 
   await sheet.getByRole('button', { name: 'Restore', exact: true }).click();
   // nothing to replace on a new phone, so it doesn't ask
   await expect(page).toHaveURL(/#\/today$/);
-  await expect(page.locator('#root .ui-toast')).toHaveText('Progress restored.');
+  // Today shows it: only a screen reader is told
+  await expect(page.locator('#app-live')).toHaveText('Progress restored.');
+  await expect(page.locator('#root .ui-toast')).toHaveCount(0);
   await page.goto('./');
   await expect(page).not.toHaveURL(/#\/welcome$/);
 });
@@ -418,7 +420,7 @@ test('How sudoku works: Skip goes to Learn, says where it is, and Today moves on
   await open(page, '#/intro/3', WELCOMED);
   await page.getByRole('button', { name: 'Skip How sudoku works' }).click();
   await expect(page).toHaveURL(/#\/learn$/);
-  await expect(page.locator('.ui-toast')).toHaveText('Skipped. How sudoku works is in Settings any time.');
+  await expect(page.locator('.ui-toast')).toHaveText('How sudoku works is in Settings.');
   await page.goto('./#/today');
   await expect(page.getByRole('heading', { name: 'How sudoku works' })).toHaveCount(0);
   // opened again from Settings there's nothing left to skip, and Close goes back there, past its own steps
@@ -962,7 +964,9 @@ test('Restore: asks first, then Today with the code’s progress', async ({ page
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Yes, replace' }).click();
   await expect(page).toHaveURL(/#\/today$/);
-  await expect(page.locator('#root .ui-toast')).toHaveText('Progress restored.');
+  // Today shows it: only a screen reader is told
+  await expect(page.locator('#app-live')).toHaveText('Progress restored.');
+  await expect(page.locator('#root .ui-toast')).toHaveCount(0);
   await expect(page.locator('.today-next').getByRole('heading', { level: 2, name: 'Elimination' })).toBeVisible();
 });
 

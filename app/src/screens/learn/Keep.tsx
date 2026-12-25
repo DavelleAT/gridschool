@@ -31,7 +31,7 @@ export default function Keep() {
       <RestPage
         t={last}
         title="All caught up"
-        line="Nothing’s fading yet. There’ll be a few for you tomorrow."
+        line="There’ll be a few for you tomorrow."
         close={TO_TODAY}
         main={{ label: 'Play a puzzle instead', href: hrefFor('play') }}
         other={
