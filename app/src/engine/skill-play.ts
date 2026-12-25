@@ -11,6 +11,39 @@ export const PUZZLE_SKILLS: readonly Technique[] = MAIN.filter(
   (t) => logicOrder.includes(t) && t !== S.NAKED_SINGLE && t !== S.HIDDEN_SINGLE,
 );
 
+/** Every skill the puzzles of each level, Easy to Expert, can use. (A test holds it to them.) */
+export const LEVEL_SKILLS: readonly (readonly Technique[])[] = [
+  [S.NAKED_SINGLE, S.HIDDEN_SINGLE],
+  [S.NAKED_SINGLE, S.HIDDEN_SINGLE, S.NAKED_SUBSET, S.HIDDEN_SUBSET, S.POINTING, S.BOXLINE],
+  [
+    S.NAKED_SINGLE,
+    S.HIDDEN_SINGLE,
+    S.NAKED_SUBSET,
+    S.POINTING,
+    S.BOXLINE,
+    S.XWING,
+    S.SWORDFISH,
+    S.SKYSCRAPER,
+    S.KITE,
+    S.COLORING,
+    S.ER,
+  ],
+  [
+    S.NAKED_SINGLE,
+    S.HIDDEN_SINGLE,
+    S.NAKED_SUBSET,
+    S.POINTING,
+    S.BOXLINE,
+    S.XWING,
+    S.XYWING,
+    S.SKYSCRAPER,
+    S.KITE,
+    S.XYZWING,
+    S.WWING,
+    S.ER,
+  ],
+];
+
 /** What the coach tries on a skill's puzzle: the skills taught up to it first, so it never reaches for a later one. */
 export function skillOrder(t: Technique): readonly Technique[] {
   const taught = applyTools(t);

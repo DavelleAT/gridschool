@@ -1400,8 +1400,8 @@ test('D26: Play shows best times only once there is one', async ({ page }) => {
   await open(page, 'play', 'light', (s) => {
     s.stats.best = [251, 552, null, null] as never;
   });
-  await expect(page.getByRole('radio', { name: 'Medium, best time 9 minutes 12 seconds' })).toContainText('09:12');
+  await expect(page.getByRole('radio', { name: /^Medium, .*best time 9 minutes 12 seconds$/ })).toContainText('09:12');
   // the chosen level's row is its next puzzle; its time shows once another is picked
   await page.getByRole('radio', { name: 'Hard' }).click();
-  await expect(page.getByRole('radio', { name: 'Easy, best time 4 minutes 11 seconds' })).toContainText('04:11');
+  await expect(page.getByRole('radio', { name: /^Easy, .*best time 4 minutes 11 seconds$/ })).toContainText('04:11');
 });
