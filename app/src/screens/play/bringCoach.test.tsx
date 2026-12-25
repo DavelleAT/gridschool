@@ -60,7 +60,7 @@ interface Kind {
   which: Which;
   read: (s: SaveV1) => PlayGameSave | null | undefined;
 }
-async function extra(given: readonly number[], kind: 'own' | 'sent' | 'day', day: string | null = null): Promise<Kind> {
+function extra(given: readonly number[], kind: 'own' | 'sent' | 'day', day: string | null = null): Kind {
   const name = extraName(puzzleCode(given.join('')), day);
   return {
     start: () => Promise.resolve(startExtra({ name, kind, mode: 'free', now: 5, today: '2026-12-09', end: null })),
