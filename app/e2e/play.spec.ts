@@ -369,9 +369,11 @@ test.describe('behavior', () => {
     const levels = page.getByRole('radiogroup', { name: 'Level' }).getByRole('radio');
     await expect(levels).toHaveCount(4);
     // the top of a level's next puzzle: rows 1 to 3 from the fourth column on
-    const top = async (L: number, n: number) => {
+    const top = async (L: number, n: number, from = 3) => {
       const { given } = await startPlay(L, n, 'free');
-      return [0, 1, 2].flatMap((r) => [3, 4, 5, 6, 7, 8].map((c) => String(given[r * 9 + c] || '')));
+      return [0, 1, 2].flatMap((r) =>
+        [0, 1, 2, 3, 4, 5, 6, 7, 8].slice(from).map((c) => String(given[r * 9 + c] || '')),
+      );
     };
     await expect(levels.nth(0)).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('.play-deal > i')).toHaveText(await top(0, 0));
@@ -387,8 +389,8 @@ test.describe('behavior', () => {
     const g = await startPlay(1, 0, 'coach');
     await expect(board(page).locator('.is-given')).toHaveCount(g.given.filter(Boolean).length);
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
-    // with that one open, the level's next puzzle is the one after it
-    await expect(page.locator('.play-deal > i')).toHaveText(await top(1, 1));
+    // with that one open, the level's next puzzle is the one after it, its three rows whole beside a smaller box
+    await expect(page.locator('.play-deal > i')).toHaveText(await top(1, 1, 0));
   });
 
   test('setup: no "Learn Scanning first" nudge on any level (P6)', async ({ page }) => {
@@ -554,6 +556,49 @@ test.describe('behavior', () => {
     await quiet();
   });
 
+  // from the Home Screen an iPhone gives the page 402x812, with 34px of it under the home bar
+  test('402x812 from the Home Screen: the new puzzle button is clear with one or two open, and the puzzle, Paused and Solved fit', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'safe areas are set through Chromium');
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 402, height: 812 });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
+    const clear = async (name: string) => {
+      const go = page.getByRole('button', { name });
+      await expect(go).toBeVisible();
+      const [a, bar] = [await go.boundingBox(), await page.locator('nav.tabbar').boundingBox()];
+      expect(bar && Math.round(812 - bar.y - bar.height), 'the bar is over the home bar').toBe(34);
+      expect(a && bar ? bar.y - (a.y + a.height) : -1, name).toBeGreaterThanOrEqual(4);
+    };
+    const fits = async (what: string) => {
+      const [page_, low] = await page.evaluate(() => [
+        document.documentElement.scrollHeight,
+        Math.max(
+          ...[...document.querySelectorAll('#main :is(button, a)')].map((el) => el.getBoundingClientRect().bottom),
+        ),
+      ]);
+      expect(page_, what).toBeLessThanOrEqual(812);
+      expect(low, what).toBeLessThanOrEqual(812 - 34);
+    };
+    await startEasy(page);
+    await fits('the puzzle');
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await fits('Paused');
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
+    await clear('Start an Easy puzzle');
+    await page.getByRole('radio', { name: 'Medium' }).click();
+    await page.getByRole('button', { name: 'Start a Medium puzzle' }).click();
+    await page.getByRole('button', { name: 'Leave puzzle' }).click();
+    await expect(page.locator('.play-others')).toBeVisible();
+    await clear('Start a Medium puzzle');
+    await page.getByRole('button', { name: /^Keep playing: Easy/ }).click();
+    await solveWithHints(page);
+    await fits('Solved');
+  });
+
   test('Show timer off: no time on Solved or beside a level, and both are back when it’s on', async ({ page }) => {
     const g = await startPlay(0, 0, 'free');
     const last = g.given.findIndex((n) => !n);
@@ -589,6 +634,43 @@ test.describe('behavior', () => {
     await page.getByRole('radio', { name: 'Medium' }).click();
     await expect(page.getByRole('radio', { name: /^Easy, best time 4 minutes/ })).toContainText(/04:1\d$/);
   });
+
+  for (const [w, h] of [
+    [320, 568],
+    [375, 667],
+    [402, 714],
+    [402, 874],
+    [768, 1024],
+  ] as const)
+    test(`${String(w)}x${String(h)}: with a puzzle open, the new puzzle button is clear of the tab bar`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await startEasy(page);
+      await page.getByRole('button', { name: 'Leave puzzle' }).click();
+      const go = page.getByRole('button', { name: 'Start an Easy puzzle' });
+      await expect(page.locator('.play-resume')).toBeVisible();
+      const gap = async () => {
+        const [a, bar] = [await go.boundingBox(), await page.locator('nav.tabbar').boundingBox()];
+        return a && bar ? bar.y - (a.y + a.height) : -1;
+      };
+      // the shortest phone has no room for it all: there it scrolls clear
+      if (h < 600)
+        await page.evaluate(() => {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+        });
+      await expect.poll(gap).toBeGreaterThanOrEqual(4);
+      await targets44(page);
+      await noSideScroll(page);
+      // an iPhone's Home Screen: the notch and the home bar take their part of the window
+      if (h === 874) {
+        await page.evaluate(() => {
+          document.documentElement.style.setProperty('--safe-t', '62px');
+          document.documentElement.style.setProperty('--safe-b', '34px');
+        });
+        await expect.poll(gap).toBeGreaterThanOrEqual(4);
+      }
+    });
 
   // the owner, 12/24: on your own a wrong number is shown as wrong, but not explained
   for (const [w, h] of [

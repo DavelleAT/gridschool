@@ -1,5 +1,35 @@
 /* Play's first page (the mock's .resume, .play-col, .play-lv and .deal), edge to edge. The puzzle itself is ui/stage. */
 
+/* ---- with a puzzle open, the page holds two things to do, and the button of the second stays above the tab bar. It all
+   fits a window 667px high; --spare is what this one has over that, less the notch, the home bar and the rows of any
+   other puzzles left open (--others), shared out below.
+   svh, not dvh: a browser's bars come and go as you scroll, and nothing may move then ---- */
+.play-open {
+  --spare: clamp(0px, 100svh - var(--safe-t) - max(var(--safe-b), 14px) - 653px - var(--others, 0px), 207px);
+  --mini: calc(104px + var(--spare) * 0.1);
+}
+.play-open .screen-header-page {
+  padding-top: calc(var(--safe-t) + 10px + var(--spare) * 0.05);
+  padding-bottom: calc(8px + var(--spare) * 0.04);
+}
+.play-open .play-column {
+  /* a quarter of the page: the three rows beside it are whole then, and their squares still square */
+  --sq: calc(var(--w) / 4);
+}
+.play-open .play-level:not([aria-checked='true']) {
+  height: calc(44px + var(--spare) * 0.08);
+}
+.play-open .play-level[aria-checked='true'] > .play-level-num > b {
+  transform: scale(1.8);
+}
+.play-open .play-foot {
+  gap: calc(6px + var(--spare) * 0.03);
+  padding-top: calc(8px + var(--spare) * 0.05);
+}
+.play-open .play-go {
+  min-height: calc(48px + var(--spare) * 0.05);
+}
+
 /* ---- the puzzle to resume ---- */
 .play-resume {
   padding: 0 var(--side) 4px;
@@ -9,14 +39,13 @@
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 18px;
-  padding-bottom: 18px;
 }
 .play-mini {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   gap: 1px;
-  width: 126px;
-  height: 126px;
+  width: var(--mini);
+  height: var(--mini);
   border: 2px solid var(--rule);
   background: var(--rule);
 }
@@ -24,7 +53,7 @@
   display: grid;
   place-items: center;
   background: var(--cell);
-  font: 700 9.5px/1 var(--num); /* a picture of the board, not for reading */
+  font: 700 calc(var(--mini) * 0.075) / 1 var(--num); /* a picture of the board, not for reading */
 }
 .play-mini > i:nth-child(3n):not(:nth-child(9n)) {
   margin-right: 1.5px;
@@ -41,8 +70,17 @@
   font: var(--type-resume);
   letter-spacing: var(--ls-title);
 }
+.play-resume-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 4px 0 10px;
+}
+.play-resume .ui-btn {
+  width: 100%;
+  min-height: calc(48px + var(--spare) * 0.04);
+}
 .play-resume p {
-  margin-top: 6px;
   min-height: 1.4em;
   font: var(--type-body);
   font-feature-settings: 'tnum';
@@ -53,7 +91,7 @@
   border-top: 1px solid var(--line);
 }
 .play-new {
-  padding: 30px var(--side) 12px;
+  padding: calc(8px + var(--spare) * 0.08) var(--side) 10px;
   font: var(--type-section);
   letter-spacing: var(--ls-title);
 }
@@ -136,7 +174,14 @@
   box-shadow: inset -1px -1px 0 var(--line);
   font: 640 calc(var(--c) * 0.6) / 1 var(--num);
 }
-.play-deal > i:nth-child(3n):not(:nth-child(6n)) {
+.play-open .play-deal {
+  grid-template-columns: repeat(9, 1fr);
+}
+.play-open .play-deal > i {
+  font-size: calc(var(--sq) * 0.2);
+}
+.play:not(.play-open) .play-deal > i:nth-child(3n):not(:nth-child(6n)),
+.play-open .play-deal > i:nth-child(3n):not(:nth-child(9n)) {
   margin-right: 3px;
   box-shadow: inset 0 -1px 0 var(--line);
 }
