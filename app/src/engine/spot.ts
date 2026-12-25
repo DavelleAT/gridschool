@@ -128,6 +128,13 @@ export function spotQuestion(board: SpotBoard): Question {
 function progressFor(state: SpotSettings, t: Technique) {
   return (state.skills[t] ??= freshSpot());
 }
+/** Each skill's source boards, made the first time it's dealt. Every later deal shares them, so nothing may change them. */
+const prepared = new Map<Technique, ReturnType<typeof spotSources>>();
+function sourcesFor(t: Technique) {
+  let sources = prepared.get(t);
+  if (!sources) prepared.set(t, (sources = spotSources(catalog, t)));
+  return sources;
+}
 function deal(
   t: Technique,
   state: SpotSettings,
@@ -140,7 +147,7 @@ function deal(
     by = mixed ? 'keep' : 'spot',
     seen = spot.seen,
     K = state.keep;
-  const sources = spotSources(catalog, t);
+  const sources = sourcesFor(t);
   const board = (lv: SpotLevel) => spotBoard(catalog, t, lv, spot.n, spot.prev, sources[lv]);
   if (seen && seen.n === spot.n && seen.by !== by) {
     spot.prev = board(seen.lv).src;
