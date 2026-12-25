@@ -357,6 +357,22 @@
 .board-cell.m-diamond :is(.board-notes, .board-marks) {
   color: var(--open-ink);
 }
+/* their notes reach past the shape, onto the board: each is outlined in the shape's color */
+.board-cell.m-circle {
+  --note-edge: var(--seen);
+}
+.board-cell.m-diamond {
+  --note-edge: var(--open);
+}
+.board-cell:is(.m-circle, .m-diamond) :is(.board-notes i, .board-marks b):not(.n-seen, .n-no, .n-keep) {
+  text-shadow:
+    1px 1px 0 var(--note-edge),
+    -1px 1px 0 var(--note-edge),
+    1px -1px 0 var(--note-edge),
+    -1px -1px 0 var(--note-edge),
+    0 0 2px var(--note-edge),
+    0 0 2px var(--note-edge);
+}
 
 /* ---- a lesson step's marks ---- */
 /* one number's note, large */

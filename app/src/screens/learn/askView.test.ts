@@ -7,11 +7,14 @@ import {
   buildDrillTask,
   catalog,
   hasSpot,
+  hintRungs,
   questionAnswer,
   solutions,
   spotBoard,
   spotQuestion,
   submitQuestion,
+  units,
+  values,
   type Question,
 } from '../../engine';
 import { spotLevel } from '../../engine/spot-stream';
@@ -34,6 +37,28 @@ function spotDeals(t: (typeof ORDER)[number]): [string, Question][] {
     }
     return out;
   });
+}
+/** The rows, columns and boxes a board lights up or outlines where its pattern isn't one, by the notes on the board. */
+function wrongUnits(q: Question): string[] {
+  const { t, b, m, move: mv, facts: f } = q.x;
+  if (!mv || mv.put || !m) return [];
+  const has = (i: number, n: number) => !b[i] && values(m[i] ?? 0).includes(n);
+  const cuts = mv.cut.map(([i]) => i);
+  const holds = (u: number, outline: boolean): boolean => {
+    const cells = units[u] ?? [];
+    const only = (ns: readonly number[]) => ns.every((n) => cells.every((i) => !has(i, n) || mv.key.includes(i)));
+    const whole = mv.key.every((i) => cells.includes(i));
+    if (t === S.HIDDEN_SUBSET) return whole && only(f?.group ?? []);
+    if (t === S.NAKED_SUBSET) return whole && cuts.some((i) => cells.includes(i));
+    // lit: the pattern and all it takes out. Outlined: that, or where its number has no other place
+    if (t === S.POINTING || t === S.BOXLINE)
+      return whole && (cuts.every((i) => cells.includes(i)) || (outline && only([f?.digit ?? 0])));
+    if (t === S.XWING || t === S.SWORDFISH) return only([f?.digit ?? 0]);
+    return cells.some((i) => mv.key.includes(i));
+  };
+  return askView(q)
+    .beams.filter((x) => x.from === undefined && !holds(x.unit, !!x.outline))
+    .map((x) => `${x.outline ? 'outlines' : 'lights'} unit ${String(x.unit)}`);
 }
 /** Numbers an answered board shows that aren't the puzzle's own. */
 function untrue(q: Question, timed: boolean): string[] {
@@ -87,6 +112,21 @@ describe('a question’s board', () => {
     // the offer of the next speed is the board as it was dealt: it places nothing
     for (const [at, q] of deals) expect(speedUpView(q, q.x.m ?? []).values, at).toEqual(q.x.b);
   });
+
+  it.each(ORDER.map((t) => [T[t]?.name ?? '', t] as const))(
+    '%s: a row, column or box that lights up is one where the pattern holds',
+    (_, t) => {
+      const all = [...questions(t), ...(hasSpot(t) ? spotDeals(t) : [])];
+      const wrongs = all.flatMap(([at, q]) => {
+        // right, shown, and at each hint on the way
+        const hinted = hintRungs(q).map((_h, k): Question => ({ ...q, hint: k + 1 }));
+        return [answered(q), questionAnswer(q), ...hinted].flatMap((x) =>
+          wrongUnits(x).map((w) => `${at} (${q.kind}), hint ${String(x.hint)}: ${w}`),
+        );
+      });
+      expect(wrongs).toEqual([]);
+    },
+  );
 
   it('Spot’s X-Wing: two numbers in opposite corners look at each other along the two lines it clears', () => {
     const ways = new Set<string>();

@@ -1,6 +1,6 @@
 // What the board shows in "What do you see?": a move, as Spot draws it, with its notes struck as far as they are; and
 // before one is found, the number that's lit and what a hint points to.
-import { S, isAhead, lookDigit, lookUnit, seenQuestion, values, type Move, type SeeBoard } from '../../engine';
+import { isAhead, lookDigit, lookUnit, seenQuestion, values, type Move, type SeeBoard } from '../../engine';
 import type { BoardProps } from '../../ui/board/Board';
 import type { CellMark, NoteMark } from '../../ui/board/boardLogic';
 import { askView } from '../learn/askView';
@@ -57,13 +57,11 @@ export function moveView(at: SeeBoard, mv: Move, struck: (i: number, n: number) 
     if (own?.length) says[Number(i)] = own.join(', ');
   }
   strike();
-  // a hidden pair can be in a box and a line at once, and hold in only one of them
-  const beams = mv.t === S.HIDDEN_SUBSET ? [{ unit: lookUnit(at, mv) }] : drawn.beams;
   return {
     marks: drawn.marks as SeeView['marks'],
     noteMarks,
     says,
-    beams,
+    beams: drawn.beams,
     lines: drawn.lines,
     tie: drawn.tie,
   };

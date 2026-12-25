@@ -230,3 +230,103 @@ for (const theme of ['light', 'dark'] as const)
     const pink = theme === 'light' ? [224, 17, 107] : [255, 125, 178];
     expect(r.gapRGB).toEqual(pink);
   });
+
+// Coloring's circle and diamond are smaller than their square, so its notes reach past them onto the board. Measured on
+// the pixels, not the styles: around the edge of every number there's something it stands out from, 3:1.
+for (const theme of ['light', 'dark'] as const)
+  test(`${theme}: Coloring’s notes can be read where they stick out of their circle or diamond`, async ({ page }) => {
+    await page.goto(`${devBase}?ui&theme=${theme}&motion=off`);
+    await page.waitForSelector('.board .board-cell');
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate((theme) => {
+      const src = [...document.querySelectorAll('.board')].find((b) => b.querySelectorAll('.board-cell').length === 81);
+      if (!src) throw new Error('no board');
+      const board = src.cloneNode(true) as HTMLElement;
+      board.className = 'board';
+      board.style.width = '402px';
+      const still = document.createElement('style');
+      still.textContent =
+        ':root .board-still *, :root .board-still *::before, :root .board-still *::after { transition: none !important; animation: none !important; }';
+      const wrap = document.createElement('div');
+      wrap.className = 'board-still';
+      wrap.dataset.theme = theme;
+      wrap.append(still, board);
+      document.body.replaceChildren(wrap);
+      for (const c of board.querySelectorAll('.board-cell')) {
+        c.className = 'board-cell';
+        c.innerHTML = '';
+      }
+    }, theme);
+    const square = page.locator('.board-still .board-cell').nth(10);
+    const shot = async (cls: string, html: string) => {
+      await square.evaluate(
+        (e: HTMLElement, [cls, html]) => {
+          e.className = `board-cell ${cls}`;
+          e.innerHTML = html;
+        },
+        [cls, html] as const,
+      );
+      return (await square.screenshot()).toString('base64');
+    };
+    const FULL = `<span class="board-notes">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<i>${String(d)}</i>`).join('')}</span>`;
+    const CORNERS =
+      '<span class="board-marks"><span class="board-corner board-corner-top"><b>1</b><b>2</b><b>3</b></span>' +
+      '<span class="board-corner board-corner-bottom"><b>7</b><b>8</b><b>9</b></span></span>';
+    const lost: string[] = [];
+    for (const [name, html] of [
+      ['notes', FULL],
+      ['corner notes', CORNERS],
+    ] as const) {
+      const plain = await shot('', html);
+      for (const cls of ['m-circle', 'm-diamond']) {
+        const seen = await page.evaluate(
+          async ([plain, marked]) => {
+            const read = async (png: string) => {
+              const img = new Image();
+              img.src = `data:image/png;base64,${png}`;
+              await img.decode();
+              const ctx = Object.assign(document.createElement('canvas'), {
+                width: img.width,
+                height: img.height,
+              }).getContext('2d');
+              if (!ctx) throw new Error('no canvas');
+              ctx.drawImage(img, 0, 0);
+              const { data } = ctx.getImageData(0, 0, img.width, img.height);
+              const f = (v = 0) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+              return {
+                w: img.width,
+                h: img.height,
+                lum: Array.from(
+                  { length: img.width * img.height },
+                  (_, i) => 0.2126 * f(data[i * 4]) + 0.7152 * f(data[i * 4 + 1]) + 0.0722 * f(data[i * 4 + 2]),
+                ),
+              };
+            };
+            const [a, b] = [await read(plain), await read(marked)];
+            const ratio = (x: number, y: number) => (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+            // the middle of the plain square is the board itself, between two notes
+            const paper = a.lum[Math.floor(a.h * 0.34) * a.w + Math.floor(a.w * 0.34)] ?? 0;
+            const inked = (x: number, y: number) => ratio(a.lum[y * a.w + x] ?? paper, paper) > 4;
+            let edge = 0,
+              clear = 0;
+            // away from the square's own lines
+            for (let y = 5; y < a.h - 8; y++)
+              for (let x = 5; x < a.w - 8; x++) {
+                if (!inked(x, y) || (inked(x - 1, y) && inked(x + 1, y) && inked(x, y - 1) && inked(x, y + 1)))
+                  continue;
+                edge++;
+                const near: number[] = [];
+                for (let v = -3; v <= 3; v++)
+                  for (let u = -3; u <= 3; u++) near.push(b.lum[(y + v) * b.w + x + u] ?? 0);
+                if (ratio(Math.max(...near), Math.min(...near)) >= 3) clear++;
+              }
+            return { edge, share: clear / edge };
+          },
+          [plain, await shot(cls, html)] as const,
+        );
+        expect(seen.edge, `${name} were drawn`).toBeGreaterThan(300);
+        if (seen.share < 0.98) lost.push(`${name} on ${cls}: ${String(Math.round(seen.share * 100))}% can be read`);
+      }
+    }
+    expect(lost).toEqual([]);
+  });

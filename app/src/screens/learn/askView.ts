@@ -407,7 +407,8 @@ export function askView(q: Question, ruled: ReadonlySet<number> = new Set(), tim
   // the answer's row, column or box lights up, where one holds the squares and every note that goes
   if (over && mv && !mv.put && IN_ONE_UNIT.has(t) && !show.outline && (!isYesNo(q) || x.kind !== 'none')) {
     const all = [...mv.key, ...mv.cut.map(([i]) => i)];
-    const unit = units.findIndex((u) => all.every((i) => u.includes(i)));
+    // a hidden pair can sit in a box and a line at once, and hold in only one of them
+    const unit = t === S.HIDDEN_SUBSET ? (f?.unit ?? -1) : units.findIndex((u) => all.every((i) => u.includes(i)));
     if (unit >= 0 && !outlined.has(unit)) look([unit]);
   }
 
