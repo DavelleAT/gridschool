@@ -83,3 +83,15 @@ button.ui-row:focus-visible {
   flex: none;
   color: var(--ink-2);
 }
+/* beside a picture there's less room: what's beside the title goes under it whole, never broken in two */
+.ui-item:has(.skill-pic) small {
+  display: inline-block;
+  margin-left: 0;
+  white-space: nowrap;
+}
+.ui-item .skill-pic {
+  width: 38px;
+  height: 38px;
+  margin-left: auto;
+  color: inherit;
+}

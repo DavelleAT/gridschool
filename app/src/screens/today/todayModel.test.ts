@@ -7,7 +7,7 @@ import { markPractice } from '../../save/actions';
 import { startNewPuzzle } from '../play/model';
 import { freshSave } from '../../save/model';
 import { keepOf, spotSettingsOf } from '../learn/spotSettings';
-import { dayBoards, dayCounts, dayRun, firstRun, heroOf, listOf, openLevels, spotName } from './todayModel';
+import { agoSay, dayBoards, dayCounts, dayRun, firstRun, heroOf, listOf, openLevels, spotName } from './todayModel';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 9, 12);
@@ -119,7 +119,6 @@ describe('Today’s review picks (T7)', () => {
     const learned = ORDER.filter((t) => hasSpot(t)).slice(0, 4);
     const due = learned[3] as Technique;
     const s = save(learned, [due]);
-    expect(list(s).items.find((x) => x.k === 'keep')?.name).toBe('Spot a mix of skills');
     const { skills, due: dueSet } = keepOf(s, NOW);
     expect([...dueSet]).toEqual([due]);
     for (let n = 0; n < 20; n++) expect(keepDeal(skills, dueSet, n, -1)).toBe(due);
@@ -128,6 +127,94 @@ describe('Today’s review picks (T7)', () => {
     st.keep = { ...st.keep, id: IDS[learned[0] as Technique] ?? '', sn: 0 };
     const out = startKeep(st, skills, dueSet, NOW);
     expect(out.run && out.run.t).toBe(due);
+  });
+});
+
+describe('the skill that’s slipping', () => {
+  const at = (s: SaveV1, t: Technique, ...attempts: [days: number, ok?: boolean][]): SaveV1 => {
+    const id = IDS[t] ?? '';
+    const L = s.learn.lessons[id];
+    if (!L) throw new Error('no lesson ' + id);
+    const list = attempts.map(([days, ok = true]) => ({ ok, time: NOW - days * DAY }));
+    return { ...s, learn: { ...s.learn, lessons: { ...s.learn.lessons, [id]: { ...L, attempts: list } } } };
+  };
+  const four = [S.NAKED_SINGLE, S.HIDDEN_SINGLE, S.POINTING, S.XWING];
+  const rows = (s: SaveV1) => list(s).items.map((x) => [x.k, x.name, x.note]);
+
+  it('takes the mix’s row, with when it was last practiced; nothing else changes', () => {
+    const none = rows(save(four));
+    expect(none.map((r) => r[0])).toEqual(['keep', 'spot', 'play']);
+    expect(rows(at(save(four), S.POINTING, [22]))).toEqual([
+      ['back', 'Pointing pairs & triples', '3 weeks ago'],
+      ...none.slice(1),
+    ]);
+  });
+  it('a skill practiced within its time, or never, isn’t named', () => {
+    const none = rows(save(four));
+    expect(rows(at(save(four), S.POINTING, [6]))).toEqual(none);
+    expect(rows(at(save(four), S.POINTING))).toEqual(none);
+    // not mastered: it's still a lesson, not something to come back to
+    expect(rows(at(save(four), S.SWORDFISH, [60]))).toEqual(none);
+  });
+  it('one at most, the longest without practice; once it’s practiced, no other that day', () => {
+    const two = at(at(save(four), S.POINTING, [22]), S.NAKED_SINGLE, [9]);
+    expect(rows(two).filter((r) => r[0] === 'back')).toEqual([['back', 'Pointing pairs & triples', '3 weeks ago']]);
+    const right = at(two, S.POINTING, [22], [0]);
+    expect(rows(right)).toEqual(rows(save(four)));
+    expect(rows(at(two, S.POINTING, [22], [0, false]))).toEqual(rows(save(four)));
+    // the other one has its turn the next day
+    const next = listOf(right, heroOf(right), new Date(NOW + DAY)).items[0];
+    expect(next).toMatchObject({ k: 'back', t: S.NAKED_SINGLE, note: '10 days ago' });
+  });
+  it('a wrong answer today doesn’t bring it up today', () => {
+    expect(rows(at(save(four), S.POINTING, [2], [0, false]))[0]?.[0]).toBe('keep');
+  });
+  it('is named once: Spot’s row takes another skill, or goes', () => {
+    const last = (s: SaveV1, t: Technique): SaveV1 => {
+      const id = IDS[t] ?? '';
+      return { ...s, learn: { ...s.learn, last: { id, up: id } } };
+    };
+    const spot = (s: SaveV1) => list(s).items.find((x) => x.k === 'spot')?.t;
+    expect(spot(last(save(four), S.POINTING))).toBe(S.POINTING);
+    expect(spot(last(at(save(four), S.POINTING, [22]), S.POINTING))).toBe(S.XWING);
+    expect(rows(at(save([S.POINTING]), S.POINTING, [22])).map((r) => r[0])).toEqual(['back', 'play']);
+  });
+  it('with every skill mastered the mix is what’s next already, so it takes Spot’s row', () => {
+    const s = at(save([...ORDER]), S.POINTING, [22]);
+    expect(heroOf(s).k).toBe('keep');
+    expect(rows(s).map((r) => r[0])).toEqual(['back', 'play']);
+  });
+  it('today isn’t all done while it’s there', () => {
+    const did = (['keep', 'spot', 'play'] as const).reduce(
+      (x, k) => markPractice(k, true, new Date(NOW))(x),
+      at(save(four), S.POINTING, [22]),
+    );
+    expect(list(did).allDone).toBe(false);
+    expect(list(at(did, S.POINTING, [22], [0])).allDone).toBe(true);
+  });
+  it('says how long ago by the calendar, and never longer than it’s been', () => {
+    const now = new Date(2026, 11, 24, 0, 10);
+    const say = (days: number, hour = 23) => agoSay(new Date(2026, 11, 24 - days, hour).getTime(), now);
+    expect([1, 2, 13, 14, 20, 21, 60, 61, 91, 92, 365, 366, 800].map((d) => say(d))).toEqual([
+      'yesterday',
+      '2 days ago',
+      '13 days ago',
+      '2 weeks ago',
+      '2 weeks ago',
+      '3 weeks ago',
+      '8 weeks ago',
+      '2 months ago',
+      '2 months ago',
+      '3 months ago',
+      '11 months ago',
+      '1 year ago',
+      '2 years ago',
+    ]);
+    const unit = { day: 1, week: 7, month: 30, year: 365 };
+    for (let d = 2; d < 1500; d++) {
+      const [, n, one] = /^(\d+) (day|week|month|year)s? ago$/.exec(say(d)) ?? [];
+      expect(Number(n) * unit[one as keyof typeof unit], String(d)).toBeLessThanOrEqual(d);
+    }
   });
 });
 

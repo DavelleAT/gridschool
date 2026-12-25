@@ -59,6 +59,11 @@ export const spotUpWords = (t: Technique, lv: 2 | 3): Words => [
       ? 'Now you see every number’s notes.'
       : 'These boards are from the middle of the game, so they have more notes.',
 ];
+/** The mix of skills, when an answer moves its skill up a speed. */
+export const spotMovedWords = (t: Technique, lv: 2 | 3): Words => [
+  'Right.',
+  `You’ll get ${skillRef(t)} at speed ${String(lv)} from now on.`,
+];
 /** Spot practice for a skill that ends (naked singles): the last board's words. */
 export const spotEndWords = (t: Technique): Words => [
   'Right.',

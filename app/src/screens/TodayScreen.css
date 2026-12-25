@@ -117,6 +117,21 @@
 .today-next .ui-parts {
   margin-top: 16px;
 }
+/* the first day has only this on it, so its picture is big, wherever there's the height */
+@media (min-height: 641px) {
+  .today-next.is-first .today-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 26px;
+  }
+  .today-next.is-first .skill-pic {
+    --side-pic: clamp(104px, 100dvh - var(--w) / 3 - var(--safe-t) - var(--safe-b) - 450px, 232px);
+    align-self: center;
+  }
+  .today-next.is-first .today-go {
+    margin-top: 28px;
+  }
+}
 .today-go {
   margin-top: 20px;
 }
@@ -244,6 +259,9 @@
   }
   .today-head h2 {
     font-size: 38px;
+  }
+  .today-next.is-first .skill-pic {
+    --side-pic: 232px;
   }
 }
 /* sideways, the left half starts clear of the notch and the right half ends clear of it */

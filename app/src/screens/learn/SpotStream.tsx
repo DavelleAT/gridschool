@@ -3,7 +3,8 @@
 // (each lesson's spot, learn.keep, learn.how) and says what stands around the question.
 // - Spot practice is one skill against the clock, at three speeds. Three right in a row, each on the first try, offer
 //   the next speed. Naked singles ends after two.
-// - Keep sharp mixes the skills you've mastered, each at its own speed: no clock, no best time, nothing to count.
+// - Keep sharp mixes the skills you've mastered, each at its own speed: no clock, no best time, nothing to count. Three in
+//   a row move a skill up here too, and the third says so.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   SPOT_ENOUGH,
@@ -17,6 +18,7 @@ import {
   spotBest,
   spotDone,
   spotEndWords,
+  spotMovedWords,
   spotUpWords,
   startKeep,
   startSpot,
@@ -157,6 +159,8 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
   const enough = SPOT_ENOUGH[run.t] ?? 0;
   const over = !mixed && task.state !== 'open' && spotDone(run.t, progress);
   const up = !mixed && run.up ? (run.up as 2 | 3) : 0;
+  // the mix asks nothing: the skill has moved up, and the answer that did it says so
+  const moved = mixed && right && run.up ? (run.up as 2 | 3) : 0;
   const count = enough ? Math.min(progress.got ?? 0, enough) : up ? SPOT_UP : Math.min(progress.streak, SPOT_UP);
   const counted = mixed || (!enough && run.lv === 3) ? 0 : enough || SPOT_UP;
   const timed = !mixed && hasClock(run);
@@ -171,8 +175,14 @@ export function SpotStream({ t, readOnly, ended, empty }: Props) {
       <SpotClock run={run} />
     ) : null,
     pace: timed ? <SpotPace run={run} best={spotBest(progress, run.lv)} /> : null,
-    said: over ? spotEndWords(run.t) : right && timed ? timeWords(run) : undefined,
-    ever: mixed ? [] : everSaid(run, enough),
+    said: over
+      ? spotEndWords(run.t)
+      : moved
+        ? spotMovedWords(run.t, moved)
+        : right && timed
+          ? timeWords(run)
+          : undefined,
+    ever: mixed ? (run.lv < 3 ? [spotMovedWords(run.t, run.lv === 1 ? 2 : 3)] : []) : everSaid(run, enough),
     offer:
       up && upView
         ? {
