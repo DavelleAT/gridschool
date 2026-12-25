@@ -19,7 +19,6 @@ export async function loadPlayLibrary(): Promise<PlayLibrary> {
   return playLibrary;
 }
 
-export const PLAY_LEVEL_NAMES = ['Easy', 'Medium', 'Hard', 'Expert'] as const;
 export const PLAY_KEYS: readonly PlayLevel[] = ['easy', 'medium', 'hard', 'expert'];
 export const PLAY_HINTS = ['Hint', 'Where?', 'Show me', 'Do it'] as const;
 const UNDO_LIMIT = 81;
@@ -270,11 +269,6 @@ export function playHintsGiven(g: PlayGame): { t: Technique; name: string }[] {
   for (const h of g.data.hints) if (h.tier === 1) out.set(hintName(h.t, h.n), h.t);
   return [...out].map(([name, t]) => ({ t, name }));
 }
-/** The technique to practise after a coached game: the hardest one the coach hinted (every one has a Spot round). P5. */
-export const playStuckOn = (g: PlayGame): Technique | null =>
-  playHintsGiven(g)
-    .map((h) => h.t)
-    .sort((a, b) => techRank[b]! - techRank[a]!)[0] ?? null;
 function logMove(s: PlayData, mv: Pick<Move, 't'> & Partial<Move>) {
   if (mv.key && !mv.put) {
     const sig = mv.t + ':' + mv.key.join(',') + ':' + mv.cut!.map((c) => c.join('.')).join(',');

@@ -14,7 +14,6 @@ import {
   playNoCheck,
   playHintsGiven,
   playHistory,
-  playStuckOn,
   savePlay,
   startPlay,
   values,
@@ -127,7 +126,6 @@ describe('a wrong-number warning is help (Codex C3)', () => {
     expect(g.data.hints).toHaveLength(1);
     expect(repairBoard(savePlay(warned).data)?.hints).toHaveLength(1);
     expect(playHintsGiven(warned)).toEqual([]);
-    expect(playStuckOn(warned)).toBeNull();
   });
   it('asking the coach on a right board adds nothing', async () => {
     const g = await startPlay(0, 0, 'coach', prefs);
@@ -152,17 +150,6 @@ describe('the hints a solve used (P2, P5)', () => {
     expect(playHintsGiven(g).map((h) => h.name)).toEqual(['pointing pair', 'naked pair', 'scanning']);
     expect(hintName(S.NAKED_SINGLE)).toBe('naked single');
     expect(hintName(S.XWING)).toBe('X-Wing');
-  });
-  it('practice goes to the hardest technique hinted, and nothing without hints', async () => {
-    expect(
-      playStuckOn(
-        await withHints([
-          { t: S.NAKED_SUBSET, tier: 1, n: 2 },
-          { t: S.SCAN, tier: 1 },
-        ]),
-      ),
-    ).toBe(S.NAKED_SUBSET);
-    expect(playStuckOn(await withHints([]))).toBeNull();
   });
   it('a Hint press keeps a pair’s size so its name is right', async () => {
     let g = await startPlay(0, 0, 'coach', prefs);

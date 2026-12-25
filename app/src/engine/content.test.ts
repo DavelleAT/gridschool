@@ -5,8 +5,6 @@ import {
   GROUPS,
   ORDER,
   PLAY_KEYS,
-  PLAY_LEVEL_NEEDS,
-  PLAY_LEVEL_SKILLS,
   REVIEW_DAYS,
   S,
   T,
@@ -219,18 +217,19 @@ describe('E6: a hinted question isn’t right first time, but doesn’t void the
   });
 });
 
-describe('E5: Play levels in plain words, and what each needs', () => {
-  it('Easy is "Scanning and singles"', () => {
-    expect(PLAY_LEVEL_NEEDS[0]).toBe('Scanning and singles');
-  });
+describe('E5: what each Play level needs', () => {
+  // the skills each level's puzzles may need, in path order (Scanning is Easy's too, though no solution names it)
+  const easy = [S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE];
+  const medium = [...easy, S.NAKED_SUBSET, S.HIDDEN_SUBSET, S.POINTING, S.BOXLINE];
+  const hard = [...medium, S.XWING, S.SKYSCRAPER, S.KITE, S.ER, S.COLORING, S.SWORDFISH];
+  const levels = [easy, medium, hard, [...hard, S.XYWING, S.XYZWING, S.WWING]];
   it('each level lists every technique its puzzles’ solutions use', async () => {
     const lib = await loadPlayLibrary();
     PLAY_KEYS.forEach((k, L) => {
       const used = new Set<number>();
       for (const [p] of lib[k]) for (const s of trace(readBoard(p)).steps) used.add(s.t);
-      for (const t of used) expect(PLAY_LEVEL_SKILLS[L], `${k} uses ${String(t)}`).toContain(t);
+      for (const t of used) expect(levels[L], `${k} uses ${String(t)}`).toContain(t);
     });
-    expect(PLAY_LEVEL_SKILLS[0]).toEqual([S.SCAN, S.NAKED_SINGLE, S.HIDDEN_SINGLE]);
   }, 300_000);
 });
 
