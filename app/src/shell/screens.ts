@@ -41,6 +41,12 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
     nav: false,
     Component: lazyScreen(() => import('../screens/TypeScreen')),
   },
+  // a puzzle's link: #/from/<code>
+  from: {
+    title: 'A puzzle sent to you',
+    nav: false,
+    Component: lazyScreen(() => import('../screens/FromScreen')),
+  },
   settings: {
     title: 'Settings',
     // no tab bar, as in the approved design: Back goes where you came from

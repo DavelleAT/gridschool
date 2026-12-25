@@ -1,0 +1,64 @@
+/* A puzzle's link (the mock's .from-*): the green field with the title, the board, and the buttons under it */
+.stage.from {
+  /* the board is as wide as the screen where the title above it and the buttons below leave room */
+  --rest: 250px;
+}
+.stage.from.has-note {
+  --rest: 300px;
+}
+@media (max-width: 999px) and (orientation: portrait) {
+  .stage.from {
+    --w: min(100vw, var(--stage-most), calc(100dvh - var(--safe-t) - var(--safe-b) - var(--rest)));
+    width: min(100vw, var(--stage-most));
+  }
+  .stage.from > .board {
+    align-self: center;
+  }
+}
+.from-top .ui-stage-top {
+  height: calc(var(--stage-top) + var(--safe-t));
+  padding-top: var(--safe-t);
+}
+.from-top.ui-field {
+  border-bottom: var(--gap) solid var(--rule);
+}
+.from-title {
+  padding: 0 var(--side) 14px;
+  font: 700 clamp(23px, 7vw, 30px) / 1.08 var(--num);
+  letter-spacing: var(--ls-title);
+}
+.from-foot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px var(--side) calc(18px + var(--safe-b));
+}
+.from-foot > p {
+  margin-bottom: auto;
+  font: var(--type-voice);
+}
+.from-broken p {
+  padding: 0 var(--side);
+  font: var(--type-teach-line);
+}
+@media (max-height: 640px) {
+  .from-foot {
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: calc(10px + var(--safe-b));
+  }
+}
+/* a laptop, or held sideways: beside the board, as the rest of a puzzle is (ui/stage). A link with no puzzle has no
+   board to be beside */
+@media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  .stage.from > :is(.from-top, .from-foot) {
+    grid-column: 2;
+  }
+  .stage.from.is-broken {
+    display: flex;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+}

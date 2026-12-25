@@ -22,6 +22,7 @@ import { todayHref } from '../links';
 import { clock, clockWords } from './model';
 import { heard, useReplay } from './replay';
 import { opens, places, routeOf, why, type Route, type Use } from './route';
+import { SendButton } from './SendButton';
 import { hintedSkills, knownSkills, markOf, offerAfter, offerFor, toneOf, type Offer } from './skills';
 
 interface Props {
@@ -109,6 +110,7 @@ export function PlaySolved({ game, onNew }: Props) {
         <div className="ui-stage-top-mid">
           {step && showTimer ? <span className="play-won-top-time">{clock(game.elapsed)}</span> : null}
         </div>
+        <SendButton given={given} />
         {main.href === undefined ? null : (
           <button type="button" className="ui-word-btn" onClick={onNew}>
             New puzzle

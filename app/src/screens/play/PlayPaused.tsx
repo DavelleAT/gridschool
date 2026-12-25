@@ -10,6 +10,7 @@ import { IconClose } from '../../ui/icons';
 import { StageTop } from '../../ui/ScreenHeader';
 import { Stage, StageButtons, StageUnder } from '../../ui/stage/Stage';
 import { doneWords, restingNumber } from './model';
+import { SendButton } from './SendButton';
 
 export function PlayPaused({
   game,
@@ -36,6 +37,7 @@ export function PlayPaused({
             <IconClose />
           </IconButton>
         }
+        action={<SendButton given={game.given} />}
       />
       <div className="stage-rest" aria-hidden="true">
         <div className="stage-rest-tile">
