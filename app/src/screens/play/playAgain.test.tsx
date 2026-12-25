@@ -24,6 +24,7 @@ import {
   startExtra,
   type SaveV1,
 } from '../../save';
+import { memoryTabs } from '../../save/__tests__/tabs';
 import { setSaveStoreForTests } from '../../save/hooks';
 import { ToastProvider } from '../../ui/Toast';
 import PlayScreen from '../PlayScreen';
@@ -84,6 +85,34 @@ it('Play opens on the level played last; a newly learned skill’s puzzle is pic
   await show('#/play');
   expect(picked()).toMatch(/^Medium/);
 });
+
+it.each([false, true])(
+  'opened in a tab that can’t save yet: Use this tab counts as picked once (another level chosen first: %s)',
+  async (moved) => {
+    const tabs = memoryTabs();
+    store = new SaveStore({ adapter: tabs.tab() });
+    setSaveStoreForTests(store);
+    await wait();
+    store.update(startNewPuzzle(1, 'coach'));
+    store.update(learned(S.XWING));
+    store.flush();
+    // another tab has the claim
+    const other = new SaveStore({ adapter: tabs.tab() });
+    await act(() => new Promise((r) => setTimeout(r, 350)));
+    expect(store.getStatus().canSave).toBe(false);
+    await show('#/play');
+    expect(picked()).toBe('Uses X-Wing');
+    if (moved) fireEvent.click(screen.getByRole('radio', { name: /^Hard/ }));
+    act(() => {
+      store.takeOver();
+    });
+    await act(() => new Promise((r) => setTimeout(r, 350)));
+    expect(store.getStatus().canSave).toBe(true);
+    await show('#/play');
+    expect(picked()).toMatch(/^Medium/);
+    other.dispose(false);
+  },
+);
 
 /** Today's puzzle, solved, on screen. */
 async function solvedDay() {

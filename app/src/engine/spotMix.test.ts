@@ -177,6 +177,16 @@ describe('coming back', () => {
     expect(open(r).board.b).not.toEqual((solo.run as SpotRun).board.b);
     expect(round(r).at).toBe(1);
   });
+  it('and with a hint taken first: a new board, asked afresh, the same one over a reload, and still one to work on', () => {
+    let r = next(right(start(fresh(), TEN)), TEN);
+    const t = open(r).t;
+    r = hintSpot(open(r), r.state);
+    const back = again({ state: startSpot(t, r.state, 0).state, run: null });
+    expect(open(back).t).toBe(t);
+    expect(open(back).task).toMatchObject({ state: 'open', hint: 0 });
+    expect(open(again(back)).board).toEqual(open(back).board);
+    expect(round(right(back)).got).toEqual([true, false]);
+  });
   it('a reload after a miss doesn’t bring the last skill straight back', () => {
     const mine = [S.HIDDEN_SINGLE, S.POINTING] as Technique[];
     let r = next(right(start(fresh(), mine)), mine);

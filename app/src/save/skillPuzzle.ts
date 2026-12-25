@@ -104,35 +104,43 @@ export const skillPlaying =
 // ---------------------------------------------------------------- backup codes and merging
 
 const hasCounts = (c: SkillCounts): boolean => c.solved > 0 || Object.keys(c.n).length > 0;
+const offeredIn = (raw: unknown): { offered?: string } =>
+  isPlain(raw) && isId(raw.offered) ? { offered: raw.offered } : {};
+/** What stays without a puzzle: the counts, and the skill already offered. */
+function restOf(raw: unknown): Record<string, unknown> | null {
+  const c = countsOf(raw);
+  const rest = { ...(hasCounts(c) ? c : {}), ...offeredIn(raw) };
+  return Object.keys(rest).length ? rest : null;
+}
 
-/** What a backup code carries: the counts, and the puzzle while it's unfinished, without its undo steps. */
+/** What a backup code carries: the counts, the skill already offered, and the puzzle while it's unfinished, without its
+ *  undo steps. */
 export function carriedSkill(s: SaveV1): Record<string, unknown> | null {
-  const c = skillCounts(s),
-    p = readSkillPuzzle(s);
-  if (p && !p.game?.data.finished) return { ...p, game: p.game && { ...p.game, undo: [], redo: [] }, ...c };
-  return hasCounts(c) ? { ...c } : null;
+  const p = readSkillPuzzle(s);
+  if (p && !p.game?.data.finished)
+    return { ...p, game: p.game && { ...p.game, undo: [], redo: [] }, ...skillCounts(s), ...offeredIn(recordOf(s)) };
+  return restOf(recordOf(s));
 }
 /**
  * The record from a backup code, rebuilt field by field. One that can't be read never stops the rest of the restore: the
  * puzzle is left out, and its counts come if they can.
  */
 export function importedSkill(raw: unknown, mode: PlayMode): Record<string, unknown> | null {
-  const c = countsOf(raw);
   const r = isPlain(raw) ? raw : {};
   if (isId(r.id) && typeof r.given === 'string' && /^\d{81}$/.test(r.given)) {
     const { id, given } = r;
     const none = r.game === null || r.game === undefined;
     const game = none ? null : importedPlayGame(r.game, mode);
     if (none || (game && repairBoard(game.data) && keeps(given, game.data.b)))
-      return { id, given, game, playing: r.playing === true, ...c };
+      return { id, given, game, playing: r.playing === true, ...countsOf(raw), ...offeredIn(raw) };
   }
-  return hasCounts(c) ? { ...c } : null;
+  return restOf(raw);
 }
-/** The save without the record's puzzle (the engine couldn't play it): only its counts stay. */
+/** The save without the record's puzzle (the engine couldn't play it): its counts stay, and the skill already offered. */
 export function withoutSkillPuzzle(s: SaveV1): SaveV1 {
   const sessions = { ...s.learn.sessions };
-  const c = skillCounts(s);
-  if (hasCounts(c)) sessions[SKILL_KEY] = { ...c };
+  const rest = restOf(recordOf(s));
+  if (rest) sessions[SKILL_KEY] = rest;
   else Reflect.deleteProperty(sessions, SKILL_KEY);
   return { ...s, learn: { ...s.learn, sessions } };
 }
