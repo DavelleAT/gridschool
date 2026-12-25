@@ -5,7 +5,7 @@ import { IconBack } from '../../ui/icons';
 import { hapticWay } from '../../ui/haptics';
 import { LinkRow, OutlineList, SwitchRow } from '../../ui/Rows';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { playSample } from '../../ui/sound';
+import { hasSilentMode, playSample } from '../../ui/sound';
 import { Segmented } from '../../ui/Switch';
 import { feedbackUrl } from '../feedback';
 import { introHref, lessonHref, settingsHref, todayHref } from '../links';
@@ -76,7 +76,7 @@ export function SettingsMain() {
       <OutlineList>
         <SwitchRow
           title="Sound"
-          sub="Off in silent mode"
+          {...(hasSilentMode(navigator) ? { sub: 'Off in silent mode' } : {})}
           checked={settings.sound}
           onChange={(on) => {
             setSettings({ sound: on });

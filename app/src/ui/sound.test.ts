@@ -118,6 +118,20 @@ describe('the switch', () => {
   });
 });
 
+describe('silent mode', () => {
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.5 Safari/605.1.15';
+  it.each([
+    ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15', 5, true],
+    ['iPad', 'Mozilla/5.0 (iPad; CPU OS 26_5 like Mac OS X) AppleWebKit/605.1.15', 5, true],
+    ['iPad calling itself a Mac', MAC, 5, true],
+    ['Mac', MAC, 0, false],
+    ['Android phone', 'Mozilla/5.0 (Linux; Android 16; Pixel 10) Chrome/143.0 Mobile Safari/537.36', 5, false],
+    ['Windows laptop with a touchscreen', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0', 10, false],
+  ])('%s', (_, userAgent, maxTouchPoints, has) => {
+    expect(sound.hasSilentMode({ userAgent, maxTouchPoints })).toBe(has);
+  });
+});
+
 describe('waking the audio', () => {
   beforeEach(async () => {
     sound.setSoundEnabled(true);

@@ -167,12 +167,23 @@ describe('Sound', () => {
     await flushAsync();
     const sound = screen.getByRole('switch', { name: 'Sound' });
     expect(sound.getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByText('Off in silent mode')).toBeTruthy();
     fireEvent.click(sound);
     expect(store.get().settings.sound).toBe(true);
     expect(playSample).toHaveBeenCalledTimes(1);
     fireEvent.click(sound);
     expect(store.get().settings.sound).toBe(false);
     expect(playSample).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ['an iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X)', 1],
+    ['a laptop', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0],
+  ])('says it’s off in silent mode only where there is one: %s', (_, agent, lines) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
+    render(
+      <ToastProvider>
+        <SettingsMain />
+      </ToastProvider>,
+    );
+    expect(screen.queryAllByText('Off in silent mode')).toHaveLength(lines);
   });
 });

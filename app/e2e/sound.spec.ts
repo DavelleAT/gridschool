@@ -63,7 +63,8 @@ test('off, nothing is loaded or made; turned on, it plays two right numbers and 
   await page.goto('./#/settings');
   const sound = page.getByRole('switch', { name: 'Sound' });
   await expect(sound).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByText('Off in silent mode')).toBeVisible();
+  // this browser is no iPhone or iPad
+  await expect(page.getByText('Off in silent mode')).toHaveCount(0);
   await page.getByRole('switch', { name: 'Show timer' }).click();
   await page.waitForTimeout(200);
   expect(await contexts(page)).toEqual([]);

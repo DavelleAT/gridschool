@@ -102,6 +102,10 @@ if (typeof window !== 'undefined') {
     window.addEventListener(type, onTouch, { capture: true, passive: true });
 }
 
+/** iPhones and iPads have a silent mode, which turns these sounds off. An iPad says it's a Mac, but no Mac has a touchscreen. */
+export const hasSilentMode = ({ userAgent, maxTouchPoints }: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>) =>
+  /iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes('Macintosh') && maxTouchPoints > 1);
+
 // ---------------------------------------------------------------- playing
 
 function go(): void {
