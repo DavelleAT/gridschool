@@ -134,12 +134,13 @@ function heroNext(hero: HeroView): { name: string; button: string; href: string;
 
 function Next({ hero }: { hero: HeroView }) {
   const { name, button, href } = heroNext(hero);
-  const t = hero.k === 'lesson' ? hero.t : hero.k === 'intro' ? undefined : S.TOGETHER;
+  const first = hero.k === 'intro';
+  const t = hero.k === 'lesson' ? hero.t : first ? 'intro' : S.TOGETHER;
   return (
-    <section className="today-next" aria-labelledby="today-next-title">
+    <section className={'today-next' + (first ? ' is-first' : '')} aria-labelledby="today-next-title">
       <div className="today-head">
         <h2 id="today-next-title">{name}</h2>
-        {t !== undefined ? <SkillPic t={t} {...(hero.k === 'lesson' ? { draws: 'loops' as const } : {})} /> : null}
+        <SkillPic t={t} {...(hero.k === 'lesson' ? { draws: 'loops' as const } : {})} />
       </div>
       {hero.k === 'lesson' ? <Parts parts={hero.parts} /> : null}
       <LinkButton className="today-go" href={href} aria-describedby="today-next-title">

@@ -187,3 +187,35 @@ test('320x568: the tab bar floats whole on screen along the bottom; Today’s bu
     expect(last, route).toBeLessThanOrEqual(top);
   }
 });
+
+test('Today, the first day: the lesson’s picture is big, whole, and clear of its button and the tab bar', async ({
+  page,
+  browserName,
+  viewport,
+}) => {
+  test.skip(browserName !== 'chromium' || (viewport?.width ?? 0) > 900, 'the sizes are set here: once is enough');
+  const cdp = await page.context().newCDPSession(page);
+  for (const [w, h, least, bottom = 0] of [
+    [320, 568, 76],
+    [375, 667, 100],
+    [402, 714, 120],
+    // opened from the iPhone's Home Screen: the bar at the bottom takes 34px
+    [402, 812, 190, 34],
+    [402, 874, 220],
+    [768, 1024, 220],
+    [874, 402, 76],
+    [1280, 800, 220],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom } });
+    await open(page, 'today', 'light');
+    const at = `${String(w)}x${String(h)}`;
+    const pic = await page.locator('.today-next .skill-pic').boundingBox();
+    const go = await page.locator('.today-go').boundingBox();
+    const bar = await page.locator('.tabbar').boundingBox();
+    expect(pic?.width, at).toBeGreaterThanOrEqual(least);
+    expect((pic?.y ?? 0) + (pic?.height ?? 0), at).toBeLessThan(go?.y ?? 0);
+    expect((go?.y ?? 0) + (go?.height ?? 0), at).toBeLessThan(bar?.y ?? 0);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), at).toBeLessThanOrEqual(0);
+  }
+});
