@@ -3,7 +3,7 @@
 // a square a day, and what's next joins the rows.
 import { useEffect, useState, type CSSProperties } from 'react';
 import { S } from '../engine';
-import { localDay, useSave, useSaveActions, useSaveStatus } from '../save';
+import { localDay, useSave, useSaveStatus } from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { navigate } from '../shell/router';
 import { useFieldTop } from '../shell/theme';
@@ -16,9 +16,8 @@ import { BrandTop } from '../ui/ScreenHeader';
 import { SkillPic } from '../ui/SkillPic';
 import { idOf, nameOf } from './learn/model';
 import { introHref, keepHref, playHref, settingsHref, spotHref } from './links';
-import { openPuzzle } from './play/intent';
-import { chooseLevel, startNewPuzzle, type LevelIndex } from './play/model';
-import { useOpenPuzzle } from './play/openPuzzle';
+import { startNewPuzzle } from './play/model';
+import { useOpen, useOpenPuzzle, type Place } from './play/openPuzzle';
 import {
   dayBoards,
   dayRun,
@@ -35,23 +34,18 @@ import './TodayScreen.css';
 // the day Today was last seen still open: coming back with it done, today's number falls into its square
 let seenOpen = '';
 
-/** Opens the puzzle itself (C21): the one left at that difficulty, or a new one there, the way Play was last set. */
-function usePuzzle(): (level: LevelIndex, open: boolean) => void {
-  const { update } = useSaveActions();
+/** Opens the puzzle itself (C21): the one left in that place, or a new one there, the way Play was last set. */
+function usePuzzle(): (at: Place, open: boolean) => void {
+  const go = useOpen();
   const { canSave } = useSaveStatus();
   const mode = useSave((s) => s.play.mode);
-  return (level, open) => {
-    if (!canSave) {
-      navigate('play');
-      return;
-    }
-    if (!update(open ? chooseLevel(level) : startNewPuzzle(level, mode))) return;
-    openPuzzle('resume');
-    navigate('play', 'game');
+  return (at, open) => {
+    if (!canSave) navigate('play');
+    else go(at, open || at === 'skill' ? undefined : startNewPuzzle(at, mode));
   };
 }
 
-function Days({ run, now, hero, left }: { run: DayRun; now: Date; hero: HeroView; left: LevelIndex | undefined }) {
+function Days({ run, now, hero, left }: { run: DayRun; now: Date; hero: HeroView; left: Place | undefined }) {
   const puzzle = usePuzzle();
   const key = localDay(now);
   const [falls] = useState(run.done && seenOpen === key);
@@ -179,22 +173,22 @@ function DayBoard({ day }: { day: number }) {
   );
 }
 
-function PuzzleItem({ name, level, open }: { name: string; level: LevelIndex; open: boolean }) {
+function PuzzleItem({ name, at, open }: { name: string; at: Place; open: boolean }) {
   const puzzle = usePuzzle();
-  const left = useOpenPuzzle(level);
+  const left = useOpenPuzzle(at);
   return (
     <ItemRow
       title={name}
       note={open ? left?.done : undefined}
       onClick={() => {
-        puzzle(level, open);
+        puzzle(at, open);
       }}
     />
   );
 }
 const Item = ({ item }: { item: TodayItem }) =>
   item.puzzle ? (
-    <PuzzleItem name={item.name} level={item.puzzle.level} open={item.puzzle.open} />
+    <PuzzleItem name={item.name} at={item.puzzle.at} open={item.puzzle.open} />
   ) : item.k === 'back' && item.t !== undefined ? (
     <ItemRow
       title={item.name}
@@ -233,7 +227,7 @@ export default function TodayScreen() {
         <h1 id="screen-title" className="today-title" tabIndex={-1}>
           {run.title}
         </h1>
-        <Days run={run} now={now} hero={hero} left={rows.find((r) => r.puzzle?.open)?.puzzle?.level} />
+        <Days run={run} now={now} hero={hero} left={rows.find((r) => r.puzzle?.open)?.puzzle?.at} />
       </header>
       <div className="today-rest">
         {allDone ? <DayBoard day={run.day} /> : <Next hero={hero} />}

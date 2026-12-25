@@ -1,4 +1,5 @@
 import { S, logicOrder, techRank } from './curriculum';
+import { skillOrder } from './skill-play';
 import { spotSeed, symBoard, symmetry } from './spot-stream';
 import { emptyNotes, readBoard } from './position';
 import { apply, bit, canProveErase, candidates, cells, movesFor, peers, solutions, trace, units } from './solver';
@@ -50,7 +51,10 @@ export interface PlayData {
   was?: number | null;
 }
 export interface PlayGame {
+  /** the level, 0 to 3; -1 for a skill's own puzzle */
   L: number;
+  /** the skill this puzzle is for, when it's not a level's */
+  skill?: Technique;
   s: number;
   key: string;
   given: Board;
@@ -110,13 +114,29 @@ export async function startPlay(
   saved?: SavedPlay,
 ): Promise<PlayGame> {
   const { given, hardest } = await playPuzzle(L, s);
+  return openGame({ L, s, key: 'play:' + L + ':' + s, given, hardest }, mode, prefs, saved);
+}
+/** A skill's own puzzle (skill-play.ts): the coach tries the skills taught up to it first. */
+export const startSkillPlay = (
+  skill: Technique,
+  given: Board,
+  mode: PlayMode = 'coach',
+  prefs: PlayPreferences = { auto: false, marks: false },
+  saved?: SavedPlay,
+): PlayGame => openGame({ L: -1, s: 0, key: 'play:skill', given, hardest: skill, skill }, mode, prefs, saved);
+/** The skills the coach tries on this puzzle, in order. */
+const orderOf = (g: Pick<PlayGame, 'skill'>) => (g.skill === undefined ? logicOrder : skillOrder(g.skill));
+
+function openGame(
+  puzzle: Pick<PlayGame, 'L' | 's' | 'key' | 'given' | 'hardest' | 'skill'>,
+  mode: PlayMode,
+  prefs: PlayPreferences,
+  saved?: SavedPlay,
+): PlayGame {
+  const { given } = puzzle;
   const g: PlayGame = {
-    L,
-    s,
-    key: 'play:' + L + ':' + s,
-    given,
+    ...puzzle,
     solution: solutions(given, 1)[0]!,
-    hardest,
     data: {
       b: [...given],
       notes: emptyNotes(),
@@ -217,7 +237,7 @@ export function available(g: PlayGame): Move[] {
   const b = g.data.b,
     m = logicalNotes(g);
   if (!validBoard(b) || b.some((n, i) => !n && !m[i])) return [];
-  for (const t of logicOrder) {
+  for (const t of orderOf(g)) {
     const mv = movesFor(b, m, t)[0];
     if (mv) return [mv];
   }
@@ -376,7 +396,7 @@ function rationale(g: PlayGame, i: number, n: number, prefs: PlayPreferences) {
   if (direct) return { t: direct.t, text: why(direct, m0), cuts: [] as Move[] };
   // one move first: one that takes a note from this square, or this number from one of its rows, columns or boxes
   const near = new Set(unitsOfCell(i).flatMap((u) => units[u]!));
-  for (const t of logicOrder.slice(2))
+  for (const t of orderOf(g).slice(2))
     for (const cut of movesFor(b, m0, t)) {
       if (!cut.cut.some(([j, d]) => j === i || (d === n && near.has(j)))) continue;
       const m = [...m0];
@@ -391,7 +411,7 @@ function rationale(g: PlayGame, i: number, n: number, prefs: PlayPreferences) {
   for (let k = 0; k < 40; k++) {
     const place = single(bb, m);
     if (place) return { t: place.t, text: longWhy(n), cuts };
-    const cut = logicOrder
+    const cut = orderOf(g)
       .slice(2)
       .map((t) => movesFor(bb, m, t)[0])
       .find(Boolean);

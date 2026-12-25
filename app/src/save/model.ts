@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
 });
 
 type Obj = Record<string, unknown>;
-const isPlain = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
+export const isPlain = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 export const parseThemePref = (value: unknown): ThemePref =>
   value === 'light' || value === 'dark' || value === 'auto' ? value : 'auto';
@@ -337,14 +337,8 @@ export function importedPlayGame(q: unknown, mode: PlayMode, now = Date.now()): 
   };
 }
 
-/**
- * The puzzle in progress for a difficulty, read as the live app's startGame reads it (js/play.js). The engine still
- * checks the board against the puzzle's givens.
- */
-export function readPlayGame(s: SaveV1, level: number, now = Date.now()): PlayGameSave | null {
-  const n = s.play.cur[level];
-  if (n === undefined || n < 0) return null;
-  const q = s.play.games[playGameKey(level, n)];
+/** A saved game as Play reads it, whichever puzzle it's for; null when its board can't be read. */
+export function readGame(q: unknown, playMode: PlayMode, now = Date.now()): PlayGameSave | null {
   if (!isPlain(q)) return null;
   const data = repairBoard(q.data, now);
   if (!data) return null;
@@ -360,7 +354,7 @@ export function readPlayGame(s: SaveV1, level: number, now = Date.now()): PlayGa
     elapsed: Number(q.elapsed) || 0,
     uses: Array.isArray(q.uses) ? (q.uses as unknown[]) : null,
     // a game saved before modes were kept per game: coached if it used a hint, otherwise the mode Play is on
-    mode: q.mode === 'free' || q.mode === 'coach' ? q.mode : data.hints.length ? 'coach' : s.play.mode,
+    mode: q.mode === 'free' || q.mode === 'coach' ? q.mode : data.hints.length ? 'coach' : playMode,
     paused: q.paused === true && !data.finished,
     // the coach's ladder on the move it was explaining (not on a finished puzzle)
     hint:
@@ -368,6 +362,15 @@ export function readPlayGame(s: SaveV1, level: number, now = Date.now()): PlayGa
         ? (q.hint as number)
         : 0,
   };
+}
+
+/**
+ * The puzzle in progress for a difficulty, read as the live app's startGame reads it (js/play.js). The engine still
+ * checks the board against the puzzle's givens.
+ */
+export function readPlayGame(s: SaveV1, level: number, now = Date.now()): PlayGameSave | null {
+  const n = s.play.cur[level];
+  return n === undefined || n < 0 ? null : readGame(s.play.games[playGameKey(level, n)], s.play.mode, now);
 }
 
 // ---------------------------------------------------------------- counts the screens and restore use

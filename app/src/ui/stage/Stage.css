@@ -189,6 +189,16 @@
     clip-path: circle(0 at var(--fx, 50%) var(--fy, 40%));
   }
 }
+/* a replay drained the green (Play's Solved); coming back, the board turns green at once */
+.stage-flood.is-drained {
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+  transition: opacity 0.35s;
+}
+.is-calm.board-solved :is(.board-cell::after, .board-digit) {
+  animation: fade-in var(--t-fade);
+}
 .stage-under .stage-time {
   display: flex;
   flex-wrap: wrap;

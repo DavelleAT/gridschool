@@ -2,8 +2,14 @@
 // arrive a moment after the page (the puzzles are their own download), so everything here can be missing at first.
 import { useEffect, useState } from 'react';
 import { playPuzzle } from '../../engine';
-import { readPlayGame, useSave } from '../../save';
-import { doneWords } from './model';
+import { readPlayGame, skillPlaying, useSave, useSaveActions, type Recipe } from '../../save';
+import { navigate } from '../../shell/router';
+import { openPuzzle } from './intent';
+import { chooseLevel, doneWords, type LevelIndex } from './model';
+import { openSkill } from './skillPuzzle';
+
+/** Where a puzzle can be left open: one at each level, and one for a skill. */
+export type Place = LevelIndex | 'skill';
 
 /** The first numbers of puzzle n at a difficulty; null until they're here, or when they can't be fetched. */
 export function useGiven(L: number, n: number): readonly number[] | null {
@@ -36,17 +42,35 @@ export interface OpenPuzzle {
   /** ms played */
   elapsed: number;
 }
-/** The puzzle left open at a difficulty; null when there's none. */
-export function useOpenPuzzle(L: number): OpenPuzzle | null {
+/** The puzzle left open in a place; null when there's none. */
+export function useOpenPuzzle(at: Place): OpenPuzzle | null {
   const save = useSave((s) => s);
-  const g = readPlayGame(save, L);
+  const L = at === 'skill' ? 0 : at;
+  const g = at === 'skill' ? null : readPlayGame(save, L);
   const open = !!g && !g.data.finished;
   const given = useGiven(L, open ? (save.play.cur[L] ?? -1) : -1);
+  if (at === 'skill') {
+    const p = openSkill(save);
+    if (!p) return null;
+    const board = p.game?.data.b ?? p.given;
+    return { board, given: p.given, done: doneWords(board, p.given), elapsed: p.game?.elapsed ?? 0 };
+  }
   if (!g || !open) return null;
   return {
     board: g.data.b,
     given,
     done: given ? doneWords(g.data.b, given) : '',
     elapsed: g.elapsed,
+  };
+}
+
+/** Opens the puzzle in a place with its clock running, once `change` is saved: by default, it's the one played last. */
+export function useOpen(): (at: Place, change?: Recipe) => boolean {
+  const { update } = useSaveActions();
+  return (at, change = at === 'skill' ? skillPlaying(true) : chooseLevel(at)) => {
+    if (!update(change)) return false;
+    openPuzzle('resume');
+    navigate('play', at === 'skill' ? 'skill' : 'game');
+    return true;
   };
 }

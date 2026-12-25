@@ -3,11 +3,9 @@
 import {
   S,
   T,
-  hasSpot,
   learnDone,
   logicalNotes,
   notRight,
-  playHintsGiven,
   values,
   type MarkMode,
   type PlayGame,
@@ -15,10 +13,16 @@ import {
   type SavedPlay,
   type Technique,
 } from '../../engine';
-import { playGameKey, type PlayGameSave, type PlayMode, type Recipe, type SaveV1, type Settings } from '../../save';
+import {
+  playGameKey,
+  skillPlaying,
+  type PlayGameSave,
+  type PlayMode,
+  type Recipe,
+  type SaveV1,
+  type Settings,
+} from '../../save';
 import { clashWords, clashesOf } from '../../ui/board/boardLogic';
-import { nameInText, spotEnded } from '../learn/model';
-import { lessonStepHref, spotHref } from '../links';
 
 export const LEVELS = [
   { name: 'Easy', article: 'an' },
@@ -57,14 +61,14 @@ export const startNewPuzzle =
     if (open >= 0) Reflect.deleteProperty(games, playGameKey(L, open));
     cur[L] = n[L] ?? 0;
     n[L] = (n[L] ?? 0) + 1;
-    return { ...s, play: { ...s.play, level: L, mode, cur, n, games } };
+    return skillPlaying(false)({ ...s, play: { ...s.play, level: L, mode, cur, n, games } });
   };
 
-/** Open the puzzle already started at L (the live play-go): only the difficulty changes. */
+/** Open the puzzle already started at L (the live play-go): only the difficulty changes, and a skill's puzzle steps aside. */
 export const chooseLevel =
   (L: LevelIndex): Recipe =>
   (s) =>
-    s.play.level === L ? s : { ...s, play: { ...s.play, level: L } };
+    skillPlaying(false)(s.play.level === L ? s : { ...s, play: { ...s.play, level: L } });
 
 /** The press-and-hold tip has done its job (used once, or a puzzle solved). */
 export const tipSeen: Recipe = (s) => (s.play.tip ? s : { ...s, play: { ...s.play, tip: true } });
@@ -227,17 +231,3 @@ export const restartPuzzle =
     Reflect.deleteProperty(games, playGameKey(L, n));
     return { ...s, play: { ...s.play, games } };
   };
-
-/**
- * What a solve with hints offers to practice: the first skill you needed a hint for, once you've had its lesson. Null
- * when you haven't, even if a later hint was for one you have.
- */
-export function practiceLink(s: SaveV1, g: PlayGame): { t: Technique; href: string; label: string } | null {
-  const t = playHintsGiven(g)[0]?.t;
-  if (t === undefined) return null;
-  const id = T[t]?.id ?? '',
-    lesson = s.learn.lessons[id];
-  if (!lesson || !learnDone(lesson)) return null;
-  const href = lesson.mastered && hasSpot(t) && !spotEnded(s, t) ? spotHref(id) : lessonStepHref(id, 'drill');
-  return { t, href, label: `Practice ${nameInText(t)}` };
-}

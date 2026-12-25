@@ -1,13 +1,15 @@
 // What Today shows: the run of days (rest days, a run that ended, day 82), what's next and how its button says it, and
 // the list, which draws only on mastered skills and never leaves a solved day open.
 import { describe, expect, it } from 'vitest';
-import { IDS, ORDER, S, hasSpot, keepDeal, startKeep, type Technique } from '../../engine';
-import type { LessonProgress, SaveV1 } from '../../save';
+import { IDS, ORDER, S, hasSpot, keepDeal, readBoard, solutions, startKeep, type Technique } from '../../engine';
+import { SKILL_PUZZLES } from '../../engine/skill-puzzles';
+import { setSkillGame, skillPlaying, startSkillPuzzle } from '../../save';
+import type { LessonProgress, PlayGameSave, SaveV1 } from '../../save';
 import { markPractice } from '../../save/actions';
 import { startNewPuzzle } from '../play/model';
 import { freshSave } from '../../save/model';
 import { keepOf, spotSettingsOf } from '../learn/spotSettings';
-import { agoSay, dayBoards, dayCounts, dayRun, firstRun, heroOf, listOf, openLevels, spotName } from './todayModel';
+import { agoSay, dayBoards, dayCounts, dayRun, firstRun, heroOf, listOf, openPuzzles, spotName } from './todayModel';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 11, 9, 12);
@@ -36,6 +38,13 @@ function save(mastered: Technique[], due: Technique[] = []): SaveV1 {
 const list = (s: SaveV1) => listOf(s, heroOf(s), new Date(NOW));
 
 describe('the run of days', () => {
+  it('names each day of the week as the browser does', () => {
+    for (let d = 1; d <= 7; d++) {
+      const today = new Date(2026, 11, d, 9);
+      const tomorrow = dayRun(freshSave(), today).squares[1]?.name;
+      expect(tomorrow).toBe(new Date(2026, 11, d + 1).toLocaleDateString('en-US', { weekday: 'long' }));
+    }
+  });
   // Wednesday
   const now = new Date(2026, 11, 9, 9);
   const key = (back: number) => {
@@ -241,25 +250,54 @@ describe('Today’s puzzle row (T8)', () => {
   const puzzle = (s: SaveV1) => list(s).items.find((x) => x.k === 'play');
 
   it('today’s solved: the puzzle still open is the row', () => {
-    expect(puzzle(played())).toMatchObject({ name: 'Expert puzzle', puzzle: { level: 3, open: true } });
+    expect(puzzle(played())).toMatchObject({ name: 'Expert puzzle', puzzle: { at: 3, open: true } });
   });
   it('today’s solved and nothing open: another one', () => {
     const s = played();
     const none = { ...s, play: { ...s.play, level: 0 as const, games: { 'play:0:0': board(NOW - 60000) } } };
-    expect(puzzle(none)).toMatchObject({ name: 'Another puzzle', puzzle: { level: 0, open: false } });
+    expect(puzzle(none)).toMatchObject({ name: 'Another puzzle', puzzle: { at: 0, open: false } });
   });
   // A12 (bugs-codex #9)
   it('a solved puzzle replaced by a new one leaves the open ones, the last chosen first', () => {
     const after = startNewPuzzle(2, 'coach')(startNewPuzzle(0, 'coach')(played()));
     const s = { ...after, play: { ...after.play, games: { ...after.play.games, 'play:2:0': board() } } };
-    expect(openLevels(s)[0]).toBe(2);
-    expect(puzzle(s)).toMatchObject({ name: 'Hard puzzle', puzzle: { level: 2, open: true } });
+    expect(openPuzzles(s)[0]).toBe(2);
+    expect(puzzle(s)).toMatchObject({ name: 'Hard puzzle', puzzle: { at: 2, open: true } });
   });
   it('before today’s puzzle, the open one is the row', () => {
     const s = played();
     expect(puzzle({ ...s, today: { days: [], streak: { days: [], did: {} } } })).toMatchObject({
       name: 'Expert puzzle',
-      puzzle: { level: 3, open: true },
+      puzzle: { at: 3, open: true },
+    });
+  });
+
+  describe('the one for a skill', () => {
+    const board = readBoard(SKILL_PUZZLES[S.XWING]?.[0] ?? '').join('');
+    const started = startSkillPuzzle('xwing', board, 'coach');
+    const row = { name: 'X-Wing puzzle', puzzle: { at: 'skill', open: true } };
+
+    it('played last: it’s the row, before one open at a level, whether today’s is solved or not', () => {
+      expect(puzzle(started(played()))).toMatchObject(row);
+      const today = { days: [], streak: { days: [], did: {} } };
+      expect(puzzle({ ...started(played()), today })).toMatchObject(row);
+      expect(openPuzzles(started(played()))).toEqual(['skill', 3]);
+    });
+    it('a level’s played since: that one, and the skill’s once there’s no other', () => {
+      const s = skillPlaying(false)(started(played()));
+      expect(puzzle(s)).toMatchObject({ name: 'Expert puzzle', puzzle: { at: 3, open: true } });
+      expect(openPuzzles(s)).toEqual([3, 'skill']);
+      expect(puzzle(skillPlaying(false)(started(save([]))))).toMatchObject(row);
+    });
+    it('solved: gone', () => {
+      const b = solutions(readBoard(board), 1)[0] ?? [];
+      const game = { data: { b, finished: NOW } } as unknown as PlayGameSave;
+      const s = setSkillGame('xwing', board, game)(started(save([])));
+      expect(puzzle(s)).toMatchObject({ name: 'Easy puzzle', puzzle: { at: 0, open: false } });
+    });
+    it('one the coach couldn’t play isn’t listed', () => {
+      const s = startSkillPuzzle('xwing', '1' + '0'.repeat(80), 'coach')(save([]));
+      expect(puzzle(s)).toMatchObject({ name: 'Easy puzzle' });
     });
   });
 });

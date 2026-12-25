@@ -105,7 +105,9 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await contrastAA(page)).toBeGreaterThan(10);
       await targets44(page);
       const stops = await focusRings(page);
-      expect(stops).toEqual(expect.arrayContaining(['Easy', 'With a coach', 'Start an Easy puzzle']));
+      expect(stops).toEqual(
+        expect.arrayContaining([expect.stringMatching(/^Easy/), 'With a coach', 'Start an Easy puzzle']),
+      );
       await nothingUnderPill(page);
     });
 
@@ -162,12 +164,16 @@ for (const scheme of ['light', 'dark'] as const) {
       await targets44(page);
       await focusRings(page);
       await noRunningAnimations(page);
-      // the time, and why there's no best; a new player has reached no hinted skill yet, so nothing to practice (C1)
+      // the time, and why there's no best
       await expect(page.locator('.stage-time')).toHaveText(/^\d\d:\d\d$/);
       await expect(page.getByText('No best time with a hint.')).toBeVisible();
-      await expect(page.locator('.stage-practice')).toHaveCount(0);
-      // both ways on are on screen, whatever its size (Solved was cut off at 1280x800)
-      for (const way of [page.getByRole('link', { name: 'Done' }), page.getByRole('button', { name: 'New puzzle' })]) {
+      // every way on is on screen, whatever its size (Solved was cut off at 1280x800). A new player's first lesson is
+      // the way to the skill they had hints for (solved.spec.ts has the rest of Solved)
+      for (const way of [
+        page.getByRole('link', { name: 'Close' }),
+        page.getByRole('link', { name: 'Learn scanning' }),
+        page.getByRole('button', { name: 'New puzzle' }),
+      ]) {
         const b = await way.boundingBox();
         expect(b && b.y >= 0 && b.y + b.height <= size(page).height).toBe(true);
       }
@@ -410,7 +416,7 @@ test.describe('behavior', () => {
       `const q = s.play.games['play:0:0']; q.data.b = ${JSON.stringify(b)}; q.elapsed = 250000; q.paused = false;` +
         `s.stats = { solved: [1, 0, 0, 0], best: [303, null, null, null] };`,
     );
-    await expect(page.getByRole('radio', { name: 'Easy, best time 5 minutes 3 seconds' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Easy, .*best time 5 minutes 3 seconds$/ })).toBeVisible();
     await page.getByRole('button', { name: 'Keep playing' }).click();
     await board(page)
       .locator(`[data-i="${String(last)}"]`)
@@ -421,11 +427,10 @@ test.describe('behavior', () => {
     ).toBeVisible();
     await expect(page.locator('.stage-time-old')).toHaveText('05:03');
     await expect(page.locator('.stage-time + p')).toHaveText('New best');
-    await expect(page.locator('.stage-practice')).toHaveCount(0); // on my own
     await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
     await page.goto('./#/play');
     await page.getByRole('radio', { name: 'Medium' }).click();
-    await expect(page.getByRole('radio', { name: /^Easy, best time/ })).toContainText(/04:1\d$/);
+    await expect(page.getByRole('radio', { name: /^Easy, .*best time/ })).toContainText(/04:1\d$/);
   });
 
   test('Today’s square opens the puzzle left open; solving it fills the day in, and its number falls in once', async ({
@@ -608,7 +613,7 @@ test.describe('behavior', () => {
       await expect(page.locator('#main').getByText(/\d:\d\d/)).toHaveCount(0);
       await expect(page.locator('#main').getByLabel(/minute|second/)).toHaveCount(0);
     };
-    await expect(page.getByRole('radio', { name: 'Easy', exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /^Easy/ })).not.toHaveAccessibleName(/best/);
     await page.getByRole('radio', { name: 'Medium' }).click();
     await noTime();
     await page.getByRole('button', { name: 'Keep playing' }).click();
@@ -624,7 +629,7 @@ test.describe('behavior', () => {
     await page.goto('./#/play');
     await patchSave(page, 's.settings.showTimer = true;');
     await page.getByRole('radio', { name: 'Medium' }).click();
-    await expect(page.getByRole('radio', { name: /^Easy, best time 4 minutes/ })).toContainText(/04:1\d$/);
+    await expect(page.getByRole('radio', { name: /^Easy, .*best time 4 minutes/ })).toContainText(/04:1\d$/);
   });
 
   for (const [w, h] of [

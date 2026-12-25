@@ -142,20 +142,27 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('the tab bar floats in the middle of the window, at every size', async ({ page }) => {
-  await page.goto('./#/today');
-  const pill = await page.locator('nav.tabbar').boundingBox();
-  const vp = page.viewportSize();
-  expect(pill && vp).toBeTruthy();
-  if (!pill || !vp) return;
-  expect(pill.x).toBeGreaterThanOrEqual(0);
-  expect(pill.x + pill.width).toBeLessThanOrEqual(vp.width);
-  expect(pill.y + pill.height).toBeLessThanOrEqual(vp.height);
-  expect(Math.abs(pill.x + pill.width / 2 - vp.width / 2)).toBeLessThanOrEqual(1);
-  // every tab is a full tap target
-  for (const name of ['Today', 'Learn', 'Play']) {
-    const box = await tab(page, name).boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+test('the tab bar floats in the middle of the window, at every size; on a laptop, Today has it beside the days', async ({
+  page,
+}) => {
+  for (const route of ['today', 'learn', 'play']) {
+    await page.goto('./#/' + route);
+    // the page itself, not the empty one before it: Today moves the bar on a laptop
+    await expect(page.locator('#screen-title')).toBeVisible();
+    const pill = await page.locator('nav.tabbar').boundingBox();
+    const vp = page.viewportSize();
+    expect(pill && vp).toBeTruthy();
+    if (!pill || !vp) return;
+    expect(pill.x).toBeGreaterThanOrEqual(0);
+    expect(pill.x + pill.width).toBeLessThanOrEqual(vp.width);
+    expect(pill.y + pill.height).toBeLessThanOrEqual(vp.height);
+    const middle = route === 'today' && vp.width >= 1000 ? vp.width * 0.75 : vp.width / 2;
+    expect(Math.abs(pill.x + pill.width / 2 - middle), route).toBeLessThanOrEqual(1);
+    // every tab is a full tap target
+    for (const name of ['Today', 'Learn', 'Play']) {
+      const box = await tab(page, name).boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
   }
 });
 

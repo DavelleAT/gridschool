@@ -1,14 +1,18 @@
 // Offline support. The worker is <base>sw.js (/gridschool/sw.js on Pages), the old app's worker address: since the
 // switch (plan step 8) it replaces the old app's worker and clears its caches (see build/sw-template.js). Production
 // builds only: in dev, Vite serves files the worker would go stale on.
+import { firstScreen } from './lazyScreen';
+
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   const base = import.meta.env.BASE_URL;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {
-      /* the app still works online without an offline cache */
+    void firstScreen.then(() => {
+      navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {
+        /* the app still works online without an offline cache */
+      });
+      retirePreview(`${base}next/`);
     });
-    retirePreview(`${base}next/`);
   });
 }
 

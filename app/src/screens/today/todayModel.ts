@@ -26,6 +26,8 @@ import {
 } from '../learn/model';
 import { secsSay } from '../learn/spotTime';
 import { levelName } from '../play/model';
+import type { Place } from '../play/openPuzzle';
+import { openSkill, skillPuzzleName } from '../play/skillPuzzle';
 
 // The save keeps a Spot answer's yes as number | null (the live app's own data); the engine's type says number. The
 // engine only reads got/level here, so the save's record is passed as it is.
@@ -68,7 +70,9 @@ const dayOf = (key: string): Date => {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
 };
-const weekday = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long' });
+// by hand: asking the browser for the name loads its whole language kit, 40 ms on an old phone
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+const weekday = (d: Date) => WEEKDAYS[d.getDay()] ?? '';
 
 /** Today counts toward the run: something was done today (a lesson step too, not only a whole round or puzzle). */
 export const dayCounts = (s: SaveV1, now = new Date()): boolean => s.today.streak.days.includes(localDay(now));
@@ -145,8 +149,9 @@ export interface TodayItem {
   note?: string;
   /** The skill to spot, or (back) the one to come back to: its note is when it was last practiced. */
   t?: Technique;
-  /** A puzzle row: the difficulty it opens straight into (C21), and whether that carries on with one. */
-  puzzle?: { level: Level; open: boolean };
+  /** A puzzle row: the difficulty it opens straight into (C21), or the one for a skill, and whether that carries on with
+   *  one. */
+  puzzle?: { at: Place; open: boolean };
 }
 export interface TodayList {
   items: TodayItem[];
@@ -236,14 +241,18 @@ export function listOf(s: SaveV1, hero: HeroView, now = new Date()): TodayList {
       const best = spotBest(sp, sp?.level ?? 1);
       return item({ k: 'spot', name: spotName(t), t }, said(r.done) ?? (best ? `best ${secsSay(best)}` : undefined));
     }
-    // today's puzzle; once it's solved, one left open somewhere, or another (fix T8)
-    const left = r.done ? openLevels(s)[0] : undefined;
-    const level = left ?? s.play.level;
-    const open = left !== undefined || (!r.done && openAt(s, level));
+    // today's puzzle; once it's solved, one left open somewhere, or another (fix T8). The one for a skill is today's
+    // when it was played last, or when the level has none open
+    const all = openPuzzles(s);
+    const skill = all[0] === 'skill' || (!openAt(s, s.play.level) && all.includes('skill'));
+    const left = r.done ? all[0] : skill ? 'skill' : undefined;
+    const at = left ?? s.play.level;
+    const open = left !== undefined || (!r.done && openAt(s, s.play.level));
+    const p = at === 'skill' ? openSkill(s) : null;
     return {
       k: 'play',
-      name: r.done && !open ? 'Another puzzle' : `${levelName(level)} puzzle`,
-      puzzle: { level, open },
+      name: r.done && !open ? 'Another puzzle' : p ? skillPuzzleName(p.t) : `${levelName(Number(at))} puzzle`,
+      puzzle: { at, open },
     };
   });
   if (back) items.unshift({ k: 'back', name: nameOf(back.t), t: back.t, note: agoSay(back.last, now) });
@@ -255,6 +264,9 @@ const openAt = (s: SaveV1, L: number): boolean => {
   const g = readPlayGame(s, L);
   return !!g && !g.data.finished;
 };
-/** Difficulties with a puzzle open (not finished): the one chosen last first. */
-export const openLevels = (s: SaveV1): Level[] =>
-  ([s.play.level, 0, 1, 2, 3] as Level[]).filter((L, i, all) => all.indexOf(L) === i && openAt(s, L));
+/** Where puzzles are left open (not finished), the one played last first. */
+export function openPuzzles(s: SaveV1): Place[] {
+  const levels = ([s.play.level, 0, 1, 2, 3] as Level[]).filter((L, i, all) => all.indexOf(L) === i && openAt(s, L));
+  const p = openSkill(s);
+  return !p ? levels : p.playing ? ['skill', ...levels] : [...levels, 'skill'];
+}

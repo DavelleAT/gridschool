@@ -6,7 +6,7 @@ import { DownloadError } from '../states/DownloadError';
 import { Waiting } from '../states/Waiting';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, type PlayGame as Game } from '../../engine';
-import { RESTORE_MESSAGES, useSaveStatus, useSettings } from '../../save';
+import { RESTORE_MESSAGES, getSaveStore, useSaveStatus, useSettings } from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
 import { IconButton } from '../../ui/IconButton';
@@ -42,6 +42,7 @@ import { PlayPaused } from './PlayPaused';
 import { PlaySolved } from './PlaySolved';
 import { usePlayGame, type PlayApi } from './usePlayGame';
 import type { LevelIndex } from './model';
+import { newSkillPuzzle, skillPuzzleName } from './skillPuzzle';
 
 function useOpenIntent() {
   const [first] = useState(peekOpenIntent);
@@ -58,6 +59,10 @@ function PlayTimer({ source }: { source: ReturnType<typeof usePlayGame>['clock']
   );
 }
 
+/** "Hard puzzle", or "X-Wing puzzle" for a skill's own. */
+const nameOfPuzzle = (g: Game): string =>
+  g.skill === undefined ? `${levelName(g.L)} puzzle` : skillPuzzleName(g.skill);
+
 /** The line under the board, about the square or the hint you're on. */
 const wordsOf = (g: Game, { why, nudge }: PlayApi, showMistakes: boolean) =>
   why || nudge || g.message || whyWrong(g, g.selected, showMistakes)?.words || '';
@@ -69,11 +74,11 @@ const canAskWhy = (g: Game, showMistakes: boolean) =>
 /** The square you picked, on the board as it was then: a number put in since makes it another one. */
 const pickOf = (b: readonly number[], i: number) => `${b.join('')}:${String(i)}`;
 
-export function PlayGame() {
+export function PlayGame({ skill = false }: { skill?: boolean }) {
   const intent = useOpenIntent();
   const [settings] = useSettings();
   const status = useSaveStatus();
-  const api = usePlayGame(intent);
+  const api = usePlayGame(intent, skill);
   const [read, setRead] = useState('');
   const [picked, setPicked] = useState('');
   const { game: g, prefs } = api;
@@ -94,7 +99,7 @@ export function PlayGame() {
     if (api.mistake) mention();
   }, [api.mistake]);
 
-  // a puzzle that isn't there (none open at this difficulty): back to setup
+  // a puzzle that isn't there (none open at this difficulty, or for a skill): back to setup
   useEffect(() => {
     if (api.phase === 'none') navigate('play');
   }, [api.phase]);
@@ -106,9 +111,13 @@ export function PlayGame() {
 
   const startNew = () => {
     if (!g) return;
-    api.startFresh(startNewPuzzle(g.L as LevelIndex, g.mode));
+    api.startFresh(
+      g.skill === undefined
+        ? startNewPuzzle(g.L as LevelIndex, g.mode)
+        : newSkillPuzzle(getSaveStore().get(), g.skill, g.mode),
+    );
     // heard, not shown: a toast here covered the board's top rows (Codex C5)
-    announce(`New ${levelName(g.L)} puzzle.`);
+    announce(`New ${nameOfPuzzle(g)}.`);
   };
 
   // keys on a laptop: N notes (C and N with corner and center notes), H the next hint, S Show me, Space pause. Paused:
@@ -192,7 +201,7 @@ export function PlayGame() {
   return (
     <Stage>
       <h1 id="screen-title" className="sr-only" tabIndex={-1}>
-        {levelName(g.L)} puzzle
+        {nameOfPuzzle(g)}
       </h1>
       <StageTop
         leading={

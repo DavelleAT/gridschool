@@ -53,6 +53,15 @@ describe.each(Object.entries(themes))('%s tokens', (_name, t) => {
   ])('%s on %s is at least %s:1', (fg, bg, min) => {
     expect(contrast(v(t, fg), v(t, bg))).toBeGreaterThanOrEqual(min);
   });
+  // Solved's tiles (Play.css .play-won-tile): a skill they know on the page's color, or on a quiet one while another
+  // plays; a new one in its level's tone, above; and the chosen one, ink with the page's color for its words
+  it.each([
+    ['--ink', '--paper'],
+    ['--ink', '--wash'],
+    ['--paper', '--ink'],
+  ])('a skill’s tile: %s on %s is at least 7:1', (fg, bg) => {
+    expect(contrast(v(t, fg), v(t, bg))).toBeGreaterThanOrEqual(7);
+  });
   // a square keeps its number and notes readable whatever it is: plain, looked along, near, open
   it.each(['--cell', '--beam', '--peer', '--open-soft'])('given numbers and yours read on %s', (fill) => {
     expect(contrast(v(t, '--ink'), v(t, fill))).toBeGreaterThanOrEqual(4.5);

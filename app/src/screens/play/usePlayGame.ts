@@ -11,6 +11,7 @@ import {
   playWhy,
   savePlay,
   startPlay,
+  startSkillPlay,
   wholeSecs,
   type PlayGame,
   type PlayPreferences,
@@ -19,12 +20,15 @@ import {
   getSaveStore,
   markPractice,
   readPlayGame,
+  recordSkillSolve,
   recordSolve,
   setPlayGame,
+  setSkillGame,
   useSave,
   useSaveStatus,
   useSettings,
   type Recipe,
+  type SaveV1,
 } from '../../save';
 import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
@@ -41,6 +45,8 @@ import {
   toSave,
   whyWrong,
 } from './model';
+import { savedSkill } from './skillPuzzle';
+import { idOf } from '../learn/model';
 
 /** How the puzzle opens: resume (Continue, Start: the clock runs) or paused (a reload, as the live app opens it). */
 export type OpenIntent = 'resume' | 'paused';
@@ -54,6 +60,37 @@ export type NoteModeChoice = 'off' | 'notes' | 'corner' | 'center';
 
 const finishes = (units: readonly UnitName[]) =>
   units.length ? `That finishes ${units.map((u) => 'a ' + u).join(' and ')}.` : '';
+
+/** Which puzzle that is in the save: a level's by its place in the library, a skill's by its numbers. */
+const placeOf = (g: PlayGame): string =>
+  g.skill === undefined ? `${String(g.L)}:${String(g.s)}` : `${idOf(g.skill)}:${g.given.join('')}`;
+/** The one to open: the level's, or the one for a skill. '' for none. */
+function openAt(s: SaveV1, skill: boolean): string {
+  if (skill) {
+    const p = savedSkill(s);
+    return p ? `${p.id}:${p.text}` : '';
+  }
+  const cur = s.play.cur[s.play.level] ?? -1;
+  return cur < 0 ? '' : `${String(s.play.level)}:${String(cur)}`;
+}
+async function load(s: SaveV1, skill: boolean, prefs: PlayPreferences): Promise<PlayGame> {
+  if (skill) {
+    const p = savedSkill(s);
+    if (!p) throw new Error('No puzzle for a skill');
+    return startSkillPlay(p.t, p.given, p.game?.mode ?? s.play.mode, prefs, p.game ? fromSave(p.game) : undefined);
+  }
+  const { level } = s.play;
+  const saved = readPlayGame(s, level);
+  const cur = s.play.cur[level] ?? 0;
+  return startPlay(level, cur, saved?.mode ?? s.play.mode, prefs, saved ? fromSave(saved) : undefined);
+}
+/** Its game in the save: written, or with null dropped (Start over). */
+const keep = (g: PlayGame, saved: ReturnType<typeof toSave> | null): Recipe =>
+  g.skill !== undefined
+    ? setSkillGame(idOf(g.skill), g.given.join(''), saved)
+    : saved
+      ? setPlayGame(g.L, g.s, saved)
+      : restartPuzzle(g.L, g.s);
 
 function createClock() {
   let elapsed = 0;
@@ -108,17 +145,18 @@ export interface PlayApi {
   resume: () => void;
   /** save now, paused (leaving the puzzle) */
   leave: () => void;
-  /** a new puzzle (the open one at that difficulty ends); it opens with the clock running */
-  startFresh: (recipe: Recipe) => void;
+  /** a new puzzle (the open one in its place ends); it opens with the clock running. Its numbers may still be on
+   *  their way */
+  startFresh: (recipe: Recipe | Promise<Recipe>) => void;
   /** the same puzzle from the start (its numbers, notes and time go) */
   restart: () => void;
 }
 
-export function usePlayGame(intent: OpenIntent): PlayApi {
+/** `skill`: the puzzle for a skill, not the level's. */
+export function usePlayGame(intent: OpenIntent, skill = false): PlayApi {
   const status = useSaveStatus();
   const [settings] = useSettings();
-  const level = useSave((s) => s.play.level);
-  const cur = useSave((s) => s.play.cur[s.play.level] ?? -1);
+  const at = useSave((s) => openAt(s, skill));
   const lessons = useSave((s) => s.learn.lessons);
   const prefs = playPrefs(settings, lessons);
   const prefsRef = useRef(prefs);
@@ -145,7 +183,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
 
   const persist = useCallback((g: PlayGame | null) => {
     if (!g || !getSaveStore().getStatus().canSave) return;
-    getSaveStore().update(setPlayGame(g.L, g.s, toSave(savePlay(g))));
+    getSaveStore().update(keep(g, toSave(savePlay(g))));
   }, []);
 
   const [clock] = useState(createClock);
@@ -174,16 +212,12 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
 
   // ---------------------------------------------------------------- load (and again when this tab takes over)
   useEffect(() => {
-    if (cur < 0) return;
+    if (!at) return;
     let live = true;
-    const s = getSaveStore().get();
-    const saved = readPlayGame(s, level);
     // the same puzzle loading again (this tab lost or took the claim): keep what's on screen, board or Paused
     const shown = gameRef.current;
-    const pause = shown && shown.L === level && shown.s === cur ? shown.paused : intentRef.current === 'paused';
-    void download(
-      startPlay(level, cur, saved?.mode ?? s.play.mode, prefsRef.current, saved ? fromSave(saved) : undefined),
-    ).then(
+    const pause = shown && placeOf(shown) === at ? shown.paused : intentRef.current === 'paused';
+    void download(load(getSaveStore().get(), skill, prefsRef.current)).then(
       (g) => {
         if (!live) return;
         if (!g.data.finished) g.paused = pause;
@@ -202,7 +236,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     return () => {
       live = false;
     };
-  }, [level, cur, canSave, persist, setGame, cameBack, attempt]);
+  }, [at, skill, canSave, persist, setGame, cameBack, attempt]);
 
   // ---------------------------------------------------------------- the clock
   // It runs while the puzzle is on screen, open, not paused, and this tab saves.
@@ -282,14 +316,15 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
       setGame(next);
       persist(next);
       if (solving) {
-        store.update(recordSolve(next.L, wholeSecs(next.elapsed / 1000), next.data.hints.length > 0));
+        const secs = wholeSecs(next.elapsed / 1000),
+          helped = next.data.hints.length > 0;
+        // a skill's puzzle counts as solved, and has no best time
+        store.update(next.skill === undefined ? recordSolve(next.L, secs, helped) : recordSkillSolve);
         store.update(markPractice('play'));
         store.update(tipSeen);
         const was = next.data.was;
         feedback(
-          next.data.hints.length === 0 && (was === null || was === undefined || wholeSecs(next.elapsed / 1000) < was)
-            ? 'best'
-            : 'solved',
+          next.skill === undefined && !helped && (was === null || was === undefined || secs < was) ? 'best' : 'solved',
         );
       }
     },
@@ -470,7 +505,14 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     },
     [persist, setGame, cameBack, tick],
   );
-  const startFresh = useCallback((recipe: Recipe) => {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const startFresh = useCallback((recipe: Recipe | Promise<Recipe>) => {
     if (!getSaveStore().getStatus().canSave) return;
     intentRef.current = 'resume';
     // the old puzzle stops here: its clock can't save it back after the recipe drops it
@@ -481,17 +523,28 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     setLast(null);
     setFlash(null);
     setPhase('loading');
-    getSaveStore().update(recipe);
+    if (typeof recipe === 'function') {
+      getSaveStore().update(recipe);
+      return;
+    }
+    recipe.then(
+      (r) => {
+        if (mounted.current) getSaveStore().update(r);
+      },
+      () => {
+        if (mounted.current) setPhase('failed');
+      },
+    );
   }, []);
 
   return {
     clock,
-    game: cur < 0 ? null : game,
+    game: at ? game : null,
     retry: () => {
       setPhase('loading');
       setAttempt((n) => n + 1);
     },
-    phase: cur < 0 ? 'none' : phase,
+    phase: at ? phase : 'none',
     prefs,
     canAct: canSave && !!game && !game.paused && !game.data.finished,
     flash,
@@ -531,7 +584,7 @@ export function usePlayGame(intent: OpenIntent): PlayApi {
     restart: () => {
       const g = gameRef.current;
       if (!g || !getSaveStore().getStatus().canSave) return;
-      startFresh(restartPuzzle(g.L, g.s));
+      startFresh(keep(g, null));
       setAttempt((n) => n + 1);
     },
   };

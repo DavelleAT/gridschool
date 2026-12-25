@@ -33,7 +33,7 @@ export const SCREEN_DEFS: Record<ScreenId, ScreenDef> = {
   },
   play: {
     title: 'Play',
-    nav: (rest) => rest[0] !== 'game',
+    nav: (rest) => rest[0] !== 'game' && rest[0] !== 'skill',
     Component: lazyScreen(() => import('../screens/PlayScreen')),
   },
   settings: {
