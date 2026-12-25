@@ -1,4 +1,4 @@
-import { S, logicOrder, techRank } from './curriculum';
+import { S, SUBSET_SKILLS, logicOrder, techRank } from './curriculum';
 import { skillOrder } from './skill-play';
 import { spotSeed, symBoard, symmetry } from './spot-stream';
 import { emptyNotes, readBoard } from './position';
@@ -406,7 +406,13 @@ export const namedMove = (mv: Move, prefs: PlayPreferences) =>
  * so the single says what the move leaves, never "an earlier move erased".
  */
 function oneStepWhy(cut: Move, place: Move, i: number, n: number, b: Board, m: Notes, prefs: PlayPreferences) {
-  const shared = units.findIndex((u) => cut.key.every((k) => u.includes(k)));
+  // a naked or hidden group can be in a box and a line at once: the one it's a group in, that has what goes here
+  const goes = cut.cut.filter(([j, d]) =>
+    place.t === S.NAKED_SINGLE ? j === i : d === n && units[facts(place, b, m).focus[0]!]!.includes(j),
+  );
+  const shared = SUBSET_SKILLS.has(cut.t)
+    ? (facts(cut, b, m).focus.find((u) => goes.every(([j]) => units[u]!.includes(j))) ?? -1)
+    : units.findIndex((u) => cut.key.every((k) => u.includes(k)));
   const pattern = (U: number) => namedMove(cut, prefs) + (shared < 0 || shared === U ? '' : ' in ' + unitName(shared));
   // a single by area: the move took n from the other squares of the area where this one is now its only place
   if (place.t !== S.NAKED_SINGLE) {
