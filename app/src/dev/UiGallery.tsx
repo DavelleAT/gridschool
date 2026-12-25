@@ -732,7 +732,7 @@ export default function UiGallery() {
                   </div>
                 </It>
               ))}
-              <It label="On my own: no Hint" wide>
+              <It label="On my own: Coach" wide>
                 <div className="gal-pad">
                   <PuzzlePad
                     tools={puzzleTools({
@@ -742,6 +742,7 @@ export default function UiGallery() {
                       canRedo: false,
                       mode: 'off',
                       setMode: noop,
+                      coach: noop,
                     })}
                   >
                     <NumberPad onDigit={noop} onErase={noop} eraseDisabled />

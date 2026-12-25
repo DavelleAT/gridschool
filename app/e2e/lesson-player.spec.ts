@@ -1,6 +1,6 @@
 // The lesson player (engine/steps): every step of every lesson fits at every size, push to see, and where someone left off.
 import { expect, test, type Page } from '@playwright/test';
-import { IDS } from '../src/engine';
+import { IDS, stepLesson, wrongTap, yourSquares, type Technique } from '../src/engine';
 import type { SaveV1 } from '../src/save/types';
 
 const SIZES = [
@@ -544,6 +544,130 @@ test('Scanning step 5: the right square moves on, a wrong one doesn’t, and Sho
   await next(page).click();
   await expect(name(page)).toHaveText('The 3 goes here');
   await expect(page.locator('.board-cell[data-i="77"]')).toHaveText('3');
+});
+
+for (const lesson of ['hiddensingle', 'elim', 'nakedsubset', 'xwing', 'skyscraper', 'swordfish'])
+  for (const bigger of [false, true])
+    test(`your move, ${lesson}${bigger ? ', Bigger text' : ''}: every reason fits, nothing moves, and it’s done in any order`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name.endsWith('laptop'), 'sets its own sizes');
+      test.setTimeout(60_000);
+      const steps = await stepLesson(IDS.indexOf(lesson) as Technique);
+      const at0 = steps.steps.findIndex((s) => s.yours);
+      const step = steps.steps[at0];
+      if (!step) throw new Error('no step');
+      // the first square of each reason
+      const reasons = new Map<string, number>();
+      for (let i = 0; i < 81; i++) {
+        const why = wrongTap(steps, step, i)?.why;
+        if (why && !reasons.has(why)) reasons.set(why, i);
+      }
+      const right = yourSquares(steps, step).reverse();
+      const words = page.locator('.teach-words p');
+      const square = (i: number) => page.locator(`.board-cell[data-i="${String(i)}"]`);
+      const plain = (p: string) => p.replace(/\{\w+\|([^}]+)\}/g, '$1');
+      const heard = async () => (await words.innerText()).replace(/\s+/g, ' ').replace(/\u2060/g, '');
+      for (const [w, h, home] of [
+        [320, 568, 0],
+        [375, 667, 0],
+        [402, 812, 34],
+        [874, 402, 0],
+        [1280, 800, 0],
+      ] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        await open(page, `learn/${lesson}/watch`, (s) => {
+          at('your-move', lesson)(s);
+          s.settings.textSize = bigger ? 'bigger' : 'default';
+        });
+        await page.evaluate((b) => {
+          document.documentElement.style.setProperty('--safe-b', `${String(b)}px`);
+        }, home);
+        await page.evaluate(() => {
+          window.dispatchEvent(new Event('resize'));
+        });
+        await expect(name(page)).toHaveText('Your move');
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.locator('.teach-probe')).toHaveCount(0);
+        const places = () =>
+          page.evaluate(() =>
+            ['.teach-words h2', '.stage-board', '.teach-foot .ui-btn'].map((q) => {
+              const b = document.querySelector(q)?.getBoundingClientRect();
+              return [q, Math.round(b?.top ?? -1), q.includes('board') ? Math.round(b?.width ?? -1) : 0];
+            }),
+          );
+        const was = await places();
+        const where = `${String(w)}x${String(h)}`;
+        const fits = async (what: string) => {
+          expect(await places(), `${where} ${what}: moved`).toEqual(was);
+          const cut = await page.evaluate(() => {
+            const say = document.querySelector('.teach-say');
+            const p = document.querySelector('.teach-words p')?.getBoundingClientRect();
+            const area = say?.getBoundingClientRect();
+            return (
+              (say?.scrollHeight ?? 0) > (say?.clientHeight ?? 0) + 1 ||
+              (p?.bottom ?? 0) > (area?.bottom ?? 0) + 1 ||
+              document.documentElement.scrollWidth > innerWidth ||
+              document.documentElement.scrollHeight > innerHeight
+            );
+          });
+          expect(cut, `${where} ${what}: cut off`).toBe(false);
+        };
+        await expect(next(page)).toHaveText('Next');
+        await fits('the question');
+        for (const [why, i] of reasons) {
+          await square(i).click();
+          expect(await heard(), why).toBe(plain(wrongTap(steps, step, i)?.p ?? ''));
+          await fits(why);
+        }
+        // a wrong tap in between takes nothing back
+        for (const [k, i] of right.entries()) {
+          await square(i).click();
+          if (k < right.length - 1) expect(await heard()).toBe(plain(step.p));
+          else await expect(name(page)).toHaveText('Right.');
+          if (step.yours?.cut) await expect(page.locator('.board-cell:has(.n-cut)')).toHaveCount(k + 1);
+        }
+        expect(await heard()).toBe(plain(step.yours?.right ?? ''));
+        await fits('the last line');
+        // done is done: another tap changes nothing, Next goes on, and Back shows it as it was left
+        await square([...reasons.values()][0] ?? 0).click();
+        await expect(name(page)).toHaveText('Right.');
+        await next(page).click();
+        await expect(name(page)).toHaveText(steps.steps[at0 + 1]?.h ?? '');
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(name(page)).toHaveText('Right.');
+      }
+    });
+
+test('your move: Next and Back work before a tap, after a wrong one and halfway; the place is saved', async ({
+  page,
+}) => {
+  await open(page, 'learn/skyscraper/watch', at('breaks-a-rule', 'skyscraper'));
+  await next(page).click();
+  await expect(name(page)).toHaveText('Your move');
+  await next(page).click();
+  await expect(name(page)).toHaveText('The erase zone');
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  await back.click();
+  // a wrong tap: its reason is gone on coming back, and a right one stays
+  await page.locator('.board-cell[data-i="1"]').click();
+  await expect(page.locator('.teach-words p')).toContainText('part of the Skyscraper');
+  await page.locator('.board-cell[data-i="18"]').click();
+  await page.locator('.board-cell[data-i="0"]').click();
+  await expect(page.locator('.teach-words p')).toContainText('only one roof');
+  await next(page).click();
+  await expect(name(page)).toHaveText('The erase zone');
+  await back.click();
+  await expect(page.locator('.teach-words p')).toContainText('Which other squares');
+  await expect(page.locator('.board-cell:has(.n-cut)')).toHaveCount(1);
+  await expect.poll(async () => (await readSave(page)).learn.lessons.skyscraper?.watchStep).toBe('your-move');
+  await page.reload();
+  await expect(name(page)).toHaveText('Your move');
+  // the keys: Enter on a square taps it
+  await page.locator('.board-cell[data-i="20"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.board-cell[data-i="20"] .n-cut')).toHaveCount(1);
+  await expect(page.locator('#app-live')).toHaveText('Ruled out.');
 });
 
 test('someone halfway through the old X-Wing lands on the step that teaches the same idea', async ({ page }) => {

@@ -785,6 +785,53 @@ test.describe('behavior', () => {
       await plain();
     });
 
+  for (const [w, h, home] of [
+    [320, 568, 0],
+    [375, 667, 0],
+    [402, 812, 34],
+  ] as const)
+    test(`${String(w)}x${String(h)}: Coach, on my own: it becomes Hint, nothing moves, and it’s still there after a reload`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await openSetup(page);
+      await page.getByRole('radio', { name: 'On my own' }).click();
+      await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
+      await expect(board(page)).toBeVisible();
+      await page.evaluate((b) => {
+        document.documentElement.style.setProperty('--safe-b', `${String(b)}px`);
+      }, home);
+      const sq = empties(page).first();
+      await sq.click();
+      await page.getByRole('button', { name: 'Notes' }).click();
+      await page.keyboard.press('4');
+      const all = page.getByRole('toolbar').getByRole('button');
+      await expect(all).toHaveCount(4);
+      const at = async () => [
+        await board(page).boundingBox(),
+        ...(await Promise.all((await all.all()).map((b) => b.boundingBox()))),
+        await page.locator('.puzzle-pad-keys').boundingBox(),
+      ];
+      const was = await at();
+      const coach = page.getByRole('button', { name: 'Bring in the coach' });
+      // two quick taps bring the coach, and ask for nothing
+      await coach.dblclick();
+      await expect(hintKey(page)).toHaveText('Hint');
+      await expect(coach).toHaveCount(0);
+      await expect(line(page)).toHaveText('The coach is here. Your notes stay.');
+      await expect(page.locator('.stage-words')).toHaveCount(0); // on its line, not over the pad
+      expect(await at()).toEqual(was);
+      await targets44(page);
+      await noSideScroll(page);
+      await sq.click();
+      await expect(line(page)).toHaveCount(0);
+      await expect.poll(async () => (await stored(page)).play.games['play:0:0']?.mode).toBe('coach');
+      await page.reload();
+      await page.getByRole('button', { name: 'Keep playing' }).first().click();
+      await expect(hintKey(page)).toHaveText('Hint');
+      await expect(sq.locator('.board-notes')).toContainText('4');
+    });
+
   test('a held Enter on Hint asks once: no check and no help until a second press (Codex #2)', async ({ page }) => {
     await startEasy(page);
     // on a fresh board a held Enter gives one hint: it doesn't climb to Do it and play a move

@@ -60,6 +60,7 @@ const PERSIST_TICKS = 15;
 /** How long the last number placed stays outlined on coming back (Board.css, board-last). */
 const LAST_MS = 2000;
 const PICK_FIRST = 'Tap a square first.';
+export const COACH_HERE = 'The coach is here. Your notes stay.';
 
 export type NoteModeChoice = 'off' | 'notes' | 'corner' | 'center';
 
@@ -157,6 +158,8 @@ export interface PlayApi {
   hold: (n: number) => void;
   erase: () => void;
   hint: () => void;
+  /** On my own: a coach from here on, in this puzzle only. Its numbers, notes, steps and time stay. */
+  bringCoach: () => void;
   /** No to the coach's "Check your numbers?" */
   noCheck: () => void;
   explain: () => void;
@@ -474,6 +477,17 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
       if (!next.data.finished) feedback(units.length ? 'unit' : 'right');
     } else setFlash(null);
   }, [commit]);
+  const bringCoach = useCallback(() => {
+    const g = gameRef.current;
+    if (!g || !canSaveRef.current || g.paused || g.data.finished || g.mode === 'coach') return;
+    const next: PlayGame = { ...g, mode: 'coach' };
+    setLast(null);
+    setNudge(COACH_HERE);
+    announce(COACH_HERE);
+    setGame(next);
+    persist(next);
+    feedback('place');
+  }, [persist, setGame]);
   // No to "Check your numbers?": the line goes quiet, nothing is checked
   const noCheck = useCallback(() => {
     const g = gameRef.current;
@@ -590,6 +604,7 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
       enter(0);
     },
     hint,
+    bringCoach,
     noCheck,
     explain,
     setNoteMode,

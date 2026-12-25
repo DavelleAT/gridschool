@@ -1,5 +1,6 @@
-// The tools of a puzzle, in their order: Undo, Redo, Notes (or Corner and Center) and Hint.
-import type { ReactNode } from 'react';
+// The tools of a puzzle, in their order: Undo, Redo, Notes (or Corner and Center) and Hint, or Coach on your own.
+import type { MouseEvent, ReactNode } from 'react';
+import { guardDoubleTap } from '../guard';
 import { IconCenter, IconCorner, IconHint, IconNotes, IconRedo, IconUndo } from '../icons';
 import type { PadMode } from './NumberPad';
 import type { ToolItem } from './Tools';
@@ -15,8 +16,10 @@ export interface PuzzleTools {
   setMode: (mode: PadMode) => void;
   /** Nothing can be changed (a read-only tab). */
   off?: boolean;
-  /** Left out with no coach: three tools share the row. */
+  /** With a coach. Left out along with `coach`, three tools share the row. */
   hint?: { label?: string; say?: string; shortcut?: string; onClick: () => void };
+  /** On my own: brings the coach in. Its key is Hint from then on, so the second half of a double tap asks for nothing. */
+  coach?: () => void;
 }
 
 export function puzzleTools(t: PuzzleTools): ToolItem[] {
@@ -32,6 +35,7 @@ export function puzzleTools(t: PuzzleTools): ToolItem[] {
     },
     ...(id === 'notes' ? {} : { ariaLabel: `${label} notes` }),
   });
+  const { coach } = t;
   return [
     { id: 'undo', label: 'Undo', icon: <IconUndo />, onClick: t.undo, disabled: !!t.off || !t.canUndo },
     { id: 'redo', label: 'Redo', icon: <IconRedo />, onClick: t.redo, disabled: !!t.off || !t.canRedo },
@@ -50,6 +54,20 @@ export function puzzleTools(t: PuzzleTools): ToolItem[] {
             ...(t.hint.shortcut ? { shortcut: t.hint.shortcut } : {}),
           },
         ]
-      : []),
+      : coach
+        ? [
+            {
+              id: 'hint',
+              label: 'Coach',
+              icon: <IconHint />,
+              onClick: (e: MouseEvent) => {
+                guardDoubleTap(e.nativeEvent);
+                coach();
+              },
+              disabled: !!t.off,
+              ariaLabel: 'Bring in the coach',
+            },
+          ]
+        : []),
   ];
 }

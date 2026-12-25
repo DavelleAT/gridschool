@@ -1,6 +1,6 @@
 // The tools over the number keys: an icon over its name, outlined; ink while it's on. And the pad itself, tools and
-// keys in one block, the same in every puzzle: Undo, Redo, Notes and Hint, then the numbers and Erase.
-import type { HTMLAttributes, ReactNode } from 'react';
+// keys in one block, the same in every puzzle: Undo, Redo, Notes and Hint (or Coach), then the numbers and Erase.
+import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { HapticTick } from '../HapticTick';
 import './Tools.css';
 
@@ -8,7 +8,7 @@ export interface ToolItem {
   id: string;
   label: string;
   icon: ReactNode;
-  onClick: () => void;
+  onClick: (e: MouseEvent) => void;
   /** A toggle: true/false (aria-pressed). Leave out for a plain action. */
   pressed?: boolean;
   disabled?: boolean;

@@ -274,4 +274,23 @@ describe('the tools', () => {
     expect(names()).toEqual(['Undo', 'Redo', 'Notes']);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' }).disabled).toBe(true);
   });
+  it('On my own, Coach is where Hint sits; the second half of a double tap on it does nothing', () => {
+    const coach = vi.fn();
+    const hint = vi.fn();
+    tools({ coach });
+    expect(names()).toEqual(['Undo', 'Redo', 'Notes', 'Bring in the coach']);
+    const at = (timeStamp: number) => {
+      const e = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 300, clientY: 500 });
+      Object.defineProperty(e, 'timeStamp', { value: timeStamp });
+      return e;
+    };
+    fireEvent(screen.getByRole('button', { name: 'Bring in the coach' }), at(1000));
+    expect(coach).toHaveBeenCalledTimes(1);
+    cleanup();
+    tools({ hint: { onClick: hint } });
+    fireEvent(screen.getByRole('button', { name: 'Hint' }), at(1150));
+    expect(hint).not.toHaveBeenCalled();
+    fireEvent(screen.getByRole('button', { name: 'Hint' }), at(2000));
+    expect(hint).toHaveBeenCalledTimes(1);
+  });
 });

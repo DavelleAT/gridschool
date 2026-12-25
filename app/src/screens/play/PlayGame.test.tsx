@@ -88,15 +88,16 @@ const flush = async (ms = 100) => {
   });
 };
 
-/** Open the first Easy puzzle (coach, Show mistakes off), put one number in its first empty square, press Hint. */
-async function guessThenHint(right: boolean) {
+/** Open the first Easy puzzle (coach, Show mistakes off), put one number in its first empty square, press Hint. With
+ *  `joins` it's started On my own, and the coach comes in just before Hint. */
+async function guessThenHint(right: boolean, joins = false) {
   const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
   setSaveStoreForTests(store);
   await flush();
   // matching numbers follow which number went in (a 3 or a 5), not whether it's right: off here,
   // so the two boards can be compared whole
   store.setSettings({ showMistakes: false, sound: true, haptics: true, highlightMatching: false });
-  store.update(startNewPuzzle(0, 'coach'));
+  store.update(startNewPuzzle(0, joins ? 'free' : 'coach'));
   const { given } = await playPuzzle(0, 0);
   const solution = solutions(given, 1)[0] ?? [];
   const i = given.findIndex((n) => !n);
@@ -140,22 +141,30 @@ async function guessThenHint(right: boolean) {
   const said = snap();
   await flush(1000);
   const settled = snap();
+  if (joins) {
+    fireEvent.click(screen.getByRole('button', { name: 'Bring in the coach' }));
+    await flush(1000);
+  }
+  const joined = snap();
   fireEvent.click(screen.getByRole('button', { name: /^Hint/ }));
   await flush();
   const asking = snap();
-  return { d, placing, said, settled, asking, store };
+  return { d, placing, said, settled, joined, asking, store };
 }
 
 describe('Hint with Show mistakes off (A4, owner Q4)', () => {
-  it('a right guess and a wrong guess look, sound and read the same until Yes', async () => {
-    const right = await guessThenHint(true);
+  it.each([
+    ['with a coach from the start', false],
+    ['with the coach brought in after it', true],
+  ])('a right guess and a wrong guess look, sound and read the same until Yes, %s', async (_, joins) => {
+    const right = await guessThenHint(true, joins);
     cleanup();
     setSaveStoreForTests(null);
     document.getElementById('app-live')?.remove();
     calls.length = 0;
-    const wrong = await guessThenHint(false);
+    const wrong = await guessThenHint(false, joins);
     expect(right.d).not.toBe(wrong.d);
-    for (const k of ['placing', 'said', 'settled', 'asking'] as const) expect(wrong[k], k).toEqual(right[k]);
+    for (const k of ['placing', 'said', 'settled', 'joined', 'asking'] as const) expect(wrong[k], k).toEqual(right[k]);
     expect(right.said.live).toBe('# placed');
     expect(right.asking.line).toBe('Check your numbers? This shows which ones are wrong.');
     expect(right.asking.live).toBe('Check your numbers? This shows which ones are wrong.');
@@ -163,7 +172,12 @@ describe('Hint with Show mistakes off (A4, owner Q4)', () => {
     expect(right.settled.calls).toEqual(expect.arrayContaining(['sound:place', 'haptic:tap']));
     expect(screen.getByRole('button', { name: 'Yes, check' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
-    // nothing counted yet
+    // nothing counted yet, and Not now says nothing
+    expect(readPlayGame(wrong.store.get(), 0)?.data.hints).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    await flush(1000);
+    expect(document.querySelector('.stage-voice p')).toBeNull();
+    expect(document.querySelectorAll('.board .is-wrong')).toHaveLength(0);
     expect(readPlayGame(wrong.store.get(), 0)?.data.hints).toEqual([]);
   });
 });

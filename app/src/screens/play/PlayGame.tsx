@@ -1,6 +1,7 @@
 // A puzzle: the board from edge to edge, one line of words under it, and the number pad. The top bar has the way out, the
 // mistakes once there are any, the clock and Pause. With a coach the lightbulb is the hint, and its key names the next
-// step (Hint, Where?, Show me, Do it); what a hint says goes on the line, what it means on the board (hintView.ts).
+// step (Hint, Where?, Show me, Do it); what a hint says goes on the line, what it means on the board (hintView.ts). On
+// your own that key is Coach, which brings one in.
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DownloadError } from '../states/DownloadError';
 import { Waiting } from '../states/Waiting';
@@ -120,10 +121,12 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
       navigate('play');
       return;
     }
+    // a coach brought in was for that puzzle only: the next one is as Play is set
+    const mode = g.mode === 'coach' ? getSaveStore().get().play.mode : g.mode;
     api.startFresh(
       g.skill === undefined
-        ? startNewPuzzle(g.L as LevelIndex, g.mode)
-        : newSkillPuzzle(getSaveStore().get(), g.skill, g.mode),
+        ? startNewPuzzle(g.L as LevelIndex, mode)
+        : newSkillPuzzle(getSaveStore().get(), g.skill, mode),
     );
     // heard, not shown: a toast here covered the board's top rows (Codex C5)
     announce(`New ${nameOfPuzzle(g)}.`);
@@ -295,7 +298,7 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
                       : {}),
                   },
                 }
-              : {}),
+              : { coach: api.bringCoach }),
           })}
         >
           <NumberPad
