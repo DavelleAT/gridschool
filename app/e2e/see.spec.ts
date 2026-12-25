@@ -75,6 +75,9 @@ const threeBoards = async (page: Page, each?: (k: number) => Promise<void>) => {
 
 test('Today offers it in the mix’s place; three boards fill the day, and Close goes back', async ({ page }) => {
   await open(page, 'see', 'light', ready);
+  const had = async () => ((await readSave(page)).learn.sessions.see as { had: number[] } | undefined)?.had ?? [];
+  // the board it opened on has been seen
+  await expect.poll(async () => (await had()).length).toBe(1);
   await page.goto('./#/today');
   await page.getByRole('link', { name: 'What do you see?' }).click();
   await expect(headline(page)).toHaveText('Cross out a note that can’t be right.');
@@ -85,11 +88,11 @@ test('Today offers it in the mix’s place; three boards fill the day, and Close
   const row = page.getByRole('link', { name: /What do you see\?/ });
   await expect(row).toContainText('done today');
   await expect(page.getByText('Spot a mix of skills')).toHaveCount(0);
-  const s = await readSave(page);
+  await expect.poll(async () => new Set(await had()).size).toBe(4);
   const today = localDay(Date.now());
-  expect(s.today.streak.did[today]).toEqual(['keep']);
+  await expect.poll(async () => (await readSave(page)).today.streak.did[today]).toEqual(['keep']);
+  const s = await readSave(page);
   expect(s.learn.sessions.see).toMatchObject({ day: today, turn: 'see', long: [] });
-  expect((s.learn.sessions.see as { had: number[] }).had).toHaveLength(3);
   // three right answers, for the skills they were
   const right = [...PAIRS].flatMap((t) => s.learn.lessons[IDS[t] ?? '']?.attempts ?? []);
   expect(right.filter((x) => x.ok)).toHaveLength(2 + 3);
