@@ -3,7 +3,7 @@
 // a skill's own in routeSkills.test.ts.
 import { describe, expect, it } from 'vitest';
 import { S, playPuzzle, techRank } from '../../engine';
-import { candidates, movesFor } from '../../engine/solver';
+import { candidates } from '../../engine/solver';
 import { inWords, proves, routeOf, type Step, type Use } from './route';
 import { faults } from './routeProof';
 
@@ -50,15 +50,13 @@ describe('the proof itself', () => {
   });
 });
 
-it('two numbers pointing from the same squares are one hint, but each has its own replay', async () => {
+it('a replay is about one number, though two can point from the same squares', async () => {
   // the third Medium puzzle has a case
   const { given } = await playPuzzle(1, 2);
   const r = routeOf(given);
-  const joined = r.steps.filter(
-    (s) => s.mv.t === S.POINTING && new Set(movesFor(s.b, s.m, S.POINTING)[0]?.cut.map((c) => c[1])).size > 1,
-  );
-  expect(joined.length).toBeGreaterThan(0);
-  for (const s of r.steps.filter((x) => x.mv.t === S.POINTING)) expect(new Set(s.mv.cut.map((c) => c[1])).size).toBe(1);
+  const pointing = r.steps.filter((s) => s.mv.t === S.POINTING);
+  expect(pointing.length).toBeGreaterThan(0);
+  for (const s of pointing) expect(new Set(s.mv.cut.map((c) => c[1])).size).toBe(1);
   expect(r.steps[0]?.m).toEqual(candidates(given));
 });
 

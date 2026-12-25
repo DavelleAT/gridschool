@@ -11,6 +11,7 @@ export * from './hints';
 export * from './practice';
 export * from './use-it';
 export * from './play';
+export * from './skill-play';
 export * from './spot-stream';
 export * from './spot';
 export * from './saved-place';
