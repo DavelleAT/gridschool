@@ -377,7 +377,7 @@ async function tap(build, name, { page, cdp }, sel, shows, { rest = 500, gone = 
     [from],
   );
   if (quiet) return;
-  if (COUNTS) return void add(build, `${name}: functions run`, b.calls - a.calls);
+  if (COUNTS) return void add(build, `${name}: functions run`, b.calls); // since the last reading: Chrome starts again at each
   add(build, `${name}: tap to screen, ms`, ms);
   add(build, `${name}: script, ms`, b.script - a.script);
   add(build, `${name}: longest task, ms`, Math.max(0, ...long.map(([, d]) => d)));
