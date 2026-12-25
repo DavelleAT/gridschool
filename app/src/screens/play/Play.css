@@ -212,7 +212,7 @@
 }
 /* five rows instead of four, each a little lower */
 .play:not(.play-open) .has-skill > .play-level {
-  height: clamp(46px, 7.4svh, 66px);
+  height: clamp(44px, 7.4svh, 66px);
 }
 .play:not(.play-open) .has-skill > .play-level[aria-checked='true'] {
   height: clamp(112px, 15.2svh, 134px);
@@ -262,6 +262,9 @@
 @media (max-height: 640px) {
   .play-open {
     --low: 1;
+  }
+  .play:not(.play-open) .has-skill > .play-level[aria-checked='true'] {
+    height: 100px;
   }
   .play-level {
     height: 50px;
