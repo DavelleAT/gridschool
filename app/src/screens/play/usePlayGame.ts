@@ -19,9 +19,11 @@ import {
   type PlayPreferences,
 } from '../../engine';
 import {
+  dropTry,
   getSaveStore,
   keepOwnSolve,
   markPractice,
+  puzzleKey,
   readPlayGame,
   recordExtraSolve,
   recordSkillSolve,
@@ -641,7 +643,7 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
     restart: () => {
       const g = gameRef.current;
       if (!g || !getSaveStore().getStatus().canSave) return;
-      startFresh((s) => keep(g, startedOver(g, s.play.mode))(s));
+      startFresh((s) => dropTry(puzzleKey(g.given))(keep(g, startedOver(g, s.play.mode))(s)));
       setAttempt((n) => n + 1);
     },
   };

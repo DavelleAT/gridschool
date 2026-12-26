@@ -1,6 +1,7 @@
 // Dares: the name that goes with a puzzle you send, your own first solve of each puzzle, and the times friends sent.
 // One record among the lesson sessions, 'dare', for the reason skillPuzzle.ts gives: every version of the app keeps a
-// session it doesn't know. A puzzle's first solve is the one that counts: a replay knows the answers.
+// session it doesn't know. A puzzle's first solve is the one that counts: a replay knows the answers, and so may a solve
+// after a try that was dropped.
 import { canSend, cleanName, isFillText, type Solve } from '../engine/dare';
 import { isPlain } from './model';
 import type { Recipe } from './store';
@@ -28,11 +29,14 @@ export interface DareRecord {
   own: readonly OwnSolve[];
   /** the one being played against first */
   friends: readonly FriendSolve[];
+  /** puzzles with a try that was started and dropped before they were ever solved, the latest first */
+  dropped: readonly string[];
 }
 const OWN_MOST = 300;
 /** Only the latest keep the order they were solved in: it's most of the record, and only a picture needs it. */
 const OWN_WITH_ORDER = 20;
 const FRIENDS_MOST = 40;
+const DROPPED_MOST = 300;
 
 /** A puzzle in the record: 11 letters for its 81 numbers. Two never share one by chance. */
 export function puzzleKey(given: readonly number[] | string): string {
@@ -51,17 +55,17 @@ export function puzzleKey(given: readonly number[] | string): string {
 export const solveId = (puzzle: string, finished: number): number =>
   parseInt(puzzleKey(`${puzzle} ${String(finished)}`), 36) % 2 ** 30;
 
+const isKey = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-z]{11}$/.test(x);
 const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
 function solveOf(x: unknown): (Omit<Solve, 'name'> & { puzzle: string }) | null {
   if (!isPlain(x)) return null;
   const { puzzle, id, secs, hints, at } = x;
-  if (typeof puzzle !== 'string' || !/^[0-9a-z]{11}$/.test(puzzle)) return null;
-  if (!isCount(id) || !isCount(hints) || typeof secs !== 'number' || !canSend(secs)) return null;
+  if (!isKey(puzzle) || !isCount(id) || !isCount(hints) || typeof secs !== 'number' || !canSend(secs)) return null;
   return { puzzle, id, secs, hints, at: isFillText(at) ? at : null };
 }
 const backOf = (x: Record<string, unknown>): { back?: true } => (x.back === true ? { back: true } : {});
 const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
-const NONE: DareRecord = { name: '', asked: false, own: [], friends: [] };
+const NONE: DareRecord = { name: '', asked: false, own: [], friends: [], dropped: [] };
 // the records never change, so each is read once
 const read = new WeakMap<object, DareRecord>();
 export function readDares(s: SaveV1): DareRecord {
@@ -87,6 +91,7 @@ export function readDares(s: SaveV1): DareRecord {
           ? { ...one, name: typeof x.name === 'string' ? cleanName(x.name) : '', ...backOf(x) }
           : [];
       }),
+    dropped: [...new Set(list(raw.dropped).filter(isKey))].slice(0, DROPPED_MOST),
   };
   read.set(raw, out);
   return out;
@@ -97,6 +102,7 @@ const put = (s: SaveV1, change: Partial<DareRecord>): SaveV1 => {
     ...next,
     own: next.own.slice(0, OWN_MOST).map((x, k) => (k < OWN_WITH_ORDER || x.at === null ? x : { ...x, at: null })),
     friends: next.friends.slice(0, FRIENDS_MOST),
+    dropped: next.dropped.slice(0, DROPPED_MOST),
   };
   return { ...s, learn: { ...s.learn, sessions: { ...s.learn.sessions, [DARE_KEY]: record } } };
 };
@@ -108,6 +114,18 @@ export const ownSolve = (s: SaveV1, puzzle: string): OwnSolve | undefined =>
 export const friendSolves = (s: SaveV1, puzzle: string): FriendSolve[] =>
   readDares(s).friends.filter((x) => x.puzzle === puzzle);
 
+/** A try at it was started and dropped, with hints or without, and it had never been solved: no solve of it is a first. */
+export const wasDropped = (s: SaveV1, puzzle: string): boolean =>
+  !ownSolve(s, puzzle) && readDares(s).dropped.includes(puzzle);
+/**
+ * The unfinished game goes, with its clock and hints. Everything that drops one says so here, and it stays said when the
+ * puzzle is gone and its link is opened again.
+ */
+export const dropTry =
+  (puzzle: string): Recipe =>
+  (s) =>
+    ownSolve(s, puzzle) || wasDropped(s, puzzle) ? s : put(s, { dropped: [puzzle, ...readDares(s).dropped] });
+
 /** The name, once it's been asked for or changed in Settings; '' for none. */
 export const setDareName =
   (name: string): Recipe =>
@@ -116,19 +134,22 @@ export const setDareName =
       now = cleanName(name);
     return was.asked && was.name === now ? s : put(s, { name: now, asked: true });
   };
-/** A puzzle was solved. Only the first time is kept. */
+/** A puzzle was solved. Only the first time is kept, and none after a try that was dropped. */
 export const keepOwnSolve =
   (solve: OwnSolve): Recipe =>
   (s) =>
-    ownSolve(s, solve.puzzle) || !canSend(solve.secs) ? s : put(s, { own: [solve, ...readDares(s).own] });
-/** A friend's time arrived, or it's the one being played against now: it comes first. */
+    ownSolve(s, solve.puzzle) || wasDropped(s, solve.puzzle) || !canSend(solve.secs)
+      ? s
+      : put(s, { own: [solve, ...readDares(s).own] });
+/** A friend's time arrived, or it's the one being played against now: it comes first. Its name is the one it has now. */
 export const keepFriendSolve =
   (solve: FriendSolve): Recipe =>
   (s) => {
     const { friends } = readDares(s);
     const same = (x: FriendSolve) => x.puzzle === solve.puzzle && x.id === solve.id;
-    if (friends[0] && same(friends[0])) return s;
-    return put(s, { friends: [friends.find(same) ?? solve, ...friends.filter((x) => !same(x))] });
+    const was = friends.find(same);
+    if (was && was === friends[0] && was.name === solve.name) return s;
+    return put(s, { friends: [was ? { ...was, name: solve.name } : solve, ...friends.filter((x) => !same(x))] });
   };
 /** Your time went back: to the friend with this solve, or with null, to whoever sent the puzzle without a time. */
 export const markSentBack =
@@ -172,6 +193,7 @@ export function mergedDares(recent: SaveV1, other: SaveV1): Record<string, unkno
     asked,
     own: own.sort((x, y) => y.when - x.when),
     friends: union(a.friends, b.friends, (x) => `${x.puzzle} ${String(x.id)}`),
+    dropped: [...new Set([...a.dropped, ...b.dropped])],
   });
   return { [DARE_KEY]: next.learn.sessions[DARE_KEY] };
 }
