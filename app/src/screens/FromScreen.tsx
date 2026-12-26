@@ -22,6 +22,7 @@ import {
   useSave,
   useSaveActions,
   useSaveStatus,
+  wasDropped,
   type ExtraKind,
 } from '../save';
 import { takeTitleFocus } from '../shell/focus';
@@ -113,7 +114,11 @@ function Leave({ onClick, action }: { onClick: () => void; action?: ReactNode })
 }
 
 function Whole({ name, given, dare }: { name: string; given: Numbers; dare: Dare }) {
-  useFieldTop(true, dare.solves.length ? 'open' : 'field');
+  // a try at it was dropped: there's no race left in it
+  const dropped = useSave((s) => wasDropped(s, puzzleKey(given)));
+  const theirs = dare.solves[0];
+  const them = dropped ? undefined : theirs;
+  useFieldTop(true, them ? 'open' : 'field');
   useEffect(takeTitleFocus, []);
   const { canSave } = useSaveStatus();
   const { update } = useSaveActions();
@@ -124,10 +129,9 @@ function Whole({ name, given, dare }: { name: string; given: Numbers; dare: Dare
   );
   const level = useMemo(() => levelWords(given), [given]);
   const { start, asking } = useStartExtra();
-  const them = dare.solves[0];
-  const by = them?.name ?? dare.by;
+  const by = theirs?.name ?? dare.by;
   const kind: ExtraKind = dare.day ? 'day' : 'sent';
-  const friend = useMemo(() => (them ? { ...them, puzzle: puzzleKey(given) } : null), [them, given]);
+  const friend = useMemo(() => (theirs ? { ...theirs, puzzle: puzzleKey(given) } : null), [theirs, given]);
   // the day's waits on Today, opened or not
   const waits = !!friend && dare.day === localDay(new Date());
   useEffect(() => {

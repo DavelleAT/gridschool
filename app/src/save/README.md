@@ -77,7 +77,7 @@ return new objects for what changed and keep the rest (that's what makes section
 | skillPuzzle.ts       | the puzzle for a skill, one record among the lesson sessions                                    |
 | extraPuzzles.ts      | puzzles typed in, sent or a day's, one record each, and the one being typed                     |
 | see.ts               | "What do you see?": its turn with the mix on Today, and the boards had                          |
-| dares.ts             | your name for a puzzle you send, your first solve of each puzzle, and the times friends sent    |
+| dares.ts             | your name for a puzzle you send, your first solve of each puzzle, tries dropped, friends' times |
 | quit.ts              | quitting an open puzzle, and keeping it gone when two saves are merged                          |
 | undoSteps.ts         | a game's undo steps as only what changed, so ten open puzzles fit                               |
 | actions.ts           | common recipes (markPractice, recordSolve, setPlayGame, updateLesson) and selectors             |

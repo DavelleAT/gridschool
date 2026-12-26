@@ -6,6 +6,7 @@
 // another puzzle, and never marks the day done.
 // A record this version can't read isn't shown, isn't counted and isn't deleted.
 import { readPuzzleCode } from '../engine/puzzleCode';
+import { dropTry, puzzleKey } from './dares';
 import { importedPlayGame, isPlain, keeps, readGame } from './model';
 import type { Recipe } from './store';
 import type { PlayGameSave, PlayMode, SaveV1 } from './types';
@@ -158,6 +159,7 @@ export const startExtra =
       next,
       over.map((p) => EXTRA + p.name),
     );
+    if (full?.game) next = dropTry(puzzleKey(full.given))(next);
     next = setExtraPlaying(name)(next);
     return was && !solved(was) ? next : { ...next, play: { ...next.play, mode } };
   };

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { outcome, playEnter, startExtraPlay, type PlayGame, type Solve } from '../../engine';
 import { savedExtra } from '../play/extraPuzzle';
-import { keepFriendSolve, keepOwnSolve, puzzleKey, type SaveV1 } from '../../save';
+import { dropTry, keepFriendSolve, keepOwnSolve, puzzleKey, type SaveV1 } from '../../save';
 import { extraName, setExtraGame, startExtra } from '../../save/extraPuzzles';
 import { freshSave } from '../../save/model';
 import { puzzleCode, playPuzzle, savePlay, solutions } from '../../engine';
@@ -61,6 +61,21 @@ describe('your own solve', () => {
     const { finished, ...data } = again.data;
     expect(finished).toBe(9);
     expect(rivalOf(s, { ...again, data })).toBeUndefined();
+  });
+  it('after a try that was dropped, a solve is one more go: no one to beat, no time to send, and not a first', () => {
+    const g = finish(60, 9);
+    const start = startExtra({ name, kind: 'sent', mode: 'coach', now: 1, today: '2026-12-25', end: null });
+    let s = dropTry(puzzleKey(given))(keepFriendSolve(friend(1, 100))(start(freshSave())));
+    const { finished, ...data } = g.data;
+    expect(finished).toBe(9);
+    expect(rivalOf(s, { ...g, data })).toBeUndefined();
+    s = keepOwnSolve(solveOf(given, g))(setExtraGame(name, savePlay(g), 9)(s));
+    expect([isReplay(s, g), canDare(s, g), rivalOf(s, g), firstSolve(s, given)]).toEqual([
+      true,
+      false,
+      undefined,
+      undefined,
+    ]);
   });
   it('one from before solves were kept counts while its game is still here', () => {
     const g = finish(252, 5);

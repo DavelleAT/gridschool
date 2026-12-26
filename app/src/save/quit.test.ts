@@ -6,20 +6,22 @@ import { openPuzzles } from '../screens/today/todayModel';
 import { loadOldApp } from './__tests__/oldApp';
 import { memoryTabs, settle, type Tabs } from './__tests__/tabs';
 import { markPractice, recordSolve, setPlayGame } from './actions';
-import { extraName, readExtra, startExtra } from './extraPuzzles';
+import { extraName, readExtra, setExtraGame, startExtra } from './extraPuzzles';
 import { LIVE_KEYS } from './ids';
 import { freshSave, parseSave, readPlayGame } from './model';
+import { keepOwnSolve, ownSolve, puzzleKey, wasDropped } from './dares';
 import { QUIT_KEY, quitExtra, quitLevel, quitSkill } from './quit';
-import { readSkillPuzzle, skillCounts, startSkillPuzzle } from './skillPuzzle';
+import { readSkillPuzzle, setSkillGame, skillCounts, startSkillPuzzle } from './skillPuzzle';
 import { SaveStore } from './store';
 import type { PlayGameSave, SaveV1 } from './types';
 import { tabWriter } from './writer';
 
 const old = loadOldApp();
 const DAY = '2026-12-25';
-let game: PlayGameSave, skill: string, sent: string, day: string;
+let game: PlayGameSave, easy: readonly number[], skill: string, sent: string, day: string;
 beforeAll(async () => {
-  game = savePlay(await startPlay(1, 3));
+  const g = await startPlay(1, 3);
+  [game, easy] = [savePlay(g), g.given];
   skill = (await skillPuzzle(S.XWING, 0)).join('');
   sent = extraName(puzzleCode((await playPuzzle(0, 6)).given.join('')));
   day = extraName(puzzleCode((await dayPuzzle(DAY)).join('')), DAY);
@@ -35,7 +37,7 @@ function all(s: SaveV1 = freshSave()): SaveV1 {
   return open(day, T + 1)(open(sent, T)(x));
 }
 const quitAll = (s: SaveV1): SaveV1 =>
-  [quitLevel(1, 3), quitSkill(skill), quitExtra(sent, T + 9), quitExtra(day, T + 9)].reduce((x, f) => f(x), s);
+  [quitLevel(1, 3, easy), quitSkill(skill), quitExtra(sent, T + 9), quitExtra(day, T + 9)].reduce((x, f) => f(x), s);
 
 describe('quitting', () => {
   it('takes the puzzle and nothing else: not a time, a count, a day or the level’s next number', () => {
@@ -54,17 +56,54 @@ describe('quitting', () => {
   });
   it('one of them leaves the rest', () => {
     expect(openPuzzles(quitExtra(sent, T + 9)(all()))).toEqual([{ x: day }, 'skill', 1]);
-    expect(openPuzzles(quitLevel(1, 3)(all()))).toEqual([{ x: day }, 'skill', { x: sent }]);
+    expect(openPuzzles(quitLevel(1, 3, easy)(all()))).toEqual([{ x: day }, 'skill', { x: sent }]);
   });
   it('only the puzzle that was meant: not one that has taken its place, nor one that isn’t there', () => {
     const s = all();
-    for (const f of [quitLevel(1, 2), quitLevel(0, 0), quitLevel(0, -1), quitSkill('0'.repeat(81)), quitExtra('x', 1)])
+    for (const f of [
+      quitLevel(1, 2, easy),
+      quitLevel(0, 0, easy),
+      quitLevel(0, -1, null),
+      quitSkill('0'.repeat(81)),
+      quitExtra('x', 1),
+    ])
       expect(f(s)).toBe(s);
   });
   it('one that was sent, or a day’s, opens again fresh', () => {
     const s = open(day, T + 20)(open(sent, T + 20)(quitAll(all())));
     expect(readExtra(s, sent)).toMatchObject({ game: null, kind: 'sent' });
     expect(readExtra(s, day)).toMatchObject({ game: null, kind: 'day' });
+  });
+});
+
+describe('the try that went', () => {
+  const tries = () =>
+    [easy, skill, readExtra(all(), sent)?.given ?? '', readExtra(all(), day)?.given ?? ''].map((x) => puzzleKey(x));
+  const on = (given: string | undefined): PlayGameSave => ({
+    ...game,
+    data: { ...game.data, b: Array.from(given ?? '', Number) },
+  });
+  const withGames = () => {
+    const s = setSkillGame('xwing', skill, on(skill))(all());
+    return [sent, day].reduce((x, name) => setExtraGame(name, on(readExtra(x, name)?.given), T + 2)(x), s);
+  };
+  it('is remembered for every kind that was on the board, so its next solve is no first one', () => {
+    const s = quitAll(withGames());
+    for (const p of tries()) {
+      expect(wasDropped(s, p)).toBe(true);
+      const solve = { puzzle: p, id: 5, secs: 60, hints: 0, at: null, when: T };
+      expect(ownSolve(keepOwnSolve(solve)(s), p)).toBeUndefined();
+      expect(ownSolve(keepOwnSolve(solve)(withGames()), p)).toBeTruthy();
+    }
+  });
+  it('isn’t one if its numbers were never seen, nor if it had been solved before', () => {
+    const s = quitAll(all());
+    // only the level's was opened
+    expect(tries().map((p) => wasDropped(s, p))).toEqual([true, false, false, false]);
+    const p = puzzleKey(readExtra(all(), sent)?.given ?? '');
+    const solved = keepOwnSolve({ puzzle: p, id: 5, secs: 60, hints: 0, at: null, when: T })(withGames());
+    expect(ownSolve(quitAll(solved), p)).toMatchObject({ secs: 60 });
+    expect(wasDropped(quitAll(solved), p)).toBe(false);
   });
 });
 

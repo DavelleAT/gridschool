@@ -7,13 +7,16 @@ import {
   MOST_OPEN,
   SaveStore,
   extraName,
+  extraPlaying,
   memoryAdapter,
   openExtras,
   readExtra,
   readTyped,
   setExtraGame,
   setTyped,
+  puzzleKey,
   startExtra,
+  wasDropped,
 } from '../../save';
 import { setSaveStoreForTests } from '../../save/hooks';
 import { useStartExtra } from './useStartExtra';
@@ -41,14 +44,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function Starter() {
+function Starter({ day = '' }) {
   const { start, asking } = useStartExtra();
   return (
     <>
       <button
         type="button"
         onClick={() => {
-          start({ name: names[MOST_OPEN] ?? '', kind: 'own' });
+          start(day ? { name: day, kind: 'day' } : { name: names[MOST_OPEN] ?? '', kind: 'own' });
         }}
       >
         Play
@@ -59,10 +62,13 @@ function Starter() {
 }
 const open = () => openExtras(store.get()).map((p) => p.name);
 const wait = () => act(() => vi.advanceTimersByTimeAsync(1000));
-const ask = async () => {
+const tapPlay = async () => {
   render(<Starter />);
   fireEvent.click(screen.getByRole('button', { name: 'Play' }));
   await wait();
+};
+const ask = async () => {
+  await tapPlay();
   // nothing in it yet, so not how far it is (T12)
   expect(screen.getByRole('dialog').textContent).toContain('Starting this one ends the puzzle sent to you.');
 };
@@ -94,6 +100,29 @@ it('a yes ends the one that was named, and what was typed in is done being typed
   expect(open()).toEqual([names[10], ...names.slice(1, 10).reverse()]);
   expect(readTyped(store.get())).toBeNull();
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('the one that ends was a try, once it had been opened: its link again is no first go', async () => {
+  for (let n = 0; n < MOST_OPEN; n++) play(n, 1);
+  await tapPlay();
+  await yes();
+  expect(open()).not.toContain(names[0]);
+  expect([0, 1].map((n) => wasDropped(store.get(), puzzleKey(given[n] ?? '')))).toEqual([true, false]);
+});
+it('a day’s finished puzzle opens as it is, with ten open too: nothing ends and nothing is asked', async () => {
+  const day = extraName(names[10] ?? '', '2026-12-25');
+  const puzzle = readExtraGiven(given[10] ?? '');
+  if (!puzzle) throw new Error('not a puzzle');
+  const g = startExtraPlay(day, puzzle);
+  const done = savePlay({ ...g, data: { ...g.data, b: [...g.solution], finished: 9 } });
+  const sessions = { ['play:x:' + day]: { kind: 'day', at: 9, game: done } };
+  store.update((s) => ({ ...s, learn: { ...s.learn, sessions: { ...s.learn.sessions, ...sessions } } }));
+  render(<Starter day={day} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  await wait();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(readExtra(store.get(), day)?.game?.data.finished).toBe(9);
+  expect(extraPlaying(store.get())).toBe(day);
+  expect(open()).toHaveLength(MOST_OPEN);
 });
 it('played since: nothing ends, and it asks about the one that’s now the oldest', async () => {
   await ask();

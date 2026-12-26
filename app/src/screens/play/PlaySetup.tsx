@@ -67,8 +67,19 @@ const ALL: readonly LevelIndex[] = [0, 1, 2, 3];
 /** What a new puzzle can be started for here. */
 type Pick = LevelIndex | 'skill';
 
+/** A puzzle's first numbers; null until they're here. */
+type Given = readonly number[] | null;
+
 /** A puzzle left open: its board, small, with your numbers green, then how far it is. */
-function Resume({ at, onOpen, onQuit }: { at: Place; onOpen: () => void; onQuit: (at: Place, ask: boolean) => void }) {
+function Resume({
+  at,
+  onOpen,
+  onQuit,
+}: {
+  at: Place;
+  onOpen: () => void;
+  onQuit: (given: Given, ask: boolean) => void;
+}) {
   const left = useOpenPuzzle(at);
   const name = useSave((s) => nameOfPlace(s, at));
   const inText = useSave((s) => placeInText(s, at));
@@ -80,7 +91,7 @@ function Resume({ at, onOpen, onQuit }: { at: Place; onOpen: () => void; onQuit:
   const quit = (e: MouseEvent) => {
     // the next puzzle slides in under the finger, and its x with it
     guardDoubleTap(e);
-    onQuit(at, yours);
+    onQuit(given, yours);
   };
   return (
     <section className="play-resume" aria-labelledby={id} data-place={placeKey(at)}>
@@ -122,7 +133,7 @@ function Resume({ at, onOpen, onQuit }: { at: Place; onOpen: () => void; onQuit:
 /** The puzzles left open. When one is quit, the rest slide over into its room. */
 function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) => void }) {
   const { update } = useSaveActions();
-  const [asking, setAsking] = useState<Place | null>(null);
+  const [asking, setAsking] = useState<{ at: Place; given: Given } | null>(null);
   const strip = useRef<HTMLDivElement>(null);
   // as one is quit: where each one was, and which place it had
   const was = useRef<Map<string, number> | null>(null);
@@ -154,12 +165,12 @@ function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) =
       preventScroll: true,
     });
   }, [keys]);
-  const quit = (at: Place) => {
+  const quit = (at: Place, given: Given) => {
     const s = getSaveStore().get();
     const name = placeInText(s, at);
     was.current = new Map(all().map((el) => [el.dataset.place ?? '', el.getBoundingClientRect().left]));
     gone.current = left.findIndex((p) => placeKey(p) === placeKey(at));
-    if (update(quitPlace(s, at))) announce(`Quit ${name}.`);
+    if (update(quitPlace(s, at, given))) announce(`Quit ${name}.`);
     else was.current = gone.current = null;
   };
   return (
@@ -178,9 +189,9 @@ function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) =
                 onOpen={() => {
                   onOpen(at);
                 }}
-                onQuit={(place, ask) => {
-                  if (ask) setAsking(place);
-                  else quit(place);
+                onQuit={(given, ask) => {
+                  if (ask) setAsking({ at, given });
+                  else quit(at, given);
                 }}
               />
             ))}
@@ -189,15 +200,15 @@ function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) =
         </>
       ) : null}
       <AskQuit
-        at={asking}
+        at={asking?.at ?? null}
         onClose={() => {
           setAsking(null);
         }}
         onKeep={() => {
-          if (asking !== null) onOpen(asking);
+          if (asking) onOpen(asking.at);
         }}
         onQuit={() => {
-          if (asking !== null) quit(asking);
+          if (asking) quit(asking.at, asking.given);
         }}
       />
     </>

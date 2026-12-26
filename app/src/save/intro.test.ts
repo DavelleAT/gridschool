@@ -2,10 +2,10 @@
 // Start over.
 import { describe, expect, it } from 'vitest';
 import { loadOldApp } from './__tests__/oldApp';
-import { finishIntro, markIntro, markPractice, markWelcomed, startOver } from './actions';
+import { finishIntro, markIntro, markPractice, markWelcomed, startOver, updateLesson } from './actions';
 import { backupPayload, makeBackupCode, readBackupCode, restoredSave } from './backup';
 import { sanitizeLegacyOrThrow } from './legacy';
-import { freshSave, parseSave } from './model';
+import { freshSave, mended, parseSave } from './model';
 
 describe('intro and welcome', () => {
   it('markWelcomed sets welcomed once', () => {
@@ -21,6 +21,24 @@ describe('intro and welcome', () => {
     const done = markIntro('done')(skipped);
     expect(done.app.intro).toBe('done');
     expect(markIntro('skipped')(done)).toBe(done);
+  });
+  it('a friend’s puzzle solved before Welcome counts its day, and isn’t a welcome after a reload either', () => {
+    const load = (s: unknown) => {
+      const p = parseSave(JSON.stringify(s));
+      if (p.kind !== 'ok') throw new Error('did not read back');
+      return p.save;
+    };
+    const s = markPractice('play')(freshSave());
+    expect(load(s).today.days).toHaveLength(1);
+    expect(load(s).app.welcomed).toBe(false);
+    expect(load(markWelcomed(s)).app.welcomed).toBe(true);
+    // one that doesn't say, or that has had a lesson, still goes by its history
+    expect(load({ ...s, app: {} }).app.welcomed).toBe(true);
+    const seen = updateLesson('scan', (L) => ({ ...L, seen: true }))(freshSave());
+    expect(load(seen).app.welcomed).toBe(true);
+    // and it can still be mended from its copy, which can't tell
+    const copy = { ...s, app: { ...s.app, welcomed: true } };
+    expect(mended(JSON.stringify({ ...s, play: 5 }), copy)?.today.days).toHaveLength(1);
   });
   it('survives a reload, and a bad value is dropped', () => {
     const s = markIntro('done')(freshSave());

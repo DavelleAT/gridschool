@@ -6,6 +6,8 @@ import {
   getSaveStore,
   keepFriendSolve,
   localDay,
+  readExtra,
+  setExtraPlaying,
   setTyped,
   startExtra,
   type ExtraKind,
@@ -30,7 +32,7 @@ interface Start {
 /**
  * Opens it with its clock running: the one with these numbers that's still open, or a new one. With no room it ends the
  * one they said yes to (`told`), and only as they were told about it: played since in another tab, say, and nothing
- * changes. Returns the one to ask about then, or null.
+ * changes. Returns the one to ask about then, or null. A day's that's finished opens on its ending, as from Today.
  */
 function open({ name, kind, replace, friend }: Start, told: ExtraPuzzle | null): ExtraPuzzle | null {
   const store = getSaveStore();
@@ -43,15 +45,16 @@ function open({ name, kind, replace, friend }: Start, told: ExtraPuzzle | null):
     today: localDay(now),
     end: told,
   });
+  const ended = kind === 'day' && !!readExtra(store.get(), name)?.game?.data.finished;
   const saved = store.update((s) => {
-    const next = change(s);
-    if (extraToEnd(next, name)) return next;
+    const next = (ended ? setExtraPlaying(name) : change)(s);
+    if (!ended && extraToEnd(next, name)) return next;
     // one that was typed in is done being typed, once it's open
     if (kind === 'own') return setTyped(null)(next);
     return friend ? keepFriendSolve(friend)(next) : next;
   });
   if (!saved) return null;
-  const full = extraToEnd(store.get(), name);
+  const full = ended ? null : extraToEnd(store.get(), name);
   if (full) return full;
   setClosedLink(null);
   openPuzzle('resume');

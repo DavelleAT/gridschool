@@ -21,6 +21,7 @@ import {
   readExtra,
   readExtraName,
   solveId,
+  wasDropped,
   type FriendSolve,
   type OwnSolve,
   type SaveV1,
@@ -49,6 +50,7 @@ export function solveOf(given: readonly number[], g: Finished): OwnSolve {
 export function firstSolve(s: SaveV1, given: readonly number[], day: string | null = null): OwnSolve | undefined {
   const own = ownSolve(s, puzzleKey(given));
   if (own) return own;
+  if (wasDropped(s, puzzleKey(given))) return undefined;
   const code = puzzleCode(given.join(''));
   for (const name of [extraName(code, day), code, extraName(code, localDay(new Date()))]) {
     const g = readExtra(s, name)?.game;
@@ -56,10 +58,11 @@ export function firstSolve(s: SaveV1, given: readonly number[], day: string | nu
   }
   return undefined;
 }
-/** You've solved this one before: this game can't win or lose, and has no time to send. */
+/** You've solved this one before, or dropped a try at it: this game can't win or lose, and has no time to send. */
 export function isReplay(s: SaveV1, g: PlayGame): boolean {
-  const own = ownSolve(s, puzzleKey(g.given));
-  return !!own && own.when !== g.data.finished;
+  const puzzle = puzzleKey(g.given),
+    own = ownSolve(s, puzzle);
+  return own ? own.when !== g.data.finished : wasDropped(s, puzzle);
 }
 /** Who this game is against: the friend whose dare was opened last. A level's puzzle is against no one. */
 export const rivalOf = (s: SaveV1, g: PlayGame): FriendSolve | undefined =>

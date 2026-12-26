@@ -6,6 +6,7 @@ import { startOver } from './actions';
 import { backupPayload, makeBackupCode, readBackupCode, restoredSave } from './backup';
 import {
   DARE_KEY,
+  dropTry,
   friendSolves,
   keepFriendSolve,
   keepOwnSolve,
@@ -15,6 +16,7 @@ import {
   readDares,
   setDareName,
   solveId,
+  wasDropped,
   type FriendSolve,
   type OwnSolve,
 } from './dares';
@@ -75,6 +77,25 @@ describe('the record', () => {
       [2, false],
     ]);
   });
+  it('a name taken out of a dare since is gone here too, and one put in is here; what went back stays', () => {
+    let s = all(keepFriendSolve(friend(A, 1)), markSentBack(A, 1), keepFriendSolve(friend(A, 1, '')));
+    expect(friendSolves(s, A)).toEqual([{ ...friend(A, 1, ''), back: true }]);
+    s = keepFriendSolve(friend(A, 2))(s);
+    s = keepFriendSolve(friend(A, 1, 'Zoe'))(s);
+    expect(friendSolves(s, A).map((x) => [x.name, !!x.back])).toEqual([
+      ['Zoe', true],
+      ['Maya', false],
+    ]);
+  });
+  it('a try that was dropped is remembered, and the solve after it isn’t the first', () => {
+    const s = all(dropTry(A), dropTry(A), keepOwnSolve(own(A, 60, 5)), keepOwnSolve(own(B, 60, 6)));
+    expect([wasDropped(s, A), wasDropped(s, B)]).toEqual([true, false]);
+    expect(readDares(s).own.map((x) => x.puzzle)).toEqual([B]);
+    expect(readDares(s).dropped).toEqual([A]);
+    expect(wasDropped(reload(s), A)).toBe(true);
+    // solved first, it stays solved: dropping a later go changes nothing
+    expect(dropTry(B)(s)).toBe(s);
+  });
   it('comes back after closing the app', () => {
     const s = mine();
     expect(readDares(reload(s))).toEqual(readDares(s));
@@ -83,28 +104,33 @@ describe('the record', () => {
   });
   it('a broken record costs only what’s broken', () => {
     for (const bad of [null, 5, [], { own: 5, friends: 'x', name: 3 }])
-      expect(readDares(reload(withRecord(bad)))).toEqual({ name: '', asked: false, own: [], friends: [] });
+      expect(readDares(reload(withRecord(bad)))).toEqual({ name: '', asked: false, own: [], friends: [], dropped: [] });
     const s = withRecord({
       name: '<b>Al</b> 🙂',
       own: [own(A, 252, 1), { ...own(B, 1, 1), secs: 'x' }, null],
+      dropped: [A, A, 5, 'x', '__proto__'],
       friends: [friend(A, 1, 'x'.repeat(50)), { ...friend(A, 2), puzzle: '__proto__' }, { ...friend(B, 3), at: '<' }],
     });
     expect(readDares(s).name).toBe('bAlb');
     expect(readDares(s).own).toHaveLength(1);
+    expect(readDares(s).dropped).toEqual([A]);
     expect(readDares(s).friends.map((x) => [x.id, x.name.length, x.at])).toEqual([
       [1, 12, null],
       [3, 4, null],
     ]);
   });
-  it('stays small: 300 solves, the latest 20 with their order, 40 friends', () => {
+  it('stays small: 300 solves, the latest 20 with their order, 40 friends, 300 dropped', () => {
     let s = freshSave();
     for (let i = 0; i < 350; i++) {
       const p = puzzleKey(String(i));
+      s = dropTry(puzzleKey(`x${String(i)}`))(s);
       s = keepFriendSolve(friend(p, i))(keepOwnSolve({ ...own(p, 100, i + 1), at: 'A'.repeat(60) })(s));
     }
     const r = readDares(s);
-    expect([r.own.length, r.own.filter((x) => x.at).length, r.friends.length]).toEqual([300, 20, 40]);
-    expect(JSON.stringify(s.learn.sessions[DARE_KEY]).length).toBeLessThan(45_000);
+    expect([r.own.length, r.own.filter((x) => x.at).length, r.friends.length, r.dropped.length]).toEqual([
+      300, 20, 40, 300,
+    ]);
+    expect(JSON.stringify(s.learn.sessions[DARE_KEY]).length).toBeLessThan(50_000);
   });
 });
 
@@ -113,7 +139,7 @@ describe('beside the rest of the save', () => {
     expect(hasNoProgress(mine())).toBe(true);
   });
   it('Start over keeps the name and nothing else', () => {
-    expect(readDares(startOver(mine()))).toEqual({ name: 'Davelle', asked: true, own: [], friends: [] });
+    expect(readDares(startOver(mine()))).toEqual({ name: 'Davelle', asked: true, own: [], friends: [], dropped: [] });
   });
   it('a backup code carries the name; the times stay with the phone that has them', async () => {
     expect(backupPayload(freshSave()).learnSessions).toEqual({});
@@ -135,6 +161,9 @@ describe('beside the rest of the save', () => {
       [A, 252],
     ]);
     expect(r.friends.map((x) => x.id).sort()).toEqual([1, 2]);
+    // dropped on either side; solved first on one, it counts
+    const both = mergeSaves(all(dropTry(A)), all(dropTry(B), keepOwnSolve(own(puzzleKey('c'), 9, 1))), 'app', 0);
+    expect(readDares(both).dropped).toEqual([A, B]);
   });
   it('an older version keeps it as it is, and opens a new code', async () => {
     const old = loadOldApp();

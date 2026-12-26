@@ -44,6 +44,7 @@ export {
 export type { SkillPuzzleSave } from './skillPuzzle';
 export { leaveMixRound, readMixHad, readMixRound, setMixHad, setMixRound } from './mix';
 export {
+  dropTry,
   friendSolves,
   keepFriendSolve,
   keepOwnSolve,
@@ -53,6 +54,7 @@ export {
   readDares,
   setDareName,
   solveId,
+  wasDropped,
 } from './dares';
 export type { FriendSolve, OwnSolve } from './dares';
 export { hadBoard, readSee, setTurn } from './see';

@@ -53,13 +53,13 @@ export function placeInText(s: SaveV1, at: Place): string {
 /** Where a game is kept. */
 export const placeIn = (g: Pick<PlayGame, 'L' | 'skill' | 'extra'>): Place =>
   g.extra !== undefined ? { x: g.extra } : g.skill !== undefined ? 'skill' : (g.L as LevelIndex);
-/** The change that quits the puzzle that's in a place now, and no other that takes its place. */
-export const quitPlace = (s: SaveV1, at: Place): Recipe =>
+/** The change that quits the puzzle that's in a place now, and no other that takes its place. `given`: its first numbers. */
+export const quitPlace = (s: SaveV1, at: Place, given: readonly number[] | null): Recipe =>
   isExtra(at)
     ? quitExtra(at.x, Date.now())
     : at === 'skill'
       ? quitSkill(openSkill(s)?.text ?? '')
-      : quitLevel(at, s.play.cur[at] ?? -1);
+      : quitLevel(at, s.play.cur[at] ?? -1, given);
 
 /**
  * The first numbers of puzzle n at a difficulty; null until they're here, or when they can't be fetched. `board`: the

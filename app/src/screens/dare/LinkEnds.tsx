@@ -70,6 +70,12 @@ function useKeep({ given, dare }: Pick<Props, 'given' | 'dare'>, them: Solve | n
   }, [keep, them, given, sent, update]);
 }
 
+/** Someone new comes in by Welcome first, as at the end of a game (YourEnd). */
+function NewPuzzle({ onClick }: { onClick: () => void }) {
+  const welcomed = useSave((s) => s.app.welcomed);
+  return welcomed ? <Button onClick={onClick}>New puzzle</Button> : <Button onClick={leave}>Open Gridschool</Button>;
+}
+
 /** Solved here before the dare came: straight to both times, with yours to send back. */
 function Already({ given, solution, dare, own, them }: Props & { own: OwnSolve; them: Solve }) {
   const { startNew, asking } = useNewPuzzle();
@@ -107,6 +113,7 @@ function Yours({
   back,
 }: Props & { own: OwnSolve; them: Solve | null; back: boolean }) {
   const { name } = useSave(readDares);
+  const welcomed = useSave((s) => s.app.welcomed);
   const { startNew, asking } = useNewPuzzle();
   useKeep({ given, dare }, them, false, true);
   return (
@@ -119,7 +126,7 @@ function Yours({
         right={{ ...own, name }}
         onClose={leave}
       >
-        {back && !dare.day ? <SendNew /> : <Button onClick={startNew}>New puzzle</Button>}
+        {back && !dare.day && welcomed ? <SendNew /> : <NewPuzzle onClick={startNew} />}
       </Ending>
       {asking}
     </>
@@ -170,7 +177,7 @@ function Theirs({
             Play this puzzle
           </Button>
         ) : (
-          <Button onClick={startNew}>New puzzle</Button>
+          <NewPuzzle onClick={startNew} />
         )}
       </Ending>
       {asking}
