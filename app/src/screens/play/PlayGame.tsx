@@ -7,7 +7,15 @@ import { DownloadError } from '../states/DownloadError';
 import { Waiting } from '../states/Waiting';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, type PlayGame as Game } from '../../engine';
-import { RESTORE_MESSAGES, getSaveStore, readExtra, useSave, useSaveStatus, useSettings } from '../../save';
+import {
+  RESTORE_MESSAGES,
+  getSaveStore,
+  readExtra,
+  useSave,
+  useSaveStatus,
+  useSettings,
+  type Recipe,
+} from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
 import { IconButton } from '../../ui/IconButton';
@@ -144,9 +152,9 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
   }, [api, away]);
 
   // once it's gone there's nothing to play here, so the page goes to Play by itself (above)
-  const quit = () => {
+  const quit = (change: Recipe) => {
     const name = g ? placeInText(getSaveStore().get(), placeIn(g)) : '';
-    if (api.quit()) announce(`Quit ${name}.`, { carry: true });
+    if (api.quit(change)) announce(`Quit ${name}.`, { carry: true });
   };
 
   const startNew = () => {

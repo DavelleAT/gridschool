@@ -2,7 +2,7 @@
 // left to place rests in the middle. Which puzzle it is and its time, Keep playing, and Quit puzzle, which asks first when
 // there's something to lose.
 import { useState } from 'react';
-import { RESTORE_MESSAGES, useSave, useSaveStatus, useSettings } from '../../save';
+import { RESTORE_MESSAGES, getSaveStore, useSave, useSaveStatus, useSettings, type Recipe } from '../../save';
 import type { PlayGame } from '../../engine';
 import { ClosedEyes } from '../../ui/board/Eyes';
 import { IconButton } from '../../ui/IconButton';
@@ -11,7 +11,7 @@ import { StageTop } from '../../ui/ScreenHeader';
 import { Stage, StageButtons, StageUnder } from '../../ui/stage/Stage';
 import { AskQuit } from './AskQuit';
 import { clock, clockWords, hasYours, restingNumber } from './model';
-import { nameOfPlace, placeIn } from './openPuzzle';
+import { nameOfPlace, placeIn, quitPlace } from './openPuzzle';
 import { SendPuzzle } from '../dare/SendPuzzle';
 
 export function PlayPaused({
@@ -23,9 +23,10 @@ export function PlayPaused({
   game: PlayGame;
   onLeave: () => void;
   onResume: () => void;
-  onQuit: () => void;
+  onQuit: (change: Recipe) => void;
 }) {
-  const [asking, setAsking] = useState(false);
+  // the change a yes makes: it quits the puzzle that was asked about
+  const [asking, setAsking] = useState<{ quit: Recipe } | null>(null);
   const { canSave, takeOver } = useSaveStatus();
   const [{ showTimer }] = useSettings();
   const at = placeIn(game);
@@ -58,8 +59,9 @@ export function PlayPaused({
               other={{
                 label: 'Quit puzzle',
                 onClick: () => {
-                  if (hasYours(game.data, game.given)) setAsking(true);
-                  else onQuit();
+                  const quit = quitPlace(getSaveStore().get(), at, game.given);
+                  if (hasYours(game.data, game.given)) setAsking({ quit });
+                  else onQuit(quit);
                 },
               }}
             />
@@ -88,10 +90,12 @@ export function PlayPaused({
       <AskQuit
         at={asking ? at : null}
         onClose={() => {
-          setAsking(false);
+          setAsking(null);
         }}
         onKeep={onResume}
-        onQuit={onQuit}
+        onQuit={() => {
+          if (asking) onQuit(asking.quit);
+        }}
       />
     </Stage>
   );

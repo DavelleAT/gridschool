@@ -27,6 +27,7 @@ import {
   useSaveStatus,
   useSettings,
   type PlayMode,
+  type Recipe,
 } from '../../save';
 import { announce } from '../../ui/announce';
 import { Button } from '../../ui/Button';
@@ -133,7 +134,8 @@ function Resume({
 /** The puzzles left open. When one is quit, the rest slide over into its room. */
 function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) => void }) {
   const { update } = useSaveActions();
-  const [asking, setAsking] = useState<{ at: Place; given: Given } | null>(null);
+  // the change a yes makes: it quits the puzzle that was asked about
+  const [asking, setAsking] = useState<{ at: Place; change: Recipe } | null>(null);
   const strip = useRef<HTMLDivElement>(null);
   // as one is quit: where each one was, and which place it had
   const was = useRef<Map<string, number> | null>(null);
@@ -165,12 +167,12 @@ function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) =
       preventScroll: true,
     });
   }, [keys]);
-  const quit = (at: Place, given: Given) => {
+  const quit = (at: Place, change: Recipe) => {
     const s = getSaveStore().get();
     const name = placeInText(s, at);
     was.current = new Map(all().map((el) => [el.dataset.place ?? '', el.getBoundingClientRect().left]));
     gone.current = left.findIndex((p) => placeKey(p) === placeKey(at));
-    if (update(quitPlace(s, at, given))) announce(`Quit ${name}.`);
+    if (update(change) && getSaveStore().get() !== s) announce(`Quit ${name}.`);
     else was.current = gone.current = null;
   };
   return (
@@ -190,8 +192,9 @@ function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) =
                   onOpen(at);
                 }}
                 onQuit={(given, ask) => {
-                  if (ask) setAsking({ at, given });
-                  else quit(at, given);
+                  const change = quitPlace(getSaveStore().get(), at, given);
+                  if (ask) setAsking({ at, change });
+                  else quit(at, change);
                 }}
               />
             ))}
@@ -208,7 +211,7 @@ function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) =
           if (asking) onOpen(asking.at);
         }}
         onQuit={() => {
-          if (asking) quit(asking.at, asking.given);
+          if (asking) quit(asking.at, asking.change);
         }}
       />
     </>

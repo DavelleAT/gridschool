@@ -231,6 +231,25 @@ test('quit in one tab, it’s gone from the other, which can’t bring it back',
   expect((await stored(page)).play.games).not.toHaveProperty(['play:0:0']);
 });
 
+test('the question closes when another tab takes over, from the row and on Paused, and nothing is quit', async ({
+  page,
+  context,
+}) => {
+  await open(page, await row([['Easy', 4]]));
+  for (const hash of ['#/play', '#/play/game']) {
+    await page.goto('./' + hash);
+    await page.getByRole('button', { name: hash === '#/play' ? LABEL.Easy : 'Quit puzzle', exact: true }).click();
+    await expect(ask(page)).toBeVisible();
+    const other = await context.newPage();
+    await other.goto('./#/play');
+    await expect(titles(other)).toHaveText(['Easy']);
+    await expect(ask(page)).toHaveCount(0);
+    expect((await stored(page)).play.cur[0]).toBe(0);
+    await other.close();
+    await page.getByRole('button', { name: 'Use this tab' }).click();
+  }
+});
+
 test('a swipe that starts on the x quits none', async ({ page }) => {
   await open(page, await row([['own', 0], ['skill', 0], ['Medium', 0]]), '#/play', 'no-preference'); // prettier-ignore
   // from the second one's x, which shows at the edge, to the left

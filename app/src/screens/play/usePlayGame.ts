@@ -41,7 +41,6 @@ import { doneUnits, numbersOf, type UnitName } from '../../ui/board/boardLogic';
 import { countWarning, fromSave, fullWords, lastPlaced, playPrefs, tipSeen, toSave, whyWrong } from './model';
 import { solveOf } from '../dare/dareModel';
 import { savedExtra } from './extraPuzzle';
-import { placeIn, quitPlace } from './openPuzzle';
 import { savedSkill } from './skillPuzzle';
 import { idOf } from '../learn/model';
 
@@ -162,8 +161,9 @@ export interface PlayApi {
   /** a new puzzle (the open one in its place ends); it opens with the clock running. Its numbers may still be on
    *  their way */
   startFresh: (recipe: Recipe | Promise<Recipe>) => void;
-  /** it goes, for good; false: this tab can't save, and nothing changed */
-  quit: () => boolean;
+  /** it goes, for good, by this change (quitPlace); false: this tab can't save, or it's another one now, and nothing
+   *  changed */
+  quit: (change: Recipe) => boolean;
 }
 
 export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi {
@@ -626,13 +626,13 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
     },
     leave,
     startFresh,
-    quit: () => {
+    quit: (change) => {
       const g = gameRef.current,
-        store = getSaveStore();
-      if (!g || !store.getStatus().canSave) return false;
+        store = getSaveStore(),
+        before = store.get();
       // before the page goes: leaving it would save the game again
       gameRef.current = null;
-      if (store.update(quitPlace(store.get(), placeIn(g), g.given))) return true;
+      if (store.update(change) && store.get() !== before) return true;
       gameRef.current = g;
       return false;
     },

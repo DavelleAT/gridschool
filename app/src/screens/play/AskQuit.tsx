@@ -1,5 +1,7 @@
 // "Quit puzzle?": asked before one goes with your numbers or notes on it. It names the puzzle: Play's row can have ten.
-import { useSave } from '../../save';
+// It closes when this tab can't save any more: another one has the puzzles then.
+import { useEffect, useEffectEvent } from 'react';
+import { useSave, useSaveStatus } from '../../save';
 import { Dialog } from '../../ui/Dialog';
 import { placeInText, type Place } from './openPuzzle';
 
@@ -13,6 +15,11 @@ interface Props {
 
 export function AskQuit({ at, onClose, onKeep, onQuit }: Props) {
   const name = useSave((s) => (at === null ? '' : placeInText(s, at)));
+  const { canSave } = useSaveStatus();
+  const close = useEffectEvent(onClose);
+  useEffect(() => {
+    if (!canSave) close();
+  }, [canSave]);
   return (
     <Dialog
       open={at !== null}
