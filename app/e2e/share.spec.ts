@@ -322,6 +322,129 @@ test('the puzzle of the day: the best friend’s time waits on Today, and is gon
   await expect(row).toHaveText('Puzzle of the day');
 });
 
+test('a name taken out of a dare since isn’t sent back in the reply', async ({ page }) => {
+  const given = await dayPuzzle(DAY);
+  const signed = (name: string) => linkTo(given, { day: DAY, solves: [theirs(90, name)] });
+  await phone(page, signed('Maya'));
+  await expect(title(page)).toHaveAccessibleName(/^Beat Maya’s/);
+  await page.goto('./' + signed(''));
+  await expect(title(page)).toHaveAccessibleName('Beat 1 minute 30 seconds');
+  await button(page, 'Play this puzzle').click();
+  await solve(page, given, 60);
+  await expect(title(page)).toHaveAccessibleName(/^You win\./);
+  await expect(page.locator('.stage')).not.toContainText('Maya');
+  await button(page, 'Send yours back').click();
+  await expect.poll(async () => (await sent(page)).length).toBe(1);
+  expect(read(hashOf((await sent(page))[0]), given)?.solves[0]).toMatchObject({ id: 77, name: '' });
+});
+
+test('a link without a time opens the day’s finished puzzle, and starts nothing over', async ({ page }) => {
+  const given = await dayPuzzle(DAY);
+  await phone(page, linkTo(given, { day: DAY, solves: [theirs(90)] }));
+  await button(page, 'Play this puzzle').click();
+  await solve(page, given, 60);
+  await expect(title(page)).toHaveAccessibleName(/^You win\./);
+  await page.goto('./' + linkTo(given, { day: DAY }));
+  await button(page, 'Play this puzzle').click();
+  await expect(title(page)).toHaveAccessibleName(/^You win\./);
+  await page.goto('./#/today');
+  await expect(page.locator('.today-list')).toContainText(/Maya 1:30, you 1:0\d/);
+  await expect
+    .poll(async () => (await stored(page)).learn.sessions['play:extra'] as { solved?: number } | undefined)
+    .toMatchObject({ solved: 1 });
+});
+
+test('the same from Welcome', async ({ page }) => {
+  const given = await dayPuzzle(DAY);
+  await phone(page, linkTo(given, { day: DAY, solves: [theirs(90)] }), { fresh: true });
+  await button(page, 'Play this puzzle').click();
+  await solve(page, given, 60);
+  await expect(title(page)).toHaveAccessibleName(/^You win\./);
+  await page.goto('./' + linkTo(given, { day: DAY }));
+  await expect(button(page, 'Play this puzzle')).toBeVisible();
+  await button(page, 'Close').click();
+  await button(page, 'Play the puzzle').click();
+  await expect(title(page)).toHaveAccessibleName(/^You win\./);
+});
+
+test('started over, a dare is no race: not after a reload, not at the end, and not from its link again', async ({
+  page,
+}) => {
+  const given = await easy();
+  const dare = linkTo(given, { solves: [theirs(100)] });
+  await phone(page, dare);
+  await button(page, 'Play this puzzle').click();
+  await expect(page.getByText(/^Beat 1:40$/)).toBeVisible();
+  // up to the coach's own number
+  await page.locator('.number-pad-key').first().waitFor();
+  for (let k = 0; k < 3; k++) await page.keyboard.press('h');
+  await button(page, 'Pause').click();
+  await button(page, 'Start over').click();
+  await button(page, 'Yes, start over').click();
+  await page.locator('.number-pad-key').first().waitFor();
+  await expect(page.locator('.stage')).not.toContainText('Beat');
+  await page.reload();
+  await button(page, 'Keep playing').click();
+  await expect(page.locator('.stage')).not.toContainText('Beat');
+  await solve(page, given, 60);
+  await expect(title(page)).toHaveAccessibleName(/^Solved in 1 minute/);
+  await expect(button(page, 'Send yours back')).toHaveCount(0);
+  // sent on, it's the puzzle without a time
+  await button(page, 'Send puzzle').click();
+  await expect(page.getByRole('dialog', { name: 'Send puzzle' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'My time' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.goto('./' + dare);
+  await expect(title(page)).toHaveAccessibleName('Maya sent you an Easy puzzle');
+});
+
+test('someone new who opens their own reply, or the answer to it, still goes in by Welcome', async ({ page }) => {
+  const given = await easy();
+  await phone(page, linkTo(given, { solves: [theirs(900)] }), { fresh: true });
+  await button(page, 'Play this puzzle').click();
+  await solve(page, given, 60);
+  await button(page, 'Send yours back').click();
+  await expect.poll(async () => (await sent(page)).length).toBe(1);
+  const reply = hashOf((await sent(page))[0]);
+  const mineIs = read(reply, given)?.solves[1];
+  if (!mineIs) throw new Error('no solve of mine');
+  // from the chat: the app opens afresh
+  await page.goto('about:blank');
+  await page.goto('./' + reply);
+  await expect(title(page)).toHaveAccessibleName(/^You win\./);
+  await expect(button(page, 'New puzzle')).toHaveCount(0);
+  await button(page, 'Open Gridschool').click();
+  await expect(page).toHaveURL(/#\/welcome$/);
+  // someone answers your time
+  await page.goto('./' + linkTo(given, { solves: [mineIs, { ...theirs(400, 'Ola'), id: 78 }] }));
+  await expect(title(page)).toHaveAccessibleName(/^You win\./);
+  await expect(button(page, 'Send a new one')).toHaveCount(0);
+  // two other people's
+  await page.goto('./' + linkTo(given, { solves: [theirs(300), { ...theirs(400, 'Ola'), id: 78 }] }));
+  await expect(title(page)).toHaveAccessibleName(/^Maya wins\./);
+  await button(page, 'Open Gridschool').click();
+  await expect(page).toHaveURL(/#\/welcome$/);
+  expect((await stored(page)).app.welcomed).toBeFalsy();
+});
+
+for (const [n, at] of [
+  [0, 1],
+  [23, 0],
+] as const)
+  test(`Welcome’s New puzzle after Easy ${String(n + 1)} was sent: Easy ${String(at + 1)}`, async ({ page }) => {
+    const { given } = await playPuzzle(0, n);
+    await phone(page, linkTo(given, {}), { fresh: true });
+    await button(page, 'Play this puzzle').click();
+    await solve(page, given, 60);
+    await button(page, 'Close').click();
+    await button(page, 'New puzzle').click();
+    await expect(page.getByRole('grid', { name: 'Sudoku board' })).toBeVisible();
+    await expect.poll(async () => (await stored(page)).play.cur[0]).toBe(at);
+    const next = (await playPuzzle(0, at)).given;
+    await expect(page.locator('.board .board-digit')).toHaveCount(next.filter(Boolean).length);
+    expect((await page.locator('.board .board-digit').allTextContents()).join('')).toBe(next.filter(Boolean).join(''));
+  });
+
 test('a damaged or made-up extra piece opens the plain puzzle', async ({ page }) => {
   const given = await easy();
   const good = linkTo(given, { solves: [theirs(252, 'Maya')] });
