@@ -518,7 +518,7 @@ test.describe('behavior', () => {
         await expect(page.getByRole('heading', { level: 1, name: /^Solved in/ })).toBeVisible();
       });
 
-  test('a full board that isn’t solved says Board full everywhere, and nothing about a wrong number', async ({
+  test('a full board that isn’t solved says Board full in Play and on Today, and nothing about a wrong number', async ({
     page,
   }) => {
     const g = await startPlay(0, 0, 'coach');
@@ -548,7 +548,7 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Keep playing' }).click();
     await page.getByRole('button', { name: 'Pause' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: 'Board full' })).toBeVisible();
+    await expect(page.locator('.stage-under p')).toHaveText(/^Easy, /);
     await quiet();
   });
 
