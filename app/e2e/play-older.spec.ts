@@ -1,5 +1,5 @@
 // A real save from when a level had 40 puzzles, with puzzle 45 half done at each level, opened in the built app: Play,
-// Today and each puzzle show what that version showed, and Start over keeps the puzzle. (Its backup code and restore:
+// Today and each puzzle show what that version showed, and one can be quit. (Its backup code and restore:
 // src/screens/play/olderSave.test.ts.)
 import { expect, test, type Page } from '@playwright/test';
 import { SAVE_TEXT } from '../src/screens/play/__tests__/da45b8bSave';
@@ -58,19 +58,12 @@ test('Play and Today show the four left open, and each opens as it was', async (
   expect(errors).toEqual([]);
 });
 
-test('Start over on one of them clears it and keeps the puzzle, after a reload too', async ({ page }) => {
+test('one of them is quit from Play, and stays gone after a reload', async ({ page }) => {
   await page.goto('./#/play');
-  await page.getByRole('button', { name: 'Keep playing' }).first().click();
-  await expect.poll(() => digits(page)).toEqual(boardOf(3));
-  const givens = await board(page).locator('.is-given .board-digit').allTextContents();
-  await page.getByRole('button', { name: 'Pause' }).click();
-  await page.getByRole('button', { name: 'Start over' }).click();
-  await page.getByRole('dialog', { name: 'Start over?' }).getByRole('button', { name: 'Yes, start over' }).click();
-  await expect(board(page).locator('.is-user')).toHaveCount(0);
-  await expect(board(page).locator('.is-given .board-digit')).toHaveText(givens);
+  await page.getByRole('button', { name: 'Quit the Expert puzzle' }).click();
+  await page.getByRole('dialog', { name: 'Quit puzzle?' }).getByRole('button', { name: 'Yes, quit' }).click();
+  await expect(page.locator('.play-resume')).toHaveCount(3);
   await page.reload();
-  // a reload opens it paused
-  await page.getByRole('button', { name: 'Keep playing' }).click();
-  await expect(board(page)).toBeVisible();
-  await expect(board(page).locator('.is-given .board-digit')).toHaveText(givens);
+  await expect(page.locator('.play-resume')).toHaveCount(3);
+  await expect(page.locator('.play-strip')).not.toContainText('Expert');
 });

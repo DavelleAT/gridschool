@@ -149,7 +149,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await contrastAA(page);
       await targets44(page);
       const stops = await focusRings(page);
-      expect(stops).toEqual(['Leave puzzle', 'Send puzzle', 'Keep playing', 'Start over']);
+      expect(stops).toEqual(['Leave puzzle', 'Send puzzle', 'Keep playing', 'Quit puzzle']);
       await noRunningAnimations(page);
       await page.locator('body').press('Escape');
       await expect(board(page)).toBeVisible();
@@ -590,7 +590,7 @@ test.describe('behavior', () => {
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await expect(page.locator('.play-resume')).toHaveCount(2);
     await clear('Start a Medium puzzle');
-    await page.locator('.play-resume', { hasText: 'Easy' }).getByRole('button').click();
+    await page.locator('.play-resume', { hasText: 'Easy' }).getByRole('button', { name: 'Keep playing' }).click();
     await solveWithHints(page);
     await fits('Solved');
   });
@@ -1100,27 +1100,29 @@ test.describe('behavior', () => {
     await expect(hintKey(page)).toHaveCount(0);
   });
 
-  test('Start over, on Paused, asks first; Yes clears the same puzzle and its clock', async ({ page }) => {
+  test('Quit puzzle, on Paused, asks first; Yes goes to Play, and the level gives the next one', async ({ page }) => {
     await startEasy(page);
     await placeWrong(page, true);
     await page.getByRole('button', { name: 'Pause' }).click();
-    await page.getByRole('button', { name: 'Start over' }).click();
-    const dlg = page.getByRole('dialog', { name: 'Start over?' });
-    await expect(dlg).toContainText('This clears your numbers and notes. It can’t be undone.');
+    await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Quit puzzle' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Quit puzzle?' });
+    await expect(dlg).toContainText('You’ll lose your numbers and notes in the Easy puzzle.');
     await dlg.getByRole('button', { name: 'Keep playing' }).click();
     await expect(board(page).locator('.is-user')).toHaveCount(1);
     await page.getByRole('button', { name: 'Pause' }).click();
-    await page.getByRole('button', { name: 'Start over' }).click();
-    await dlg.getByRole('button', { name: 'Yes, start over' }).click();
-    await expect(board(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Quit puzzle' }).click();
+    await dlg.getByRole('button', { name: 'Yes, quit' }).click();
+    await expect(page).toHaveURL(/#\/play$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeFocused();
+    await expect(page.locator('.play-resume')).toHaveCount(0);
+    await expect.poll(async () => (await stored(page)).play.cur[0]).toBe(-1);
+    expect((await stored(page)).play.games).toEqual({});
+    await page.getByRole('button', { name: 'Start an Easy puzzle' }).click();
     await expect(board(page).locator('.is-user')).toHaveCount(0);
-    await expect(mistakes(page)).toHaveCount(0);
-    await expect(page.getByRole('timer')).toHaveText(/^0:0[01]$/);
-    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
-    // the same puzzle, not the next one
-    const g = await startPlay(0, 0, 'coach');
-    await expect(board(page).locator('.is-given')).toHaveCount(g.given.filter(Boolean).length);
-    await expect.poll(async () => (await stored(page)).play.cur[0]).toBe(0);
+    const g = await startPlay(0, 1, 'coach');
+    await expect(board(page).locator('.is-given .board-digit')).toHaveText(g.given.filter(Boolean).map(String));
+    await expect.poll(async () => (await stored(page)).play.cur[0]).toBe(1);
   });
 
   test('setup: a level with a puzzle open asks before replacing it', async ({ page }) => {

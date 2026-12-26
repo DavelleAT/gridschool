@@ -213,7 +213,7 @@ test.describe('F1, sideways', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Erase everything' }).click();
     await expect(page).toHaveURL(/#\/welcome$/);
   });
-  test('a double tap on Start, or on Paused’s Start over, keeps the open puzzle and the numbers in it', async ({
+  test('a double tap on Start, or on Paused’s Quit puzzle, keeps the open puzzle and the numbers in it', async ({
     page,
   }) => {
     await open(page, 'play');
@@ -226,8 +226,8 @@ test.describe('F1, sideways', () => {
     await page.keyboard.press('1');
     await expect(page.locator('.board-cell.is-user')).toHaveCount(1);
     await page.getByRole('button', { name: 'Pause' }).click();
-    const again = page.getByRole('button', { name: 'Start over' });
-    const at = (await trap(page, again, 'Yes, start over')) ?? (await middle(again));
+    const again = page.getByRole('button', { name: 'Quit puzzle' });
+    const at = (await trap(page, again, 'Yes, quit')) ?? (await middle(again));
     await doubleTap(page, at.x, at.y);
     await page.waitForTimeout(700);
     await page.keyboard.press('Escape');

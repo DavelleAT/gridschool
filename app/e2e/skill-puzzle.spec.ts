@@ -83,7 +83,7 @@ test('before a skill has puzzles there’s no row for one: the page opens on the
   await expect(start(page)).toHaveText('Start an Easy puzzle');
 });
 
-test('a skill’s puzzle is kept like any other: leave, reload, Play, Today, pause, start over', async ({ page }) => {
+test('a skill’s puzzle is kept like any other: leave, reload, Play, Today, pause', async ({ page }) => {
   await play(page, S.XWING);
   const given = await skillPuzzle(S.XWING, 0);
   const solution = solutions(given, 1)[0] ?? [];
@@ -113,9 +113,8 @@ test('a skill’s puzzle is kept like any other: leave, reload, Play, Today, pau
   await expect(page).toHaveURL(/#\/play\/skill$/);
   await expect(board(page)).toBeVisible();
   await page.getByRole('button', { name: 'Pause' }).click();
-  await page.getByRole('button', { name: 'Start over' }).click();
-  await page.getByRole('button', { name: 'Yes, start over' }).click();
-  await expect(board(page).locator('.board-digit')).toHaveCount(given.filter(Boolean).length);
+  await expect(page.locator('.stage-under p')).toHaveText(/^X-Wing, \d+:\d\d/);
+  await page.getByRole('button', { name: 'Keep playing' }).click();
 
   // a level started since is the one Play and Today lead with, and the skill's is still there
   await page.getByRole('button', { name: 'Leave puzzle' }).click();
@@ -123,7 +122,7 @@ test('a skill’s puzzle is kept like any other: leave, reload, Play, Today, pau
   await start(page).click();
   await page.getByRole('button', { name: 'Leave puzzle' }).click();
   await expect(page.locator('.play-resume h2')).toHaveText(['Medium', 'X-Wing']);
-  await expect(page.locator('.play-resume').nth(1)).not.toContainText('% done');
+  await expect(page.locator('.play-resume').nth(1)).toContainText('% done');
   await page.goto('./#/today');
   await expect(page.locator('.today-list')).toContainText('Medium puzzle');
 });
