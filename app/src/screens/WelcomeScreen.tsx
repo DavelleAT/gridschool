@@ -3,7 +3,7 @@
 // box; its eyes follow your finger), then the two ways in. "I know sudoku" opens Start where? over it (#/welcome/where),
 // and Restore progress a sheet of its own (#/welcome/restore).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { getSaveStore, markIntro, markWelcomed, useSaveActions } from '../save';
+import { getSaveStore, markIntro, markWelcomed, useSave, useSaveActions, type Recipe } from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { closeTo, hrefFor, useRoute } from '../shell/router';
 import { Board } from '../ui/board/Board';
@@ -15,7 +15,7 @@ import { BrandTop } from '../ui/ScreenHeader';
 import { Name } from './dare/Name';
 import { introHref } from './links';
 import { startNewPuzzle } from './play/model';
-import { useOpen } from './play/openPuzzle';
+import { useGiven, useOpen } from './play/openPuzzle';
 import { useStartExtra } from './play/useStartExtra';
 import { RestoreSheet } from './settings/RestoreSheet';
 import { visitOf, type Visit } from './visit';
@@ -130,11 +130,21 @@ function WaysIn({ after = false }: { after?: boolean }) {
     </>
   );
 }
+/** The next Easy puzzle is left out. */
+const pastEasy: Recipe = (s) => {
+  const n = [...s.play.n];
+  n[0] = (n[0] ?? 0) + 1;
+  return { ...s, play: { ...s.play, n } };
+};
 /** After a friend's puzzle: solved, left halfway, or closed before it was started. */
 function After({ visit }: { visit: Visit }): ReactNode {
   const save = useSaveActions();
   const open = useOpen();
   const { start, asking } = useStartExtra();
+  // the next Easy one can be the very puzzle they were sent. Not here yet, nobody can say it isn't
+  const n = useSave((s) => s.play.n[0] ?? 0);
+  const next = useGiven(0, visit.stage === 'solved' ? n : -1);
+  const again = !next || next.join('') === visit.given.join('');
   if (visit.stage === 'solved')
     return (
       <>
@@ -143,7 +153,8 @@ function After({ visit }: { visit: Visit }): ReactNode {
           variant="quiet"
           onClick={() => {
             save.update(markIntro('skipped'));
-            open(0, startNewPuzzle(0, getSaveStore().get().play.mode));
+            const fresh = startNewPuzzle(0, getSaveStore().get().play.mode);
+            open(0, again ? (s) => fresh(pastEasy(s)) : fresh);
           }}
         >
           New puzzle

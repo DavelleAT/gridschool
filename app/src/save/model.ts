@@ -224,7 +224,9 @@ export function mended(text: string, copy: SaveV1, now = Date.now()): SaveV1 | n
     damaged = true;
   }
   const p = damaged ? parseSave(JSON.stringify(raw), now) : null;
-  return p?.kind === 'ok' && JSON.stringify(toLegacy(p.save)) === JSON.stringify(toLegacy(copy)) ? p.save : null;
+  // the copy goes by its history for this one (parseSave)
+  const said = (s: SaveV1) => JSON.stringify({ ...toLegacy(s), welcomed: true });
+  return p?.kind === 'ok' && said(p.save) === said(copy) ? p.save : null;
 }
 
 /**
@@ -277,6 +279,9 @@ export function parseSave(text: string | null, now = Date.now()): ParseResult {
   });
   save.settings = settings;
   if (app.intro === 'done' || app.intro === 'skipped') save.app.intro = app.intro;
+  // a day done says nothing by itself: a friend's puzzle can be solved before coming in by Welcome (screens/visit.ts)
+  if (app.welcomed === false && !Object.values(save.learn.lessons).some((L) => L.seen || L.attempts.length))
+    save.app.welcomed = false;
   if (app.shapesTip === true) save.app.shapesTip = true;
   if (app.soundMet === true) save.app.soundMet = true;
   return { kind: 'ok', save };
