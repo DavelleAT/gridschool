@@ -7,6 +7,7 @@
 // per difficulty the most puzzles solved and the best time. Settings, the place in the app and the open Play puzzles
 // come from the side used last (`recent`); only the new app keeps the intro, Dim finished numbers and the save's
 // history, so those always come from `app`. The other side's own copy stays parked on disk by the caller.
+// A puzzle quit in the new app doesn't come back from the other copy (quit.ts takes it out of that copy first).
 // A "Start over" on one side doesn't erase the other side's progress: keeping progress wins.
 import { localDay } from './legacy';
 import { mergedDares } from './dares';

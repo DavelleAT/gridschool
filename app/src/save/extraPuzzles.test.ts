@@ -209,10 +209,10 @@ describe('ten at most', () => {
     // nothing goes without being named
     expect(start(eleventh)(s)).toBe(s);
     // nor once it has been played since, or when it's no longer the oldest
-    const again = setExtraGame(first, null, 99)(s);
+    const again = setExtraGame(first, savePlay(play(first, 0)), 99)(s);
     expect(extraToEnd(again, eleventh)?.name).toBe(first);
     expect(start(eleventh, { end: asked })(again)).toBe(again);
-    const played = setExtraGame(first, null, 900)(s);
+    const played = setExtraGame(first, savePlay(play(first, 0)), 900)(s);
     expect(start(eleventh, { end: asked })(played)).toBe(played);
     // and with room again, nothing ends
     const nine = await many(MOST_OPEN - 1);

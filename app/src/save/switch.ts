@@ -19,6 +19,7 @@ import { decodeJSON, sanitizeLegacy } from './legacy';
 import { liveIsMoreRecent, mergeSaves } from './merge';
 import { freshSave, fromLegacy, mended, parseSave, toLegacy } from './model';
 import type { ParseResult } from './model';
+import { withoutQuits } from './quit';
 import type { StorageAdapter } from './storage';
 import type { SaveV1 } from './types';
 
@@ -102,7 +103,7 @@ export function runSwitchMigration(adapter: StorageAdapter, now: number): Switch
   if (record.source === 'merge' && app) {
     const parkedOld = adapter.get(OLD_APP_ASIDE_KEY);
     const oldRaw = parkedOld !== null ? decodeJSON(parkedOld) : null;
-    const old = fromLegacy(oldRaw ? sanitizeLegacy(oldRaw) : live.progress, { now });
+    const old = withoutQuits(fromLegacy(oldRaw ? sanitizeLegacy(oldRaw) : live.progress, { now }), app);
     save = mergeSaves(app, old, liveIsMoreRecent(app, old) ? 'live' : 'app', now);
     save.meta = {
       createdAt: app.meta.createdAt,
@@ -152,7 +153,8 @@ export function reconcileFromLive(adapter: StorageAdapter, current: SaveV1, now:
   if (live.fingerprint === fingerprint(JSON.stringify(toLegacy(current)))) return null;
   const synced = adapter.get(NEXT_KEYS.liveSync);
   if (live.fingerprint === synced) return null;
-  const old = fromLegacy(live.progress, { now });
+  // that copy can be from before a puzzle was quit here
+  const old = withoutQuits(fromLegacy(live.progress, { now }), current);
   const recent = synced === null && !liveIsMoreRecent(current, old) ? 'app' : 'live';
   const save = mergeSaves(current, old, recent, now);
   save.meta = { ...current.meta, liveFingerprint: live.fingerprint };

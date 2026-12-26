@@ -75,6 +75,7 @@ export {
   withoutExtras,
 } from './extraPuzzles';
 export type { ExtraKind, ExtraPuzzle, NewExtra, TypedPuzzle } from './extraPuzzles';
+export { quitExtra, quitLevel, quitSkill } from './quit';
 export { LESSON_IDS } from './ids';
 export { localDay } from './legacy';
 export type * from './types';

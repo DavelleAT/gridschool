@@ -76,9 +76,9 @@ export const startSkillPuzzle =
     const next = put(s, { id, given, game: null, playing: true, n: { ...n, [id]: (n[id] ?? 0) + 1 }, solved });
     return { ...next, play: { ...next.play, mode } };
   };
-/** Saves the game (or, with null, starts the same puzzle over). */
+/** Saves the game. */
 export const setSkillGame =
-  (id: string, given: string, game: PlayGameSave | null): Recipe =>
+  (id: string, given: string, game: PlayGameSave): Recipe =>
   (s) =>
     holds(s, id, given) ? put(s, { game }) : s;
 /** It was solved: counted once, with the puzzles solved. It has no best time. */

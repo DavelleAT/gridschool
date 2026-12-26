@@ -161,11 +161,11 @@ export const startExtra =
     next = setExtraPlaying(name)(next);
     return was && !solved(was) ? next : { ...next, play: { ...next.play, mode } };
   };
-/** Saves the game (or, with null, starts the same puzzle over). A tab that lost its place never brings one back. */
+/** Saves the game. A tab that lost its place never brings one back. */
 export const setExtraGame =
-  (name: string, game: PlayGameSave | null, now: number): Recipe =>
+  (name: string, game: PlayGameSave, now: number): Recipe =>
   (s) =>
-    readExtra(s, name) ? put(s, EXTRA + name, { at: now, game: game && packGame(game) }) : s;
+    readExtra(s, name) ? put(s, EXTRA + name, { at: now, game: packGame(game) }) : s;
 /** One was solved: counted once, with the puzzles solved. It has no best time. */
 export const recordExtraSolve: Recipe = (s) => put(s, COUNTS_KEY, { solved: extrasSolved(s) + 1 });
 
