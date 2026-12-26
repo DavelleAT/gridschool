@@ -632,7 +632,9 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
       if (!g || !store.getStatus().canSave) return false;
       // before the page goes: leaving it would save the game again
       gameRef.current = null;
-      return store.update(quitPlace(store.get(), placeIn(g), g.given));
+      if (store.update(quitPlace(store.get(), placeIn(g), g.given))) return true;
+      gameRef.current = g;
+      return false;
     },
   };
 }
