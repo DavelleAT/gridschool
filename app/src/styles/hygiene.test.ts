@@ -65,8 +65,13 @@ describe('codebase rules (audit B)', () => {
     const tsx = files(SRC, /\.tsx$/).filter((p) => !p.includes('.test.'));
     const uses = (what: RegExp) => tsx.filter((p) => what.test(readFileSync(p, 'utf8'))).map(rel);
     expect(uses(/<SolvedStage/).sort()).toEqual(['screens/intro/FirstSudoku.tsx', 'screens/learn/UseIt.tsx']);
-    // Play's Solved can play the puzzle's skills again, so it lays itself out; the win is the same one
-    expect(uses(/= useWin\(/).sort()).toEqual(['screens/play/PlaySolved.tsx', 'ui/stage/SolvedStage.tsx']);
+    // Play's Solved can play the puzzle's skills again, and a dare's ending has two times, so they lay themselves out; the
+    // win is the same one
+    expect(uses(/= useWin\(/).sort()).toEqual([
+      'screens/dare/Ending.tsx',
+      'screens/play/PlaySolved.tsx',
+      'ui/stage/SolvedStage.tsx',
+    ]);
     // the board counts the pairs (openEyes, never more than two); no screen draws its own but the number you push in a
     // lesson, which lies over the board (steps.test.ts counts it as a pair), and About, which has no board (owner, 12/25)
     expect(uses(/<Eyes/).sort()).toEqual([

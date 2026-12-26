@@ -12,6 +12,7 @@ import { introHref, lessonHref, settingsHref, todayHref } from '../links';
 import { NoteStylePick } from './NoteStylePick';
 import { StartOverRow } from './StartOver';
 import { useBackUp } from './useBackUp';
+import { NameRow } from '../dare/Name';
 
 const THEME_LABEL: Record<ThemePref, string> = { light: 'Light', dark: 'Dark', auto: 'Auto' };
 const THEME_CHOICES = THEME_PREFS.map((p) => ({ value: p, label: THEME_LABEL[p] }));
@@ -86,6 +87,7 @@ export function SettingsMain() {
 
       <h2 className="settings-h">Puzzle</h2>
       <OutlineList>
+        <NameRow />
         <SwitchRow title="Show timer" {...sw('showTimer')} />
         <SwitchRow title="Show mistakes" {...sw('showMistakes')} />
         <SwitchRow title="Highlight matching numbers" {...sw('highlightMatching')} />

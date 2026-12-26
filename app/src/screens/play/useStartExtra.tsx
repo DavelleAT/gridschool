@@ -1,9 +1,20 @@
 // Starting a puzzle typed in, sent or of the day. None of them ends another, up to the ten that can be open: then it asks
 // first, naming the one played longest ago.
 import { useState, type ReactNode } from 'react';
-import { extraToEnd, getSaveStore, localDay, setTyped, startExtra, type ExtraKind, type ExtraPuzzle } from '../../save';
+import {
+  extraToEnd,
+  getSaveStore,
+  keepFriendSolve,
+  localDay,
+  setTyped,
+  startExtra,
+  type ExtraKind,
+  type ExtraPuzzle,
+  type FriendSolve,
+} from '../../save';
 import { hrefFor, navigate } from '../../shell/router';
 import { Dialog } from '../../ui/Dialog';
+import { setClosedLink } from '../visit';
 import { extraInText } from './extraPuzzle';
 import { openPuzzle } from './intent';
 import { doneWords } from './model';
@@ -13,13 +24,15 @@ interface Start {
   kind: ExtraKind;
   /** the page it's started from doesn't come back (a link) */
   replace?: boolean;
+  /** the time to beat that came with it */
+  friend?: FriendSolve | null;
 }
 /**
  * Opens it with its clock running: the one with these numbers that's still open, or a new one. With no room it ends the
  * one they said yes to (`told`), and only as they were told about it: played since in another tab, say, and nothing
  * changes. Returns the one to ask about then, or null.
  */
-function open({ name, kind, replace }: Start, told: ExtraPuzzle | null): ExtraPuzzle | null {
+function open({ name, kind, replace, friend }: Start, told: ExtraPuzzle | null): ExtraPuzzle | null {
   const store = getSaveStore();
   const now = new Date();
   const change = startExtra({
@@ -32,12 +45,15 @@ function open({ name, kind, replace }: Start, told: ExtraPuzzle | null): ExtraPu
   });
   const saved = store.update((s) => {
     const next = change(s);
+    if (extraToEnd(next, name)) return next;
     // one that was typed in is done being typed, once it's open
-    return kind === 'own' && !extraToEnd(next, name) ? setTyped(null)(next) : next;
+    if (kind === 'own') return setTyped(null)(next);
+    return friend ? keepFriendSolve(friend)(next) : next;
   });
   if (!saved) return null;
   const full = extraToEnd(store.get(), name);
   if (full) return full;
+  setClosedLink(null);
   openPuzzle('resume');
   if (replace) window.location.replace(hrefFor('play', 'x', name));
   else navigate('play', 'x', name);
@@ -72,7 +88,7 @@ export function useStartExtra(): { start: (puzzle: Start) => void; asking: React
             label: 'Go to Play',
             onClick: () => {
               close();
-              navigate('play');
+              navigate(getSaveStore().get().app.welcomed ? 'play' : 'welcome');
             },
           },
           {

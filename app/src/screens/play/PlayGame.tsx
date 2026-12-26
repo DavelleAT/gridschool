@@ -7,15 +7,7 @@ import { DownloadError } from '../states/DownloadError';
 import { Waiting } from '../states/Waiting';
 import { announce } from '../../ui/announce';
 import { PLAY_HINTS, playHintCount, type PlayGame as Game } from '../../engine';
-import {
-  RESTORE_MESSAGES,
-  getSaveStore,
-  readExtra,
-  readPlayGame,
-  useSave,
-  useSaveStatus,
-  useSettings,
-} from '../../save';
+import { RESTORE_MESSAGES, getSaveStore, readExtra, useSave, useSaveStatus, useSettings } from '../../save';
 import { navigate } from '../../shell/router';
 import { requestTitleFocus, takeTitleFocus } from '../../shell/focus';
 import { IconButton } from '../../ui/IconButton';
@@ -31,6 +23,8 @@ import { StageTop } from '../../ui/ScreenHeader';
 import { useWakeLock } from '../../ui/useWakeLock';
 import { Stage, StageMeter } from '../../ui/stage/Stage';
 import { StageSide } from '../../ui/stage/StageSide';
+import { DareEnd } from '../dare/DareEnd';
+import { isReplay, rivalOf, timeOf, timeWords } from '../dare/dareModel';
 import { useShapesTip } from '../shapesTip';
 import {
   canErase,
@@ -45,16 +39,15 @@ import {
   whyWrong,
   wrongSquares,
 } from './model';
-import { AskNew } from './AskNew';
 import { hintView } from './hintView';
 import { doneOpenIntent, peekOpenIntent } from './intent';
-import { useOpen } from './openPuzzle';
 import { PlayPaused } from './PlayPaused';
 import { PlaySolved } from './PlaySolved';
 import { usePlayGame, type PlayApi, type Which } from './usePlayGame';
 import type { LevelIndex } from './model';
 import { extraTitle } from './extraPuzzle';
 import { newSkillPuzzle, skillPuzzleName } from './skillPuzzle';
+import { useNewPuzzle } from './useNewPuzzle';
 
 function useOpenIntent() {
   const [first] = useState(peekOpenIntent);
@@ -94,41 +87,18 @@ const canAskWhy = (g: Game, showMistakes: boolean) =>
 /** The square you picked, on the board as it was then: a number put in since makes it another one. */
 const pickOf = (b: readonly number[], i: number) => `${b.join('')}:${String(i)}`;
 
-/** There's no next puzzle of the day, or next one typed in or sent: New puzzle starts one at the level played last (F5),
- *  and asks first when one is open there. */
+/** One that came from a friend ends with both times, or with yours to send back. Your own, and the day's, end as any does. */
 function ExtraSolved({ game }: { game: Game }) {
-  const save = useSave((s) => s);
-  const { canSave } = useSaveStatus();
-  const { level, mode } = save.play;
-  const open = useOpen();
-  const [asking, setAsking] = useState(false);
-  const left = readPlayGame(save, level);
-  const start = () => {
-    announce(`New ${levelName(level)} puzzle.`, { carry: true });
-    open(level, startNewPuzzle(level, mode));
-  };
+  const { startNew, asking } = useNewPuzzle();
+  const dare = useSave((s) => {
+    if (rivalOf(s, game)) return true;
+    return !s.app.welcomed || (readExtra(s, game.extra ?? '')?.kind === 'sent' && !isReplay(s, game));
+  });
+  const End = dare ? DareEnd : PlaySolved;
   return (
     <>
-      <PlaySolved
-        game={game}
-        onNew={() => {
-          // this tab can't start one: Play says why
-          if (!canSave) navigate('play');
-          else if (left && !left.data.finished) setAsking(true);
-          else start();
-        }}
-      />
-      <AskNew
-        open={asking}
-        at={level}
-        onClose={() => {
-          setAsking(false);
-        }}
-        onKeep={() => {
-          open(level);
-        }}
-        onStart={start}
-      />
+      <End game={game} onNew={startNew} />
+      {asking}
     </>
   );
 }
@@ -159,14 +129,18 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
   }, [api.mistake]);
 
   // a puzzle that isn't there (none open at this difficulty or for a skill, or one that has ended): back to setup
+  const welcomed = useSave((s) => s.app.welcomed);
+  // someone new, here by a friend's link: Welcome comes first, with this puzzle on it
+  const away = welcomed ? 'play' : 'welcome';
   useEffect(() => {
-    if (api.phase === 'none') navigate('play');
-  }, [api.phase]);
+    if (api.phase === 'none') navigate(away);
+  }, [api.phase, away]);
+  const rival = useSave((s) => (g ? rivalOf(s, g) : undefined));
 
   const back = useCallback(() => {
     api.leave();
-    navigate('play');
-  }, [api]);
+    navigate(away);
+  }, [api, away]);
 
   const startNew = () => {
     if (!g) return;
@@ -261,9 +235,15 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
   const doHint = { label: rung, onClick: api.hint };
 
   return (
-    <Stage>
+    <Stage className={rival ? 'dare-play' : ''}>
       <h1 id="screen-title" className="sr-only" tabIndex={-1}>
         {nameOfPuzzle(g)}
+        {rival ? (
+          <>
+            . Beat {rival.name ? `${rival.name}’s ` : ''}
+            {timeWords(rival.secs)}
+          </>
+        ) : null}
       </h1>
       <StageTop
         leading={
@@ -272,6 +252,11 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
           </IconButton>
         }
       >
+        {rival ? (
+          <span className="dare-beat" aria-hidden="true">
+            Beat <b>{timeOf(rival.secs)}</b>
+          </span>
+        ) : null}
         <StageMeter>
           {settings.showMistakes && g.data.mistakes ? (
             <span>

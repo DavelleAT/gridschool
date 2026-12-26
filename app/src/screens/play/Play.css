@@ -534,14 +534,26 @@
 }
 .play-won-go {
   flex: none;
+  display: grid;
+  gap: 10px;
   padding: 0 20px;
+}
+/* Send puzzle beside the way on, which is a little wider */
+.play-won-go:has(> :nth-child(2)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
 }
 .play-won-go .ui-btn {
   min-height: clamp(50px, 7dvh, 60px);
   padding: 0 10px;
+  font-size: clamp(16px, 4.5vw, 19px);
+  line-height: 1.1;
 }
 /* a short phone: the tiles are lower, so a replay's words have their four lines under the board */
 @media (max-height: 740px) and (orientation: portrait) {
+  /* room under the board for the skills' own line */
+  .stage.play-won {
+    --w: min(100vw, calc(100dvh - var(--safe-t) - var(--safe-b) - var(--stage-top) - 226px));
+  }
   .play-won-under {
     padding-bottom: calc(10px + var(--safe-b));
   }

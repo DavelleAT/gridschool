@@ -84,13 +84,13 @@ export const fromSave = (saved: PlayGameSave): SavedPlay => saved as unknown as 
 
 // ---------------------------------------------------------------- times and counts
 
-/** 06:41, or 1:02:09 past an hour (the live playTime). ms in. */
+/** 6:41, or 1:02:09 past an hour. ms in. */
 export function clock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000)),
     h = Math.floor(s / 3600),
     m = Math.floor(s / 60) % 60,
     x = String(s % 60).padStart(2, '0');
-  return (h ? String(h) + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + x;
+  return (h ? String(h) + ':' + String(m).padStart(2, '0') : String(m)) + ':' + x;
 }
 
 /** "6 minutes 41 seconds" for screen readers. */

@@ -18,6 +18,10 @@ export const THEME_PREFS: readonly ThemePref[] = ['light', 'dark', 'auto'];
  *  values as tokens.css (theme.test.ts holds them together); index.html has the page's for the first paint. */
 export const THEME_COLOR: Record<Theme, string> = { light: '#ffffff', dark: '#02352a' };
 export const FIELD_COLOR: Record<Theme, string> = { light: '#22cb90', dark: '#08805e' };
+/** A dare's top is pink: --open. */
+export const OPEN_COLOR: Record<Theme, string> = { light: '#e0116b', dark: '#ff7db2' };
+type Top = 'paper' | 'field' | 'open';
+const TOP_COLOR: Record<Top, Record<Theme, string>> = { paper: THEME_COLOR, field: FIELD_COLOR, open: OPEN_COLOR };
 
 export const parsePref = parseThemePref;
 
@@ -42,8 +46,8 @@ const listeners = new Set<() => void>();
 let state: ThemeState = { pref: 'auto', theme: 'light' };
 let started = false;
 let unsubscribeSave: (() => void) | null = null;
-/** How many green tops are on screen (two for a moment, while one screen replaces another). */
-let fieldTops = 0;
+/** The colored tops on screen (two for a moment, while one screen replaces another). */
+const tops: Exclude<Top, 'paper'>[] = [];
 /** The theme and top #app-top was last made for. */
 let topColor = '';
 
@@ -51,7 +55,7 @@ function apply(next: ThemeState): void {
   const root = document.documentElement;
   root.dataset.theme = next.theme;
   root.dataset.themePref = next.pref;
-  const top = fieldTops ? 'field' : 'paper';
+  const top: Top = tops.at(-1) ?? 'paper';
   const color = `${next.theme} ${top}`;
   root.dataset.top = top;
   if (color !== topColor) {
@@ -61,7 +65,7 @@ function apply(next: ThemeState): void {
     strip?.replaceWith(strip.cloneNode());
   }
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-    meta.content = (fieldTops ? FIELD_COLOR : THEME_COLOR)[next.theme];
+    meta.content = TOP_COLOR[top][next.theme];
   }
 }
 
@@ -119,16 +123,16 @@ export function useTheme(): ThemeState & { setPref: (pref: ThemePref) => void } 
 
 /** For a screen whose top is green (--field): the browser bar and the strip behind the iPhone's clock turn green with
  *  it, and back when it goes. */
-export function useFieldTop(on = true): void {
+export function useFieldTop(on = true, color: Exclude<Top, 'paper'> = 'field'): void {
   useLayoutEffect(() => {
     if (!on) return;
-    fieldTops++;
+    tops.push(color);
     apply(getThemeState());
     return () => {
-      fieldTops--;
+      tops.splice(tops.lastIndexOf(color), 1);
       apply(getThemeState());
     };
-  }, [on]);
+  }, [on, color]);
 }
 
 /** Tests only: forget everything (the save store too) so each test starts fresh. */
@@ -138,7 +142,7 @@ export function resetThemeForTests(): void {
   setSaveStoreForTests(null);
   window.removeEventListener('scroll', markPulled);
   started = false;
-  fieldTops = 0;
+  tops.length = 0;
   topColor = '';
   listeners.clear();
   state = { pref: 'auto', theme: 'light' };

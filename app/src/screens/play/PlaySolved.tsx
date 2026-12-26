@@ -25,7 +25,7 @@ import { useSoundOnce } from '../useSoundOnce';
 import { clock, clockWords } from './model';
 import { heard, useReplay } from './replay';
 import { opens, places, routeOf, why, type Route, type Use } from './route';
-import { SendButton } from './SendButton';
+import { SendPuzzle } from '../dare/SendPuzzle';
 import { hintedSkills, knownSkills, markOf, offerAfter, offerFor, toneOf, type Offer } from './skills';
 
 interface Props {
@@ -100,7 +100,7 @@ export function PlaySolved({ game, onNew }: Props) {
   const main: Offer = pick ? offerFor(save, pick.use.t) : offerAfter(save, game, route);
   const { view } = replay;
   const met = useSoundOnce();
-  // a phone's bar has no room for it beside Send puzzle and New puzzle
+  // a phone's bar has no room for it beside New puzzle
   const under = useMedia('(max-width: 480px) and (orientation: portrait)');
   const sound = met && !step ? <SoundSwitch n={data.b[last]} /> : null;
   return (
@@ -121,7 +121,6 @@ export function PlaySolved({ game, onNew }: Props) {
           {under ? null : sound}
           {step && showTimer ? <span className="play-won-top-time">{clock(game.elapsed)}</span> : null}
         </div>
-        <SendButton given={given} />
         {main.href === undefined ? null : (
           <button type="button" className="ui-word-btn" onClick={onNew}>
             New puzzle
@@ -199,6 +198,7 @@ export function PlaySolved({ game, onNew }: Props) {
           choose={choose}
         />
         <div className="play-won-go">
+          {step ? null : <SendPuzzle game={game} className="ui-btn ui-btn-line ui-btn-block" />}
           <StageButtons
             main={
               main.href === undefined ? { label: main.label, onClick: onNew } : { label: main.label, href: main.href }

@@ -82,7 +82,7 @@ export function SwitchRow({ title, sub, checked, onChange, disabled }: SwitchRow
 
 export interface LinkRowProps {
   title: string;
-  sub?: string;
+  sub?: ReactNode;
   onClick?: () => void;
   href?: string;
   /** Opens outside the app (Send feedback): the end icon says so. */

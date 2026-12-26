@@ -384,7 +384,7 @@ describe('E1: a solve with help is never shown as a new best', () => {
     return {
       best: store.get().stats.best[0],
       tiers: readPlayGame(store.get(), 0)?.data.hints.map((h) => h.tier),
-      celebrated: container.querySelector('.stage-time-old')?.textContent === '05:03',
+      celebrated: container.querySelector('.stage-time-old')?.textContent === '5:03',
       line: container.querySelector('.stage-time + p')?.textContent ?? '',
     };
   }

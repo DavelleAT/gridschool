@@ -17,6 +17,7 @@ import {
 import {
   SaveStore,
   extraName,
+  markWelcomed,
   memoryAdapter,
   readPlayGame,
   setExtraGame,
@@ -41,6 +42,8 @@ beforeEach(async () => {
   vi.stubGlobal('scrollTo', vi.fn());
   store = new SaveStore({ adapter: memoryAdapter({}) });
   setSaveStoreForTests(store);
+  // someone new, here by a friend's link, has another ending (dare/DareEnd.tsx)
+  store.update(markWelcomed);
   await wait();
 });
 afterEach(() => {

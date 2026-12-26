@@ -19,8 +19,8 @@ export const seeHref = (): string => hrefFor('see');
 export const playHref = (): string => hrefFor('play');
 /** Typing in a puzzle of your own. */
 export const typeHref = (): string => hrefFor('type');
-/** What a puzzle's link opens, by its code (engine/puzzleCode.ts). */
-export const fromHref = (code: string): string => hrefFor('from', code);
+/** What a puzzle's link opens, by its code (engine/puzzleCode.ts), with a dare after it (engine/dare.ts) or without. */
+export const fromHref = (code: string, dare = ''): string => hrefFor('from', code, ...(dare ? [dare] : []));
 /** Settings and its pages. */
 export const settingsHref = (page?: 'backup' | 'restore' | 'about'): string =>
   page ? hrefFor('settings', page) : hrefFor('settings');

@@ -5,8 +5,10 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { S, SEE_LEAST } from '../engine';
 import {
   getSaveStore,
+  keepFriendSolve,
   localDay,
   readExtra,
+  readExtraName,
   setTurn,
   useSave,
   useSaveActions,
@@ -26,6 +28,8 @@ import { SkillPic } from '../ui/SkillPic';
 import { useToast } from '../ui/useToast';
 import { idOf, nameOf } from './learn/model';
 import { introHref, keepHref, playHref, seeHref, settingsHref, spotHref } from './links';
+import { bestFriend, dareHref, firstSolve, timeOf } from './dare/dareModel';
+import { Name } from './dare/Name';
 import { dayName, loadDay } from './play/extraPuzzle';
 import { doneWords, startNewPuzzle } from './play/model';
 import { useOpen, useOpenPuzzle, type Place } from './play/openPuzzle';
@@ -210,6 +214,7 @@ function DayPuzzle({ day }: { day: string }) {
   const toast = useToast();
   const { start, asking } = useStartExtra();
   const open = useOpen();
+  const { update } = useSaveActions();
   const save = useSave((s) => s);
   const [name, setName] = useState(() => dayName(day));
   useEffect(() => {
@@ -227,19 +232,35 @@ function DayPuzzle({ day }: { day: string }) {
     };
   }, [day]);
   const p = name === null ? null : readExtra(save, name);
-  const given = p ? Array.from(p.given, Number) : [];
+  const given = name === null ? [] : Array.from(readExtraName(name)?.given ?? '', Number);
+  const done = !!p?.game?.data.finished;
+  // a friend's time waits here until midnight; of several, the one to beat. Yours beside it is your first
+  const friend = bestFriend(save, given);
+  const you = friend && done ? firstSolve(save, given, day) : undefined;
+  const note = friend ? (
+    <>
+      {friend.name ? <Name name={friend.name} /> : you ? 'them' : null} {timeOf(friend.secs)}
+      {you ? `, you ${timeOf(you.secs)}` : null}
+    </>
+  ) : done ? (
+    'done today'
+  ) : p ? (
+    doneWords(p.game?.data.b ?? given, given)
+  ) : undefined;
   return (
     <>
       <ItemRow
         title="Puzzle of the day"
-        note={p?.game?.data.finished ? 'done today' : p ? doneWords(p.game?.data.b ?? given, given) : undefined}
+        note={note}
         onClick={() => {
           if (!canSave) navigate('play');
           else
             loadDay(day).then(
               (x) => {
-                // solved: back to its Solved
+                if (friend) update(keepFriendSolve(friend));
+                // solved: back to its ending
                 if (readExtra(getSaveStore().get(), x)?.game?.data.finished) open({ x });
+                else if (friend && !p) window.location.hash = dareHref(given, { day, by: '', solves: [friend] });
                 else start({ name: x, kind: 'day' });
               },
               () => toast('Couldn’t load your puzzle. Check your connection and try again.'),

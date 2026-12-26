@@ -82,7 +82,10 @@ export function Dialog({ open, title, art, children, actions, row, x, onClose, p
     // keyboard comes up, and no answer looks picked
     const el = sheet.current;
     const asked = (navigator as Partial<Navigator>).userActivation?.hasBeenActive ?? true;
-    (answers && asked && !el?.querySelector('textarea') ? el?.querySelector<HTMLElement>(FOCUSABLE) : el)?.focus();
+    (answers && asked && !el?.querySelector('textarea, input[type=text]')
+      ? el?.querySelector<HTMLElement>(FOCUSABLE)
+      : el
+    )?.focus();
     return () => {
       for (const el of made) el.removeAttribute('inert');
       back?.focus();

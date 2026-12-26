@@ -1,0 +1,346 @@
+/* Dares: the name, the sheet that sends one, "Beat 4:12" over the puzzle, and the ending. Theirs is pink while it's open,
+   as today's square is on Today; yours is green or white */
+
+/* a name with a letter the app's fonts lack: all of it in the phone's own */
+.dare-other-font {
+  font-family: system-ui, sans-serif;
+  letter-spacing: normal;
+}
+
+/* ---- the name ---- */
+.dare-name {
+  font: var(--type-row);
+  color: var(--ink);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.dare-name.dare-other-font {
+  font-family: system-ui, sans-serif;
+}
+.dare-name::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.dare-name.is-box {
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--paper);
+}
+.dare-name.is-box:focus {
+  outline: 3px solid var(--open);
+  outline-offset: -2px;
+  border-color: transparent;
+}
+.ui-dialog-body > p + .dare-name {
+  margin-top: 14px;
+}
+.ui-dialog-body:has(> .dare-name:first-child) {
+  margin-top: 16px;
+}
+/* asked for once, where it goes: on your own time */
+.dare-name.is-slot {
+  align-self: flex-start;
+  height: 44px;
+  max-width: calc(100% + 8px);
+  margin: -4px 0 -4px -6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  font: 700 17px/1.1 var(--text);
+  box-shadow: inset 0 0 0 3px var(--open);
+}
+.dare-name.is-slot:focus {
+  outline: none;
+}
+
+/* ---- the sheet ---- */
+.send-sheet {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  margin-top: 8px;
+}
+.send-pic {
+  aspect-ratio: 4 / 5;
+  background: var(--wash);
+  transition:
+    opacity 0.25s,
+    transform var(--t-back) var(--spring);
+}
+.send-pic img {
+  display: block;
+  width: 100%;
+}
+.send-sheet.is-off .send-pic {
+  opacity: 0.16;
+  transform: scale(0.9);
+}
+.send-set {
+  display: grid;
+  gap: 12px;
+}
+.send-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  color: var(--ink);
+  font: var(--type-row);
+}
+.send-row b {
+  font-weight: inherit;
+}
+
+/* ---- over the puzzle ---- */
+.dare-beat {
+  padding-left: 4px;
+  font: 650 16px/1 var(--text);
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+.dare-beat b {
+  font-weight: 800;
+}
+.dare-play .ui-stage-top-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dare-play .stage-meter {
+  margin-left: auto;
+}
+
+/* ---- the ending: two squares under the board, as on Today ---- */
+.end-under {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(clamp(10px, 2dvh, 18px) + var(--safe-b));
+}
+.end-title {
+  order: 1;
+  padding: clamp(8px, 1.8dvh, 18px) var(--side) 0;
+  font: var(--type-rest);
+  letter-spacing: var(--ls-title);
+  overflow-wrap: anywhere;
+}
+.end-foot {
+  order: 2;
+  display: grid;
+  margin-top: auto;
+  padding-inline: var(--side);
+}
+.end-foot .ui-btn {
+  min-height: clamp(48px, 7.2dvh, 60px);
+}
+.end-tiles {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  background: var(--rule);
+  border-block: var(--gap) solid var(--rule);
+}
+.end-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: clamp(86px, 15.6dvh, 134px);
+  padding: clamp(10px, 1.8dvh, 16px) 14px 10px 16px;
+  background: var(--field);
+  overflow: hidden;
+}
+.end-time {
+  position: relative;
+  align-self: flex-start;
+  font: 800 clamp(42px, 13.2vw, 60px) / 1 var(--num);
+  letter-spacing: -0.06em;
+  font-feature-settings: 'tnum';
+}
+.end-time[data-long] {
+  font-size: clamp(32px, 10.4vw, 48px);
+}
+/* an hour or more: 1:02:09 */
+.end-time[data-hours] {
+  font-size: clamp(22px, 7vw, 32px);
+}
+.end-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: 700 17px/1.2 var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end-name:has(.dare-other-font) {
+  font-family: system-ui, sans-serif;
+}
+.end-tile small {
+  margin-top: -6px;
+  font: 600 15px/1.2 var(--text);
+}
+/* beside the box for a name */
+.dare-name.is-slot + small {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 3.2em;
+  margin: 0;
+  text-align: right;
+}
+.end-tile:has(small) > .dare-name.is-slot {
+  max-width: calc(100% - 46px);
+}
+.end.is-alone .dare-name.is-slot {
+  margin-top: 6px;
+}
+.end-tile.is-open {
+  background: var(--open);
+  color: var(--open-ink);
+}
+.end-tile.is-open .end-time {
+  color: var(--open);
+  -webkit-text-stroke: 0.056em var(--open-ink);
+  paint-order: stroke fill;
+}
+.end-tile.is-done {
+  background: var(--star);
+  color: var(--seen-ink);
+}
+.end-tile.is-last {
+  animation: end-slide 0.6s 1s var(--spring) backwards;
+}
+@keyframes end-slide {
+  from {
+    transform: translateX(102%);
+  }
+}
+/* beaten: it was open and hollow, and now it's struck out */
+.end-tile.is-beaten {
+  animation: end-shut 0.5s 1.5s backwards;
+}
+@keyframes end-shut {
+  from {
+    background: var(--open);
+    color: var(--open-ink);
+  }
+}
+.end-tile.is-beaten .end-time {
+  font-weight: 400;
+}
+.end-tile.is-beaten .end-time::after {
+  content: '';
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 47%;
+  height: 0.12em;
+  border-radius: 9px;
+  background: var(--open);
+  transform-origin: 0 50%;
+  animation: stage-strike 0.45s 1.6s var(--glide) backwards;
+}
+/* no time to beat: only yours, on the green */
+.end.is-alone .end-title {
+  padding: 0;
+}
+.end.is-alone .end-tiles {
+  border-bottom: 0;
+}
+.end.is-alone .end-tile {
+  min-height: 0;
+  padding: 18px var(--side);
+  color: var(--field-ink);
+}
+
+/* a short phone: who won goes up beside the close button, and the board keeps its width */
+@media (max-height: 700px) and (orientation: portrait) {
+  .end > .end-under > .end-title {
+    position: absolute;
+    top: calc(-1 * (var(--w) + var(--stage-top)));
+    left: 62px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    height: var(--stage-top);
+    padding: 0;
+    font-size: 24px;
+    white-space: nowrap;
+  }
+  .stage.end {
+    --w: min(100vw, calc(100dvh - var(--safe-t) - var(--safe-b) - var(--stage-top) - 206px));
+  }
+  .end-tile {
+    min-height: 122px;
+  }
+}
+/* the narrowest: the box for a name has its line to itself */
+@media (max-width: 359px) and (orientation: portrait) {
+  .stage.end:has(.is-slot + small) {
+    --w: min(100vw, calc(100dvh - var(--safe-t) - var(--safe-b) - var(--stage-top) - 224px));
+  }
+  .end-tile:has(small) > .dare-name.is-slot {
+    max-width: calc(100% + 8px);
+  }
+  .dare-name.is-slot + small {
+    position: static;
+    width: auto;
+    text-align: left;
+  }
+}
+/* a laptop, or held sideways: beside the board, as the rest of a puzzle is (ui/stage) */
+@media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {
+  .stage > .end-under {
+    grid-column: 2;
+  }
+  .end-time {
+    font-size: clamp(30px, 4.4vw, 60px);
+  }
+  .end-time[data-long] {
+    font-size: clamp(26px, 3.5vw, 48px);
+  }
+  .end-time[data-hours] {
+    font-size: clamp(20px, 2.6vw, 34px);
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .stage > .end-under {
+    justify-content: center;
+    gap: 28px;
+    padding-bottom: 32px;
+  }
+  .end-title {
+    order: 0;
+    padding: 0 32px;
+  }
+  .end-tile {
+    min-height: 150px;
+    padding: 20px 18px 16px 32px;
+  }
+  .end.is-alone .end-tiles {
+    border-block: 0;
+  }
+  .end.is-alone .end-tile {
+    padding: 0 32px;
+  }
+  .end-foot {
+    margin-top: 0;
+    padding-inline: 32px;
+  }
+}
+@media (orientation: landscape) and (max-height: 599px) {
+  .end-title {
+    font-size: 30px;
+  }
+}

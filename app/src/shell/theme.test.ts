@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   FIELD_COLOR,
+  OPEN_COLOR,
   THEME_COLOR,
   THEME_KEY,
   getThemeState,
@@ -130,6 +131,7 @@ describe('theme store', () => {
     for (const [name, colors] of [
       ['paper', THEME_COLOR],
       ['field', FIELD_COLOR],
+      ['open', OPEN_COLOR],
     ] as const) {
       expect(light).toContain(`--${name}: ${colors.light};`);
       expect(dark).toContain(`--${name}: ${colors.dark};`);

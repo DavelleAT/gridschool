@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { inOurFonts } from '../engine';
 
 const APP = join(import.meta.dirname, '../..');
 
@@ -70,5 +71,12 @@ describe.each(['unbounded.woff2', 'figtree.woff2'])('%s', (file) => {
     const have = charsIn(file);
     expect(have.has(0x41), 'the file was read').toBe(true);
     expect([...used()].filter(([c]) => !have.has(c.codePointAt(0) ?? 0))).toEqual([]);
+  });
+  // a name can have any letter: inOurFonts says which names need the phone's own font
+  it('has every letter a name is shown in', () => {
+    const have = charsIn(file);
+    const said = Array.from({ length: 0x3000 }, (_, c) => c).filter((c) => inOurFonts(String.fromCharCode(c)));
+    expect(said.length).toBeGreaterThan(90);
+    expect(said.filter((c) => !have.has(c))).toEqual([]);
   });
 });

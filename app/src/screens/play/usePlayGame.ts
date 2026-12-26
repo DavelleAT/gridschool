@@ -20,6 +20,7 @@ import {
 } from '../../engine';
 import {
   getSaveStore,
+  keepOwnSolve,
   markPractice,
   readPlayGame,
   recordExtraSolve,
@@ -49,6 +50,7 @@ import {
   toSave,
   whyWrong,
 } from './model';
+import { solveOf } from '../dare/dareModel';
 import { savedExtra } from './extraPuzzle';
 import { savedSkill } from './skillPuzzle';
 import { idOf } from '../learn/model';
@@ -355,6 +357,7 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
               ? recordSkillSolve
               : recordExtraSolve,
         );
+        store.update(keepOwnSolve(solveOf(next.given, next)));
         store.update(markPractice('play'));
         store.update(tipSeen);
         const was = next.data.was;

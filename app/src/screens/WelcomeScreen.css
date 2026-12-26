@@ -15,6 +15,10 @@
   margin: 0 auto;
   overflow: hidden;
 }
+/* a third button, after a friend's puzzle */
+.welcome.has-three {
+  --welcome-rest: 374px;
+}
 .welcome > .ui-brand-top {
   flex: none;
   margin-top: calc(var(--safe-t) + 8px);
@@ -84,6 +88,9 @@
   .welcome {
     --welcome-rest: 262px;
   }
+  .welcome.has-three {
+    --welcome-rest: 328px;
+  }
   .welcome > .ui-brand-top {
     margin-top: var(--safe-t);
   }
@@ -98,6 +105,9 @@
 @media (max-height: 640px) {
   .welcome {
     --welcome-rest: 238px;
+  }
+  .welcome.has-three {
+    --welcome-rest: 298px;
   }
 }
 @media (max-width: 359px) {

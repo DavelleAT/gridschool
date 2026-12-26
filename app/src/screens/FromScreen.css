@@ -1,18 +1,28 @@
 /* A puzzle's link (the mock's .from-*): the green field with the title, the board, and the buttons under it */
-.stage.from {
-  /* the board is as wide as the screen where the title above it and the buttons below leave room */
-  --rest: 250px;
+/* upright, the board is as wide as the screen where the title above it and the buttons below leave room for that */
+.from-board {
+  flex: 1;
+  min-height: 0;
 }
-.stage.from.has-note {
-  --rest: 300px;
-}
-@media (max-width: 999px) and (orientation: portrait) {
+@media (max-width: 999px) and (min-height: 600px), (max-width: 999px) and (orientation: portrait) {
   .stage.from {
-    --w: min(100vw, var(--stage-most), calc(100dvh - var(--safe-t) - var(--safe-b) - var(--rest)));
     width: min(100vw, var(--stage-most));
   }
-  .stage.from > .board {
-    align-self: center;
+  .from-board {
+    container-type: size;
+  }
+  .from-board > .board {
+    --w: min(100cqw, 100cqh - var(--gap));
+    --c: calc((var(--w) - 2 * var(--gap)) / 9);
+    width: var(--w);
+    margin-inline: auto;
+  }
+  /* the line under it, from edge to edge like the one over it */
+  .from-board::after {
+    content: '';
+    display: block;
+    height: var(--gap);
+    background: var(--box-line);
   }
 }
 .from-top .ui-stage-top {
@@ -22,17 +32,56 @@
 .from-top.ui-field {
   border-bottom: var(--gap) solid var(--rule);
 }
-/* and one under the board (LessonPlayer.css) */
-.board + .from-foot {
-  background: linear-gradient(var(--box-line) 0 0) top / 100% var(--gap) no-repeat;
-}
 .from-title {
   padding: 0 var(--side) 14px;
   font: 700 clamp(23px, 7vw, 30px) / 1.08 var(--num);
   letter-spacing: var(--ls-title);
 }
+/* pink and hollow, like a day that's still open */
+.is-dare > .from-top.ui-field {
+  background: var(--open);
+  color: var(--open-ink);
+  --ring: var(--open-ink);
+}
+.from-day {
+  padding-right: 14px;
+  font: var(--type-word);
+}
+.is-dare .from-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: -6px;
+  padding-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.from-time {
+  margin-left: -0.03em;
+  font: 800 clamp(72px, 25vw, 110px) / 1 var(--num);
+  letter-spacing: -0.05em;
+  color: var(--open);
+  -webkit-text-stroke: 0.05em var(--open-ink);
+  paint-order: stroke fill;
+}
+.from-time[data-long] {
+  font-size: clamp(56px, 20vw, 90px);
+}
+/* an hour or more: 1:02:09 */
+.from-time[data-hours] {
+  font-size: clamp(42px, 14vw, 62px);
+}
+.from-hint {
+  margin-top: -4px;
+  padding: 0 var(--side) 14px;
+  font: var(--type-note);
+}
+/* the button's pink too, so on this one it's ink */
+.is-dare .from-foot .ui-btn:not(.ui-btn-quiet) {
+  background: var(--ink);
+  color: var(--paper);
+}
 .from-foot {
-  flex: 1;
+  flex: none;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -47,6 +96,26 @@
   padding: 0 var(--side);
   font: var(--type-teach-line);
 }
+/* a short phone: a smaller time, so the board keeps its size */
+@media (max-height: 700px) and (orientation: portrait) {
+  .is-dare .from-title {
+    gap: 0;
+    padding-bottom: 8px;
+  }
+  .from-time {
+    font-size: 56px;
+  }
+  .from-time[data-long] {
+    font-size: 52px;
+  }
+  .from-time[data-hours] {
+    font-size: 40px;
+  }
+  .from-hint {
+    margin-top: -2px;
+    padding-bottom: 8px;
+  }
+}
 @media (max-height: 640px) {
   .from-foot {
     gap: 8px;
@@ -60,8 +129,11 @@
   .stage.from > :is(.from-top, .from-foot) {
     grid-column: 2;
   }
-  .board + .from-foot {
-    background: none;
+  .from-board {
+    grid-area: 1 / 1 / -1 / 2;
+    align-self: center;
+    width: var(--w);
+    box-shadow: 3px 0 0 var(--rule);
   }
   .stage.from.is-broken {
     display: flex;

@@ -1,8 +1,9 @@
+// Someone who came by a friend's link finds the puzzle they just had on it, and the buttons that fit how far they got.
 // Welcome: the name, a real board you can play with (tap a number and it wakes up and looks along its row, column and
 // box; its eyes follow your finger), then the two ways in. "I know sudoku" opens Start where? over it (#/welcome/where),
 // and Restore progress a sheet of its own (#/welcome/restore).
-import { useEffect, useRef, useState } from 'react';
-import { markWelcomed, useSaveActions } from '../save';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { getSaveStore, markIntro, markWelcomed, useSaveActions } from '../save';
 import { takeTitleFocus } from '../shell/focus';
 import { closeTo, hrefFor, useRoute } from '../shell/router';
 import { Board } from '../ui/board/Board';
@@ -11,14 +12,18 @@ import { Button, LinkButton } from '../ui/Button';
 import { Logo } from '../ui/Logo';
 import { motionOn } from '../ui/motion';
 import { BrandTop } from '../ui/ScreenHeader';
+import { Name } from './dare/Name';
 import { introHref } from './links';
+import { startNewPuzzle } from './play/model';
+import { useOpen } from './play/openPuzzle';
+import { useStartExtra } from './play/useStartExtra';
 import { RestoreSheet } from './settings/RestoreSheet';
+import { visitOf, type Visit } from './visit';
 import { StartWhere } from './welcome/StartWhere';
 import './WelcomeScreen.css';
 
 /** The board Scanning is taught on. */
 const BOARD = parseGrid('000028007042000069070030005021600003003000008000372004234809006080000032567240981');
-const GIVEN = BOARD.map((v) => v > 0);
 const FIRST = 59;
 /** One line after another: the row, the column, the box (seconds). */
 const DELAYS = [0.1, 0.3, 0.5];
@@ -39,8 +44,11 @@ export default function WelcomeScreen() {
 }
 
 function Welcome() {
-  const save = useSaveActions();
-  const [awake, setAwake] = useState(FIRST);
+  // as it was on arrival: leaving counts as welcomed, and the board stays until the next page is here
+  const [visit] = useState(() => visitOf(getSaveStore().get()));
+  const { given, b } = visit ?? { given: BOARD, b: BOARD };
+  const first = visit ? firstAwake(visit) : FIRST;
+  const [awake, setAwake] = useState(first);
   const board = useRef<HTMLDivElement>(null);
   useEffect(takeTitleFocus, []);
   // the eyes follow the finger, or the pointer
@@ -63,7 +71,7 @@ function Welcome() {
     };
   }, []);
   return (
-    <div className="welcome">
+    <div className={'welcome' + (visit && visit.stage !== 'solved' ? ' has-three' : '')}>
       <BrandTop mark>
         <a className="ui-word-btn" href={hrefFor('welcome', 'restore')}>
           Restore progress
@@ -78,30 +86,99 @@ function Welcome() {
       <div className="welcome-art">
         <Board
           ref={board}
-          values={BOARD}
-          given={GIVEN}
+          values={b}
+          given={given.map(Boolean)}
           awake={[{ cell: awake, at: 'around' }]}
           beams={beamsOf(awake).map((b, k) => ({ ...b, delay: DELAYS[k] ?? 0 }))}
           onSelect={(i) => {
-            setAwake(BOARD[i] ? i : FIRST);
+            setAwake(b[i] ? i : first);
           }}
-          label="A sudoku. Tap a number to see its row, column and box."
+          label={`${visit ? LABEL[visit.stage] : 'A sudoku'}. Tap a number to see its row, column and box.`}
         />
       </div>
-      <div className="welcome-go">
+      <div className="welcome-go">{visit ? <After visit={visit} /> : <WaysIn />}</div>
+    </div>
+  );
+}
+
+const LABEL: Record<Visit['stage'], string> = {
+  solved: 'The sudoku you solved',
+  half: 'Your sudoku so far',
+  closed: 'The sudoku sent to you',
+};
+/** The last number they put in, or one near the middle. */
+const firstAwake = ({ last, b }: Visit): number =>
+  last >= 0 && b[last] ? last : b.findIndex((n, i) => n > 0 && i > 38);
+
+function WaysIn({ after = false }: { after?: boolean }) {
+  const save = useSaveActions();
+  return (
+    <>
+      <Button
+        variant={after ? 'quiet' : 'main'}
+        onClick={() => {
+          // leaving it either way counts as welcomed, so a new visit opens on Today
+          save.update(markWelcomed);
+          window.location.hash = introHref(1);
+        }}
+      >
+        Start with the basics
+      </Button>
+      <LinkButton variant="quiet" href={hrefFor('welcome', 'where')}>
+        I know sudoku
+      </LinkButton>
+    </>
+  );
+}
+/** After a friend's puzzle: solved, left halfway, or closed before it was started. */
+function After({ visit }: { visit: Visit }): ReactNode {
+  const save = useSaveActions();
+  const open = useOpen();
+  const { start, asking } = useStartExtra();
+  if (visit.stage === 'solved')
+    return (
+      <>
+        <LinkButton href={hrefFor('welcome', 'where')}>Learn harder ones</LinkButton>
         <Button
+          variant="quiet"
           onClick={() => {
-            // leaving it either way counts as welcomed, so a new visit opens on Today
-            save.update(markWelcomed);
-            window.location.hash = introHref(1);
+            save.update(markIntro('skipped'));
+            open(0, startNewPuzzle(0, getSaveStore().get().play.mode));
           }}
         >
-          Start with the basics
+          New puzzle
         </Button>
-        <LinkButton variant="quiet" href={hrefFor('welcome', 'where')}>
-          I know sudoku
-        </LinkButton>
-      </div>
-    </div>
+      </>
+    );
+  if (visit.stage === 'half')
+    return (
+      <>
+        <Button
+          onClick={() => {
+            open({ x: visit.name });
+          }}
+        >
+          Keep playing
+        </Button>
+        <WaysIn after />
+      </>
+    );
+  const { link } = visit;
+  return (
+    <>
+      <WaysIn />
+      {link ? (
+        <Button
+          variant="quiet"
+          onClick={() => {
+            start({ name: link.name, kind: link.kind, friend: link.friend });
+          }}
+        >
+          Play {link.by ? <Name name={link.by} /> : 'the'}
+          {link.by ? '’s puzzle' : ' puzzle'}
+        </Button>
+      ) : null}
+      {asking}
+    </>
   );
 }
