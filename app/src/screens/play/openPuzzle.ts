@@ -1,13 +1,23 @@
 // A puzzle as Today and Play's first page show it: how much of it is done, and a new one's first numbers. Its numbers
 // arrive a moment after the page (the puzzles are their own download), so everything here can be missing at first.
 import { useEffect, useState } from 'react';
-import { playPuzzle } from '../../engine';
-import { readPlayGame, setExtraPlaying, useSave, useSaveActions, type Recipe, type SaveV1 } from '../../save';
+import { playPuzzle, type PlayGame } from '../../engine';
+import {
+  quitExtra,
+  quitLevel,
+  quitSkill,
+  readPlayGame,
+  setExtraPlaying,
+  useSave,
+  useSaveActions,
+  type Recipe,
+  type SaveV1,
+} from '../../save';
 import { navigate } from '../../shell/router';
-import { nameOf } from '../learn/model';
-import { extraTitle, savedExtra } from './extraPuzzle';
+import { nameInText, nameOf } from '../learn/model';
+import { extraInText, extraTitle, savedExtra } from './extraPuzzle';
 import { openPuzzle } from './intent';
-import { chooseLevel, doneWords, levelName, type LevelIndex } from './model';
+import { chooseLevel, doneWords, hasYours, levelName, type LevelIndex } from './model';
 import { chooseSkill, openSkill } from './skillPuzzle';
 
 /** A puzzle typed in, sent or a day's, by its name in the save. */
@@ -29,6 +39,27 @@ export function nameOfPlace(s: SaveV1, at: Place): string {
   const t = openSkill(s)?.t;
   return t === undefined ? '' : nameOf(t);
 }
+
+/** The same, in a sentence: "the Easy puzzle", "your own puzzle". */
+export function placeInText(s: SaveV1, at: Place): string {
+  if (isExtra(at)) {
+    const p = savedExtra(s, at.x);
+    return p ? extraInText(p) : '';
+  }
+  if (at !== 'skill') return `the ${levelName(at)} puzzle`;
+  const t = openSkill(s)?.t;
+  return t === undefined ? '' : `the ${nameInText(t)} puzzle`;
+}
+/** Where a game is kept. */
+export const placeIn = (g: Pick<PlayGame, 'L' | 'skill' | 'extra'>): Place =>
+  g.extra !== undefined ? { x: g.extra } : g.skill !== undefined ? 'skill' : (g.L as LevelIndex);
+/** The change that quits the puzzle that's in a place now, and no other that takes its place. */
+export const quitPlace = (s: SaveV1, at: Place): Recipe =>
+  isExtra(at)
+    ? quitExtra(at.x, Date.now())
+    : at === 'skill'
+      ? quitSkill(openSkill(s)?.text ?? '')
+      : quitLevel(at, s.play.cur[at] ?? -1);
 
 /**
  * The first numbers of puzzle n at a difficulty; null until they're here, or when they can't be fetched. `board`: the
@@ -64,6 +95,8 @@ export interface OpenPuzzle {
   done: string;
   /** ms played */
   elapsed: number;
+  /** quitting it would lose something: it asks first */
+  yours: boolean;
 }
 /** The puzzle left open in a place; null when there's none. */
 export function useOpenPuzzle(at: Place): OpenPuzzle | null {
@@ -77,7 +110,13 @@ export function useOpenPuzzle(at: Place): OpenPuzzle | null {
     if (!p) return null;
     const first = 'board' in p ? p.board : p.given;
     const board = p.game?.data.b ?? first;
-    return { board, given: first, done: doneWords(board, first), elapsed: p.game?.elapsed ?? 0 };
+    return {
+      board,
+      given: first,
+      done: doneWords(board, first),
+      elapsed: p.game?.elapsed ?? 0,
+      yours: !!p.game && hasYours(p.game.data, first),
+    };
   }
   if (!g || !open) return null;
   return {
@@ -85,6 +124,7 @@ export function useOpenPuzzle(at: Place): OpenPuzzle | null {
     given,
     done: given ? doneWords(g.data.b, given) : '',
     elapsed: g.elapsed,
+    yours: hasYours(g.data, given),
   };
 }
 

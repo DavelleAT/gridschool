@@ -154,19 +154,12 @@ it.each(Object.keys(KINDS))('%s: Coach becomes Hint, and nothing else changes, n
   expect(kind.read(again.get())?.data.hints).toHaveLength(1);
 });
 
-it('is for that puzzle only: the next one is On my own again, and so is this one started over', async () => {
+it('is for that puzzle only: the next one is On my own again', async () => {
   const store = new SaveStore({ adapter: memoryAdapter({}), writeDelay: 0 });
   setSaveStoreForTests(store);
   await flush();
   store.update(startNewPuzzle(0, 'free'));
   await show('level');
-  await press('Bring in the coach');
-  await press('Pause');
-  await press('Start over');
-  await flush(1000); // the answer that loses something waits a moment (guard.ts)
-  await press('Yes, start over');
-  await flush(1000);
-  for (let k = 0; k < 50 && !document.querySelector('.board'); k++) await flush();
   await press('Bring in the coach');
   // to the end with the coach's help, then a new one
   for (let k = 0; k < 600 && !document.querySelector('.is-solved'); k++) {

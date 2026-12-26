@@ -46,7 +46,7 @@ async function opensAsItWas(s: SaveV1) {
     const given = await then(L);
     expect(g.given).toEqual(given);
     expect(g.data).toEqual(before.data);
-    expect([g.elapsed, g.mode, g.held]).toEqual([before.elapsed, before.mode, true]);
+    expect([g.elapsed, g.mode]).toEqual([before.elapsed, before.mode]);
     expect(g.data.b.filter((d, i) => d && !given[i]).length).toBeGreaterThanOrEqual(3);
     // the number by itself now opens a new puzzle, so it's the saved board that holds it
     expect((await playPuzzle(L, 45)).given).not.toEqual(given);

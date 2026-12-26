@@ -22,9 +22,18 @@ export interface StageButton {
 }
 
 /** Paused and Solved: words, then two buttons. */
-export function StageUnder({ children, foot }: { children: ReactNode; foot: ReactNode }) {
+export function StageUnder({
+  children,
+  foot,
+  centered = false,
+}: {
+  children: ReactNode;
+  foot: ReactNode;
+  /** the words in the middle of the room over the buttons (Paused in a puzzle) */
+  centered?: boolean;
+}) {
   return (
-    <div className="stage-under">
+    <div className={'stage-under' + (centered ? ' is-centered' : '')}>
       <div className="stage-under-words">{children}</div>
       {foot}
     </div>

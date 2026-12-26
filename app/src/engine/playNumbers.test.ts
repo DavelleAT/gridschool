@@ -11,7 +11,6 @@ import {
   solutions,
   spotSeed,
   startPlay,
-  startedOver,
   symBoard,
   symmetry,
   type Board,
@@ -49,19 +48,13 @@ describe.each(PLAY_KEYS.map((key, L) => [key, L] as const))('%s', (key, L) => {
     }
   });
 
-  it('a game from before opens as it was, and starting over keeps the puzzle', async () => {
+  it('a game from before opens as it was', async () => {
     const then = turned(L, 45, (await loadPlayLibrary())[key][5]?.[0] ?? '');
     const game = await startPlay(L, 45);
     expect(game.given).not.toEqual(then);
-    expect(game.held).toBeUndefined();
-    expect(startedOver(game, 'coach')).toBeNull();
 
     const data = { ...game.data, b: played(then) };
     const old = await startPlay(L, 45, 'coach', undefined, { ...savePlay(game), data, elapsed: 9000 });
-    expect([old.given, old.data.b, old.elapsed, old.held]).toEqual([then, data.b, 9000, true]);
-    const blank = startedOver(old, 'free');
-    expect([blank?.data.b, blank?.elapsed, blank?.mode]).toEqual([then, 0, 'free']);
-    const again = await startPlay(L, 45, 'free', undefined, blank ?? undefined);
-    expect([again.given, again.data.b]).toEqual([then, then]);
+    expect([old.given, old.data.b, old.elapsed]).toEqual([then, data.b, 9000]);
   });
 });

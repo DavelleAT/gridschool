@@ -13,7 +13,6 @@ import {
   startExtraPlay,
   startPlay,
   startSkillPlay,
-  startedOver,
   wholeSecs,
   type PlayGame,
   type PlayPreferences,
@@ -39,19 +38,10 @@ import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import type { BoardFlash } from '../../ui/board/Board';
 import { doneUnits, numbersOf, type UnitName } from '../../ui/board/boardLogic';
-import {
-  countWarning,
-  fromSave,
-  fullWords,
-  lastPlaced,
-  playPrefs,
-  restartPuzzle,
-  tipSeen,
-  toSave,
-  whyWrong,
-} from './model';
+import { countWarning, fromSave, fullWords, lastPlaced, playPrefs, tipSeen, toSave, whyWrong } from './model';
 import { solveOf } from '../dare/dareModel';
 import { savedExtra } from './extraPuzzle';
+import { placeIn, quitPlace } from './openPuzzle';
 import { savedSkill } from './skillPuzzle';
 import { idOf } from '../learn/model';
 
@@ -104,15 +94,13 @@ async function load(s: SaveV1, skill: boolean, extra: string | null, prefs: Play
   const cur = s.play.cur[level] ?? 0;
   return startPlay(level, cur, saved?.mode ?? s.play.mode, prefs, saved ? fromSave(saved) : undefined);
 }
-/** Its game in the save: written, or with null dropped (Start over). */
-const keep = (g: PlayGame, saved: ReturnType<typeof toSave> | null): Recipe =>
+/** Its game, into the save, while the puzzle is still there: one that was quit or replaced never comes back. */
+const keep = (g: PlayGame, saved: ReturnType<typeof toSave>): Recipe =>
   g.extra !== undefined
     ? setExtraGame(g.extra, saved, Date.now())
     : g.skill !== undefined
       ? setSkillGame(idOf(g.skill), g.given.join(''), saved)
-      : saved
-        ? setPlayGame(g.L, g.s, saved)
-        : restartPuzzle(g.L, g.s);
+      : (s) => (s.play.cur[g.L] === g.s ? setPlayGame(g.L, g.s, saved)(s) : s);
 /** A puzzle at a level has a best time; no other does. */
 const atLevel = (g: PlayGame): boolean => g.skill === undefined && g.extra === undefined;
 
@@ -174,8 +162,8 @@ export interface PlayApi {
   /** a new puzzle (the open one in its place ends); it opens with the clock running. Its numbers may still be on
    *  their way */
   startFresh: (recipe: Recipe | Promise<Recipe>) => void;
-  /** the same puzzle from the start (its numbers, notes and time go) */
-  restart: () => void;
+  /** it goes, for good; false: this tab can't save, and nothing changed */
+  quit: () => boolean;
 }
 
 export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi {
@@ -638,11 +626,13 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
     },
     leave,
     startFresh,
-    restart: () => {
-      const g = gameRef.current;
-      if (!g || !getSaveStore().getStatus().canSave) return;
-      startFresh((s) => keep(g, startedOver(g, s.play.mode))(s));
-      setAttempt((n) => n + 1);
+    quit: () => {
+      const g = gameRef.current,
+        store = getSaveStore();
+      if (!g || !store.getStatus().canSave) return false;
+      // before the page goes: leaving it would save the game again
+      gameRef.current = null;
+      return store.update(quitPlace(store.get(), placeIn(g)));
     },
   };
 }

@@ -22,14 +22,14 @@
   padding-block: calc(8px + var(--spare) * 0.08 - var(--tight) * 0.12) calc(10px - var(--tight) * 0.1);
 }
 .play-open:has(.has-skill) .play-resume-facts {
-  margin: calc(4px - var(--tight) * 0.05) 0 calc(10px - var(--tight) * 0.08);
+  margin: calc(4px - var(--tight) * 0.05) 0 calc(6px - var(--tight) * 0.02);
 }
 .play-open:has(.has-skill) .ui-seg-opt {
   min-height: calc(48px - var(--tight) * 0.085);
 }
 .play-open .screen-header-page {
   padding-top: calc(var(--safe-t) + 10px + var(--spare) * 0.05);
-  padding-bottom: calc(8px + var(--spare) * 0.04);
+  padding-bottom: 0;
 }
 .play-open .play-column {
   /* a quarter of the page: the three rows beside it are whole then, and their squares still square */
@@ -50,10 +50,20 @@
 }
 
 /* ---- the puzzle to resume ---- */
+/* the room under the title is the row's own, so the x can stand out of the top of a board and still not be cut off */
+.play-strip {
+  padding-top: calc(12px + var(--spare) * 0.12 - var(--tight, 0px) * 0.05);
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .play-strip {
+    padding-top: 14px;
+  }
+}
 .play-resume {
   padding: 0 var(--side) 4px;
 }
 .play-resume-row {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
@@ -93,7 +103,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 16px;
-  margin: 4px 0 10px;
+  margin: 4px 0 6px;
 }
 .play-resume .ui-btn {
   width: 100%;
@@ -110,13 +120,50 @@
   line-height: 26px;
   white-space: nowrap;
 }
+/* quits it: a small round x on the corner of its board, as far from Keep playing as it gets. What takes the tap is 44px,
+   most of it over the picture, which does nothing */
+.play-quit {
+  position: absolute;
+  top: calc(50% - var(--mini) / 2 - 12px);
+  left: -14px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 4px 0 0 6px;
+  border-radius: 14px;
+}
+.play-quit:focus-visible {
+  outline-offset: -3px;
+}
+.play-quit > span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 2px var(--paper);
+  transition: transform var(--t-back) var(--spring);
+}
+.play-quit:active > span {
+  transform: scale(0.86);
+}
+.play-quit:disabled {
+  opacity: 0.5;
+}
+.play-quit svg {
+  width: 14px;
+  height: 14px;
+}
 /* more than one: a strip to swipe, with the edge of the next one showing */
 .play-strip.is-many {
   position: relative;
   display: flex;
   gap: 18px;
   overflow-x: auto;
-  padding: 0 var(--side) 4px;
+  padding-inline: var(--side);
+  padding-bottom: 4px;
   scroll-snap-type: x mandatory;
   scroll-padding-left: var(--side);
   overscroll-behavior-x: contain;

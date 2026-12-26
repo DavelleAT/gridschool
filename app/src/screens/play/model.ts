@@ -231,11 +231,12 @@ export function doneWords(b: readonly number[], given: readonly number[]): strin
   return n ? `${String(n)}% done` : '';
 }
 
-/** The same puzzle again from its first numbers (Paused, Start over): its saved game goes. */
-export const restartPuzzle =
-  (L: number, n: number): Recipe =>
-  (s) => {
-    const games = { ...s.play.games };
-    Reflect.deleteProperty(games, playGameKey(L, n));
-    return { ...s, play: { ...s.play, games } };
-  };
+/** Something of yours is on the board, so quitting asks first: a number, a note, or with auto-notes one crossed out.
+ *  Time alone isn't. Until the puzzle's first numbers are here nobody can say, so then it asks. */
+export function hasYours(
+  { b, notes, corner, center, removed }: Pick<PlayGameSave['data'], 'b' | 'notes' | 'corner' | 'center' | 'removed'>,
+  given: readonly number[] | null,
+): boolean {
+  if (!given || b.some((n, i) => n !== given[i])) return true;
+  return [notes, corner, center, removed].some((marks) => marks.some((m) => m > 0));
+}

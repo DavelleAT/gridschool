@@ -1,4 +1,4 @@
-// Play's screens, on the built app: setup, a puzzle, a mistake, the hint's steps, paused, Start over, solved.
+// Play's screens, on the built app: setup, a puzzle, a mistake, the hint's steps, paused, Quit puzzle, solved.
 // node scripts/play-shots.mjs <width> <height> <light|dark> <outdir> [engine=chromium]   (BASE: the app's address)
 import { chromium, webkit } from '@playwright/test';
 const [w, h, scheme, out, eng = 'chromium'] = process.argv.slice(2);
@@ -57,9 +57,9 @@ try {
   await button('Pause').click();
   await button('Keep playing').waitFor();
   await shot('paused');
-  await button('Start over').click();
+  await button('Quit puzzle').click();
   await p.getByRole('dialog').waitFor();
-  await shot('paused-startover');
+  await shot('paused-quit');
   await p.keyboard.press('Escape');
   await p.getByRole('dialog').waitFor({ state: 'hidden' });
   await button('Keep playing').click();

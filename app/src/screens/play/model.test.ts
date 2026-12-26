@@ -15,8 +15,7 @@ import {
   values,
   type PlayGame,
 } from '../../engine';
-import { freshSave, repairBoard } from '../../save/model';
-import type { SaveV1 } from '../../save';
+import { repairBoard } from '../../save/model';
 import {
   LEVELS,
   clashAt,
@@ -24,7 +23,7 @@ import {
   doneWords,
   lastPlaced,
   percentDone,
-  restartPuzzle,
+  hasYours,
   restingNumber,
   wrongSquares,
 } from './model';
@@ -208,12 +207,21 @@ describe('Paused', () => {
     });
     expect(new Set(rests).size).toBe(1);
   });
-  it('Start over drops this puzzle’s saved game and nothing else', () => {
-    const s = freshSave();
-    const games = { 'play:0:4': {}, 'play:1:0': {} } as unknown as SaveV1['play']['games'];
-    const next = restartPuzzle(0, 4)({ ...s, play: { ...s.play, cur: [4, 0, -1, -1], games } });
-    expect(Object.keys(next.play.games)).toEqual(['play:1:0']);
-    expect(next.play.cur).toEqual([4, 0, -1, -1]);
+  it('something of yours is a number or a note, right or wrong; time isn’t, nor what was taken back', async () => {
+    const g = await startPlay(0, 0, 'coach', prefs);
+    const at = g.given.indexOf(0);
+    const has = (x: PlayGame) => hasYours(x.data, x.given);
+    expect(has({ ...g, elapsed: 90_000 })).toBe(false);
+    const wrong = playEnter({ ...g, selected: at }, ((g.solution[at] ?? 0) % 9) + 1, prefs, 0);
+    expect(has(wrong)).toBe(true);
+    expect(has(playHistory(wrong, 'undo'))).toBe(false);
+    expect(has(playEnter({ ...g, selected: at, noteMode: true }, 4, prefs, 0))).toBe(true);
+    const marks = { auto: false, marks: true };
+    expect(has(playEnter({ ...g, selected: at, markMode: 'corner' }, 4, marks, 0))).toBe(true);
+    // with auto-notes, one crossed out
+    const removed = g.data.removed.map((m, i) => (i === at ? 8 : m));
+    expect(hasYours({ ...g.data, removed }, g.given)).toBe(true);
+    expect(hasYours(g.data, null)).toBe(true);
   });
 });
 

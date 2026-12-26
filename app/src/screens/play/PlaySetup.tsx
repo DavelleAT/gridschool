@@ -5,10 +5,21 @@
 // A level keeps one puzzle at a time, and so do the skills together, so starting over one asks first; those typed in, sent
 // or of the day never end another. With any open, both parts draw in (Play.css, .play-open), so the new puzzle's button
 // still shows above the tab bar.
-import { useEffect, useEffectEvent, useId, useState, type CSSProperties } from 'react';
+// The small x on a board's picture quits that puzzle: at once with nothing of yours on it, else it asks first.
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from 'react';
 import { LEVEL_SKILLS, type Technique } from '../../engine';
 import { numWord } from '../../engine/words';
 import {
+  getSaveStore,
   offerSkill,
   skillOffered,
   useSave,
@@ -19,6 +30,9 @@ import {
 } from '../../save';
 import { announce } from '../../ui/announce';
 import { Button } from '../../ui/Button';
+import { guardDoubleTap } from '../../ui/guard';
+import { IconClose } from '../../ui/icons';
+import { easing, motionOn } from '../../ui/motion';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Segmented } from '../../ui/Switch';
 import { SkillPic } from '../../ui/SkillPic';
@@ -28,7 +42,18 @@ import { idOf, nameInText, nameOf } from '../learn/model';
 import { openPuzzles } from '../today/todayModel';
 import { clock, clockWords, levelName, LEVELS, startNewPuzzle, type LevelIndex } from './model';
 import { AskNew } from './AskNew';
-import { isExtra, nameOfPlace, placeKey, useGiven, useOpen, useOpenPuzzle, type Place } from './openPuzzle';
+import { AskQuit } from './AskQuit';
+import {
+  isExtra,
+  nameOfPlace,
+  placeInText,
+  placeKey,
+  quitPlace,
+  useGiven,
+  useOpen,
+  useOpenPuzzle,
+  type Place,
+} from './openPuzzle';
 import { manyOf, newestSkill, newSkillPuzzle, nextOf, useNextSkillPuzzle } from './skillPuzzle';
 import { knownSkills } from './skills';
 import { typeHref } from '../links';
@@ -43,15 +68,22 @@ const ALL: readonly LevelIndex[] = [0, 1, 2, 3];
 type Pick = LevelIndex | 'skill';
 
 /** A puzzle left open: its board, small, with your numbers green, then how far it is. */
-function Resume({ at, onOpen }: { at: Place; onOpen: () => void }) {
+function Resume({ at, onOpen, onQuit }: { at: Place; onOpen: () => void; onQuit: (at: Place, ask: boolean) => void }) {
   const left = useOpenPuzzle(at);
   const name = useSave((s) => nameOfPlace(s, at));
+  const inText = useSave((s) => placeInText(s, at));
   const [{ showTimer }] = useSettings();
+  const { canSave } = useSaveStatus();
   const id = useId();
   if (!left) return null;
-  const { board, given, done, elapsed } = left;
+  const { board, given, done, elapsed, yours } = left;
+  const quit = (e: MouseEvent) => {
+    // the next puzzle slides in under the finger, and its x with it
+    guardDoubleTap(e);
+    onQuit(at, yours);
+  };
   return (
-    <section className="play-resume" aria-labelledby={id}>
+    <section className="play-resume" aria-labelledby={id} data-place={placeKey(at)}>
       <div className="play-resume-row">
         <div className="play-mini" aria-hidden="true">
           {board.map((n, i) => (
@@ -77,8 +109,98 @@ function Resume({ at, onOpen }: { at: Place; onOpen: () => void }) {
             Keep playing
           </Button>
         </div>
+        <button type="button" className="play-quit" aria-label={`Quit ${inText}`} disabled={!canSave} onClick={quit}>
+          <span>
+            <IconClose />
+          </span>
+        </button>
       </div>
     </section>
+  );
+}
+
+/** The puzzles left open. When one is quit, the rest slide over into its room. */
+function Strip({ left, onOpen }: { left: readonly Place[]; onOpen: (at: Place) => void }) {
+  const { update } = useSaveActions();
+  const [asking, setAsking] = useState<Place | null>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  // as one is quit: where each one was, and which place it had
+  const was = useRef<Map<string, number> | null>(null);
+  const gone = useRef<number | null>(null);
+  const all = () => [...(strip.current?.querySelectorAll<HTMLElement>('.play-resume') ?? [])];
+  const keys = left.map(placeKey).join(' ');
+  useLayoutEffect(() => {
+    const x = was.current;
+    was.current = null;
+    if (!x || !motionOn()) return;
+    for (const el of all()) {
+      const from = (x.get(el.dataset.place ?? '') ?? 0) - el.getBoundingClientRect().left;
+      if (from && typeof el.animate === 'function')
+        el.animate([{ transform: `translateX(${String(from)}px)` }, { transform: 'none' }], {
+          duration: 400,
+          easing: easing('--glide'),
+        });
+    }
+  }, [keys]);
+  // to the one that took its place; to the title once there's none. Not before the question has closed: until then the
+  // page is inert (Dialog) and takes no focus
+  useEffect(() => {
+    const at = gone.current;
+    gone.current = null;
+    if (at === null) return;
+    const now = all();
+    const next = now[Math.min(at, now.length - 1)];
+    (next?.querySelector<HTMLElement>('.ui-btn') ?? document.getElementById('screen-title'))?.focus({
+      preventScroll: true,
+    });
+  }, [keys]);
+  const quit = (at: Place) => {
+    const s = getSaveStore().get();
+    const name = placeInText(s, at);
+    was.current = new Map(all().map((el) => [el.dataset.place ?? '', el.getBoundingClientRect().left]));
+    gone.current = left.findIndex((p) => placeKey(p) === placeKey(at));
+    if (update(quitPlace(s, at))) announce(`Quit ${name}.`);
+    else was.current = gone.current = null;
+  };
+  return (
+    <>
+      {left.length ? (
+        <>
+          <div
+            ref={strip}
+            className={'play-strip' + (left.length > 1 ? ' is-many' : '')}
+            {...(left.length > 1 ? { role: 'group', 'aria-label': 'Puzzles left open' } : {})}
+          >
+            {left.map((at) => (
+              <Resume
+                key={placeKey(at)}
+                at={at}
+                onOpen={() => {
+                  onOpen(at);
+                }}
+                onQuit={(place, ask) => {
+                  if (ask) setAsking(place);
+                  else quit(place);
+                }}
+              />
+            ))}
+          </div>
+          <h2 className="play-new">New puzzle</h2>
+        </>
+      ) : null}
+      <AskQuit
+        at={asking}
+        onClose={() => {
+          setAsking(null);
+        }}
+        onKeep={() => {
+          if (asking !== null) onOpen(asking);
+        }}
+        onQuit={() => {
+          if (asking !== null) quit(asking);
+        }}
+      />
+    </>
   );
 }
 
@@ -225,25 +347,7 @@ export function PlaySetup() {
         }
       />
       <OtherTab className="play-other-tab" />
-      {left.length ? (
-        <>
-          <div
-            className={'play-strip' + (left.length > 1 ? ' is-many' : '')}
-            {...(left.length > 1 ? { role: 'group', 'aria-label': 'Puzzles left open' } : {})}
-          >
-            {left.map((at) => (
-              <Resume
-                key={placeKey(at)}
-                at={at}
-                onOpen={() => {
-                  open(at);
-                }}
-              />
-            ))}
-          </div>
-          <h2 className="play-new">New puzzle</h2>
-        </>
-      ) : null}
+      <Strip left={left} onOpen={open} />
       <Column skill={skill} value={pick} onChange={setPick} whole={left.length > 0} />
       <div className="play-foot">
         <Segmented label="Help" choices={HOW} value={how} onChange={setHow} />

@@ -46,6 +46,7 @@ import { PlaySolved } from './PlaySolved';
 import { usePlayGame, type PlayApi, type Which } from './usePlayGame';
 import type { LevelIndex } from './model';
 import { extraTitle } from './extraPuzzle';
+import { placeIn, placeInText } from './openPuzzle';
 import { newSkillPuzzle, skillPuzzleName } from './skillPuzzle';
 import { useNewPuzzle } from './useNewPuzzle';
 
@@ -142,6 +143,12 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
     navigate(away);
   }, [api, away]);
 
+  // once it's gone there's nothing to play here, so the page goes to Play by itself (above)
+  const quit = () => {
+    const name = g ? placeInText(getSaveStore().get(), placeIn(g)) : '';
+    if (api.quit()) announce(`Quit ${name}.`, { carry: true });
+  };
+
   const startNew = () => {
     if (!g) return;
     // a coach brought in was for that puzzle only: the next one is as Play is set
@@ -216,7 +223,7 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
 
   const { b, finished } = g.data;
   if (finished) return g.extra === undefined ? <PlaySolved game={g} onNew={startNew} /> : <ExtraSolved game={g} />;
-  if (paused) return <PlayPaused game={g} onLeave={back} onResume={api.resume} onRestart={api.restart} />;
+  if (paused) return <PlayPaused game={g} onLeave={back} onResume={api.resume} onQuit={quit} />;
 
   const coached = g.mode === 'coach';
   const wrong = wrongSquares(g, settings.showMistakes);

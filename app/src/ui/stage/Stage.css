@@ -162,6 +162,21 @@
   font: 650 clamp(17px, 5vw, 21px) / 1.25 var(--text);
   font-feature-settings: 'tnum';
 }
+.stage-under.is-centered {
+  padding-top: 0;
+}
+.is-centered > .stage-under-words {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+}
+.is-centered > .stage-under-words > p {
+  opacity: 0.85;
+}
 .stage-buttons {
   display: grid;
   gap: 10px;
@@ -363,6 +378,10 @@ body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
     justify-content: center;
     gap: 40px;
     padding: 32px;
+  }
+  /* beside the board, the words stay with the buttons */
+  .is-centered > .stage-under-words {
+    flex: none;
   }
   .stage-practice {
     margin-bottom: -30px;
