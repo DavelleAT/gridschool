@@ -113,7 +113,8 @@ export async function contrastAA(page: Page): Promise<number> {
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden') continue;
       const bg = cm.bgOf(el);
-      const fg0 = cm.parse(cs.color);
+      // outlined digits are read by their outline
+      const fg0 = cm.parse(parseFloat(cs.webkitTextStrokeWidth) > 0 ? cs.webkitTextStrokeColor : cs.color);
       const fg = cm.over([fg0[0] ?? 0, fg0[1] ?? 0, fg0[2] ?? 0, (fg0[3] ?? 1) * cm.opacityOf(el)], bg);
       const size = parseFloat(cs.fontSize);
       const large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);

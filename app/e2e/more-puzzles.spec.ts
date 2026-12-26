@@ -173,7 +173,7 @@ test('someone new can open a link, and gets the way to the rules', async ({ page
   await expect(board(page)).toBeVisible();
 });
 
-test('Send: the share sheet gets the link and nothing else; with none, the link is copied', async ({
+test('Send, unfinished: the name is asked once, then the share sheet gets the link and nothing else; with none, the link is copied', async ({
   page,
   context,
 }) => {
@@ -197,6 +197,8 @@ test('Send: the share sheet gets the link and nothing else; with none, the link 
   await open(page, '#/play/x/' + code, added(given, 'own', 5));
   const link = new RegExp(`/gridschool/#/from/${code}$`);
   await page.getByRole('button', { name: 'Send puzzle' }).click();
+  // no name given
+  await page.getByRole('dialog', { name: 'Send puzzle' }).getByRole('button', { name: 'Send' }).click();
   const sent = await page.evaluate(() => (window as unknown as { sent: { url: string }[] }).sent);
   expect(sent).toHaveLength(1);
   expect(Object.keys(sent[0] ?? {})).toEqual(['url']);

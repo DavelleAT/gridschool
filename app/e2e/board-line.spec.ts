@@ -38,18 +38,34 @@ const lines = (page: Page) =>
     const [ts, fs] = [getComputedStyle(top), getComputedStyle(foot)];
     const high = parseFloat(ts.borderBottomWidth);
     const under = fs.backgroundImage === 'none' ? null : fs;
+    // a puzzle's link: the board is in a box of its own, with its line under it and the buttons at the bottom
+    const own = document.querySelector<HTMLElement>('.from-board');
+    const os = own && getComputedStyle(own, '::after');
+    const o = own?.getBoundingClientRect(),
+      inside = own?.firstElementChild?.getBoundingClientRect();
     return {
       top: high ? { x: t.x, w: t.width, high, color: ts.borderBottomColor, gap: Math.round(b.y - t.bottom) } : null,
-      under: under && {
-        x: f.x,
-        w: f.width,
-        high: parseFloat(under.backgroundSize.split(' ')[1] ?? ''),
-        color: /rgba?\([^)]*\)/.exec(under.backgroundImage)?.[0],
-        gap: Math.round(f.y - b.bottom),
-      },
+      under:
+        own && o && os?.content === '""'
+          ? {
+              x: o.x,
+              w: parseFloat(os.width),
+              high: parseFloat(os.height),
+              color: os.backgroundColor,
+              gap: Math.round(o.y + (inside?.height ?? 0) - b.bottom),
+            }
+          : under && {
+              x: f.x,
+              w: f.width,
+              high: parseFloat(under.backgroundSize.split(' ')[1] ?? ''),
+              color: /rgba?\([^)]*\)/.exec(under.backgroundImage)?.[0],
+              gap: Math.round(f.y - b.bottom),
+            },
       box: getComputedStyle(board).backgroundColor,
       // nothing stands on it
-      clear: Math.min(...[...foot.children].map((e) => e.getBoundingClientRect().y).filter((y) => y > 0)) - f.y,
+      clear:
+        Math.min(...[...foot.children].map((e) => e.getBoundingClientRect().y).filter((y) => y > 0)) -
+        (own ? b.bottom : f.y),
     };
   });
 

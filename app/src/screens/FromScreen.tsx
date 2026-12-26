@@ -33,7 +33,7 @@ import { IconButton } from '../ui/IconButton';
 import { IconClose } from '../ui/icons';
 import { StageTop } from '../ui/ScreenHeader';
 import { Stage } from '../ui/stage/Stage';
-import { hintsUsed, timeOf } from './dare/dareModel';
+import { hintsUsed, timeOf, timeWords } from './dare/dareModel';
 import { LinkEnd } from './dare/LinkEnds';
 import { Name } from './dare/Name';
 import { introHref, playHref, welcomeHref } from './links';
@@ -163,7 +163,8 @@ function Whole({ name, given, dare }: { name: string; given: Numbers; dare: Dare
                 data-long={time.length === 5 || undefined}
                 data-hours={time.length > 5 || undefined}
               >
-                {time}
+                <span aria-hidden="true">{time}</span>
+                <span className="sr-only">{timeWords(them.secs)}</span>
               </span>
             </>
           ) : (

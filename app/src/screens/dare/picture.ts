@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { fillOrder, firstThere, inOurFonts, type Solve } from '../../engine';
 import { hintWords, timeOf } from './dareModel';
 
-/** tokens.css's own, light (picture.test.ts holds them together). */
+/** tokens.css's own, light (dareModel.test.ts holds them together). */
 export const PICTURE_COLORS = {
   ink: '#08221a',
   field: '#22cb90',

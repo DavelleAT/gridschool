@@ -198,7 +198,7 @@ export function PlaySolved({ game, onNew }: Props) {
           choose={choose}
         />
         <div className="play-won-go">
-          {step ? null : <SendPuzzle game={game} className="ui-btn ui-btn-line ui-btn-block" />}
+          <SendPuzzle game={game} className="ui-btn ui-btn-line ui-btn-block" />
           <StageButtons
             main={
               main.href === undefined ? { label: main.label, onClick: onNew } : { label: main.label, href: main.href }

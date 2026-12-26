@@ -54,7 +54,8 @@
   box-shadow: inset 0 0 0 3px var(--open);
 }
 .dare-name.is-slot:focus {
-  outline: none;
+  outline: 3px solid var(--ring);
+  outline-offset: 0;
 }
 
 /* ---- the sheet ---- */
@@ -213,6 +214,9 @@
   color: var(--open);
   -webkit-text-stroke: 0.056em var(--open-ink);
   paint-order: stroke fill;
+}
+.end-tile.is-done > .dare-name.is-slot:focus {
+  outline-color: var(--seen-ink);
 }
 .end-tile.is-done {
   background: var(--star);

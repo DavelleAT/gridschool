@@ -165,7 +165,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await focusRings(page);
       await noRunningAnimations(page);
       // the time, and why there's no best
-      await expect(page.locator('.stage-time')).toHaveText(/^\d\d:\d\d$/);
+      await expect(page.locator('.stage-time')).toHaveText(/^\d+:\d\d$/);
       await expect(page.getByText('No best time with a hint.')).toBeVisible();
       // every way on is on screen, whatever its size (Solved was cut off at 1280x800). A new player's first lesson is
       // the way to the skill they had hints for (solved.spec.ts has the rest of Solved)
@@ -424,12 +424,12 @@ test.describe('behavior', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: /^Solved in 4 minutes .+, beating 5 minutes 3 seconds$/ }),
     ).toBeVisible();
-    await expect(page.locator('.stage-time-old')).toHaveText('05:03');
+    await expect(page.locator('.stage-time-old')).toHaveText('5:03');
     await expect(page.locator('.stage-time + p')).toHaveText('New best');
     await expect.poll(async () => (await stored(page)).stats.best[0]).toBeLessThan(303);
     await page.goto('./#/play');
     await page.getByRole('radio', { name: 'Medium' }).click();
-    await expect(page.getByRole('radio', { name: /^Easy, .*best time/ })).toContainText(/04:1\d$/);
+    await expect(page.getByRole('radio', { name: /^Easy, .*best time/ })).toContainText(/4:1\d$/);
   });
 
   test('Today’s square opens the puzzle left open; solving it fills the day in, and its number falls in once', async ({
@@ -628,7 +628,7 @@ test.describe('behavior', () => {
     await page.goto('./#/play');
     await patchSave(page, 's.settings.showTimer = true;');
     await page.getByRole('radio', { name: 'Medium' }).click();
-    await expect(page.getByRole('radio', { name: /^Easy, .*best time 4 minutes/ })).toContainText(/04:1\d$/);
+    await expect(page.getByRole('radio', { name: /^Easy, .*best time 4 minutes/ })).toContainText(/4:1\d$/);
   });
 
   for (const [w, h] of [
@@ -1038,7 +1038,7 @@ test.describe('behavior', () => {
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
     await page.getByRole('button', { name: 'Keep playing' }).first().click();
-    expect(((await page.getByRole('timer').textContent()) ?? '') >= '00:02').toBe(true);
+    expect(((await page.getByRole('timer').textContent()) ?? '') >= '0:02').toBe(true);
     await expect(board(page).locator('.is-user')).toHaveCount(1);
     await page.getByRole('button', { name: 'Leave puzzle' }).click();
     await expect.poll(async () => (await stored(page)).play.games['play:0:0']?.paused).toBe(true);
@@ -1115,7 +1115,7 @@ test.describe('behavior', () => {
     await expect(board(page)).toBeVisible();
     await expect(board(page).locator('.is-user')).toHaveCount(0);
     await expect(mistakes(page)).toHaveCount(0);
-    await expect(page.getByRole('timer')).toHaveText(/^00:0[01]$/);
+    await expect(page.getByRole('timer')).toHaveText(/^0:0[01]$/);
     await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
     // the same puzzle, not the next one
     const g = await startPlay(0, 0, 'coach');

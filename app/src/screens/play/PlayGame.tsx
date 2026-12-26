@@ -131,7 +131,7 @@ export function PlayGame({ which = 'level' }: { which?: Which }) {
   // a puzzle that isn't there (none open at this difficulty or for a skill, or one that has ended): back to setup
   const welcomed = useSave((s) => s.app.welcomed);
   // someone new, here by a friend's link: Welcome comes first, with this puzzle on it
-  const away = welcomed ? 'play' : 'welcome';
+  const away = welcomed || typeof which === 'string' ? 'play' : 'welcome';
   useEffect(() => {
     if (api.phase === 'none') navigate(away);
   }, [api.phase, away]);

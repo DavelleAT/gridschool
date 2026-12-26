@@ -71,7 +71,7 @@ test('tap a skill: the board goes back to it and plays it, a tap hurries it, and
   const r = await finish(page, XWING);
   await expect(tiles(page)).toHaveCount(r.uses.length);
   expect((await tiles(page).allInnerTexts()).map((t) => t.split('\n')[0])).toEqual(r.uses.map((u) => u.name));
-  const main = page.locator('.play-won-go .ui-btn');
+  const main = page.locator('.play-won-go .ui-btn:not(.ui-btn-line)');
   await expect(main).toHaveText('Spot X-Wings');
   const [box, go] = [await page.locator('.board').boundingBox(), await main.boundingBox()];
 
@@ -154,7 +154,7 @@ test('on my own, Show timer off: Solved with no time and no best anywhere, and i
   await expect(page.getByRole('button', { name: 'New puzzle' })).toHaveCount(1);
   await tiles(page).first().click();
   await expect(page.locator('.ui-stage-top')).not.toContainText(/\d/);
-  await expect(page.locator('.play-won')).not.toContainText(/\d\d:\d\d|best/);
+  await expect(page.locator('.play-won')).not.toContainText(/\d:\d\d|best/);
 });
 
 // every tone a tile can have (a skill of each level, new or not), at rest, beside a chosen one, and chosen
@@ -234,7 +234,7 @@ test('every skill’s longest sentences fit between the board and the tiles, at 
       expect(over, `${String(w)}x${String(h)}${bigger ? ', larger text' : ''}`).toEqual([]);
     }
     await targets44(page);
-    const go = await page.locator('.play-won-go .ui-btn').boundingBox();
+    const go = await page.locator('.play-won-go .ui-btn:not(.ui-btn-line)').boundingBox();
     expect(go && h - bottom - go.y - go.height, 'the button is clear of the bottom').toBeGreaterThanOrEqual(6);
   }
 });
