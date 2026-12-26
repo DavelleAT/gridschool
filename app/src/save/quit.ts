@@ -80,14 +80,16 @@ export const quitExtra =
   };
 
 /** An older copy of the save, less what has been quit since in the newer one. Where a level's goes, the newer copy's
- *  own puzzle takes its place. */
+ *  own puzzle takes its place, as it does where the older copy knows of the quit but never had the next one. */
 export function withoutQuits(older: SaveV1, newer: SaveV1): SaveV1 {
   if (!isPlain(newer.learn.sessions[QUIT_KEY])) return older;
   const { levels, skill, extras } = readQuits(newer);
   const games = { ...older.play.games };
   const cur = older.play.cur.map((n, l) => {
-    const now = newer.play.cur[l] ?? -1;
-    if (n < 0 || n === now || n > (levels[l] ?? -1)) return n;
+    const now = newer.play.cur[l] ?? -1,
+      quit = levels[l];
+    if (quit === undefined || n === now || n > quit) return n;
+    if (n < 0 && (now <= quit || now < (older.play.n[l] ?? 0))) return n;
     Reflect.deleteProperty(games, playGameKey(l, n));
     const key = playGameKey(l, now);
     if (Object.hasOwn(newer.play.games, key)) games[key] = newer.play.games[key];

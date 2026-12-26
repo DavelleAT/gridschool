@@ -174,6 +174,18 @@ describe('merged with a copy from before (a rollback and back)', () => {
     expect(readExtra(s, sent)?.at).toBe(T + 20);
     expect(readExtra(s, day)).toBeNull();
   });
+  it('the next one at the level is kept with what’s on it, when only its quit had reached the copy', async () => {
+    const next = savePlay(await startPlay(1, 4));
+    const start = (x: SaveV1): SaveV1 =>
+      setPlayGame(1, 4, next)({ ...x, play: { ...x.play, n: [0, 5, 0, 0], cur: [-1, 4, -1, -1] } });
+    const quit = (x: SaveV1) => quitLevel(1, 3, easy)(all(x));
+    const s = await behind(quit, start);
+    expect(s.play.cur).toEqual([-1, 4, -1, -1]);
+    expect(readPlayGame(s, 1)?.data.b).toEqual(next.data.b);
+    // but not one the old app has had since: it was started there too, and is over
+    const had = await behind((x) => ({ ...quit(x), play: { ...quit(x).play, n: [0, 5, 0, 0] } }), start);
+    expect(had.play.cur).toEqual([-1, -1, -1, -1]);
+  });
 });
 
 it('a backup code from before brings it back; one from after doesn’t', async () => {
