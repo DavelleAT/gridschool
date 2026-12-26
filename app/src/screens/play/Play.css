@@ -548,12 +548,14 @@
   font-size: clamp(16px, 4.5vw, 19px);
   line-height: 1.1;
 }
-/* a short phone: the tiles are lower, so a replay's words have their four lines under the board */
-@media (max-height: 740px) and (orientation: portrait) {
-  /* room under the board for the skills' own line */
+/* a short phone, but not the narrowest, where the board is small already: room under it for the skills' own line */
+@media (min-width: 360px) and (max-height: 740px) and (orientation: portrait) {
   .stage.play-won {
     --w: min(100vw, calc(100dvh - var(--safe-t) - var(--safe-b) - var(--stage-top) - 226px));
   }
+}
+/* a short phone: the tiles are lower, so a replay's words have their four lines under the board */
+@media (max-height: 740px) and (orientation: portrait) {
   .play-won-under {
     padding-bottom: calc(10px + var(--safe-b));
   }
