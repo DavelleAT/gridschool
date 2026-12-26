@@ -50,7 +50,7 @@ const reload = (s: SaveV1): SaveV1 => {
   return p.save;
 };
 const mine = () =>
-  all(setDareName('Davelle'), keepOwnSolve(own(A, 252, 1000)), keepFriendSolve(friend(A, 7)), markSentBack(A));
+  all(setDareName('Davelle'), keepOwnSolve(own(A, 252, 1000)), keepFriendSolve(friend(A, 7)), markSentBack(A, null));
 
 describe('the record', () => {
   it('the first solve of a puzzle is the one kept', () => {
@@ -66,6 +66,14 @@ describe('the record', () => {
     expect(friendSolves(s, A).map((x) => x.id)).toEqual([1, 2]);
     expect(friendSolves(s, B)).toEqual([]);
     expect(keepFriendSolve(friend(A, 1))(s)).toBe(s);
+  });
+  it('a time goes back to one friend at a time, and opening their link again doesn’t forget it', () => {
+    let s = all(keepFriendSolve(friend(A, 1)), keepFriendSolve(friend(A, 2)), markSentBack(A, 1));
+    s = keepFriendSolve(friend(A, 1))(s);
+    expect(friendSolves(s, A).map((x) => [x.id, !!x.back])).toEqual([
+      [1, true],
+      [2, false],
+    ]);
   });
   it('comes back after closing the app', () => {
     const s = mine();

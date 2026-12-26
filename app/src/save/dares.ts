@@ -12,11 +12,13 @@ export interface OwnSolve extends Omit<Solve, 'name'> {
   puzzle: string;
   /** when it was finished: the game's own `finished`, so its Solved knows it's this one and not a replay */
   when: number;
-  /** its time has gone back to whoever sent the puzzle */
+  /** its time has gone back to whoever sent the puzzle without one */
   back?: true;
 }
 export interface FriendSolve extends Solve {
   puzzle: string;
+  /** your time has gone back to them */
+  back?: true;
 }
 export interface DareRecord {
   name: string;
@@ -57,6 +59,7 @@ function solveOf(x: unknown): (Omit<Solve, 'name'> & { puzzle: string }) | null 
   if (!isCount(id) || !isCount(hints) || typeof secs !== 'number' || !canSend(secs)) return null;
   return { puzzle, id, secs, hints, at: isFillText(at) ? at : null };
 }
+const backOf = (x: Record<string, unknown>): { back?: true } => (x.back === true ? { back: true } : {});
 const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 const NONE: DareRecord = { name: '', asked: false, own: [], friends: [] };
 // the records never change, so each is read once
@@ -74,13 +77,15 @@ export function readDares(s: SaveV1): DareRecord {
       .flatMap((x) => {
         const one = solveOf(x);
         if (!one || !isPlain(x)) return [];
-        return { ...one, when: isCount(x.when) ? x.when : 0, ...(x.back === true ? { back: true as const } : {}) };
+        return { ...one, when: isCount(x.when) ? x.when : 0, ...backOf(x) };
       }),
     friends: list(raw.friends)
       .slice(0, FRIENDS_MOST)
       .flatMap((x) => {
         const one = solveOf(x);
-        return one && isPlain(x) ? { ...one, name: typeof x.name === 'string' ? cleanName(x.name) : '' } : [];
+        return one && isPlain(x)
+          ? { ...one, name: typeof x.name === 'string' ? cleanName(x.name) : '', ...backOf(x) }
+          : [];
       }),
   };
   read.set(raw, out);
@@ -123,15 +128,16 @@ export const keepFriendSolve =
     const { friends } = readDares(s);
     const same = (x: FriendSolve) => x.puzzle === solve.puzzle && x.id === solve.id;
     if (friends[0] && same(friends[0])) return s;
-    return put(s, { friends: [solve, ...friends.filter((x) => !same(x))] });
+    return put(s, { friends: [friends.find(same) ?? solve, ...friends.filter((x) => !same(x))] });
   };
-/** Its time went back. */
+/** Your time went back: to the friend with this solve, or with null, to whoever sent the puzzle without a time. */
 export const markSentBack =
-  (puzzle: string): Recipe =>
+  (puzzle: string, to: number | null): Recipe =>
   (s) => {
-    const { own } = readDares(s);
-    if (!own.some((x) => x.puzzle === puzzle && !x.back)) return s;
-    return put(s, { own: own.map((x) => (x.puzzle === puzzle ? { ...x, back: true as const } : x)) });
+    const { own, friends } = readDares(s);
+    const done = <T extends { puzzle: string; id: number; back?: true }>(all: readonly T[], id: number | null): T[] =>
+      all.map((x) => (x.puzzle === puzzle && (id === null || x.id === id) ? { ...x, back: true as const } : x));
+    return put(s, to === null ? { own: done(own, null) } : { friends: done(friends, to) });
   };
 
 // ---------------------------------------------------------------- starting over, backup codes and merging

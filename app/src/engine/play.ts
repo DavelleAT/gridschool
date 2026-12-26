@@ -341,7 +341,8 @@ export function wrongEntries(g: PlayGame) {
  */
 export const uncheckedEntries = (g: PlayGame) =>
   cells.filter((i) => g.data.b[i] && !g.given[i] && g.data.b[i] !== g.checked?.[i]);
-export const playHintCount = (g: PlayGame) => g.data.hints.filter((h) => h.tier === 1).length;
+export const playHintCount = (g: { data: Pick<PlayGame['data'], 'hints'> }) =>
+  g.data.hints.filter((h) => h.tier === 1).length;
 /**
  * The coach's reason for the selected number (a right one you put in), worked out from the board as it is now with
  * the player's skills as they are now. A reason kept in the save (from when the number went in, or from an older
