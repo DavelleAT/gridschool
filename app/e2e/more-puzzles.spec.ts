@@ -69,6 +69,8 @@ test('typed in whole: what’s wrong is said, and a right one is played without 
   await page.locator('.play-go').click();
   await page.getByRole('button', { name: 'Leave puzzle' }).click();
   await page.getByRole('link', { name: 'Type in a puzzle' }).click();
+  // keys pressed before the board is there are lost, and the numbers after them land in the wrong squares
+  await expect(page.locator('.own')).toBeVisible();
   const given = await easy(5);
   const at = given.findIndex(
     (n, i) =>
