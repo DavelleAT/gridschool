@@ -101,10 +101,26 @@ export interface PlayGame {
   ask?: 'check';
   /** the numbers the coach has checked (or put in), by square: one that differs since gets asked about. Not saved. */
   checked?: Board;
+  /**
+   * the second each square's right number went in, -1 for none: the order it was solved in, for the picture that goes
+   * with a dare. Not there for a puzzle that already had numbers in before this was kept.
+   */
+  fills?: number[];
 }
 export type SavedPlay = Pick<
   PlayGame,
-  'data' | 'undo' | 'redo' | 'noteMode' | 'elapsed' | 'uses' | 'mode' | 'paused' | 'markMode' | 'lastMark' | 'hint'
+  | 'data'
+  | 'undo'
+  | 'redo'
+  | 'noteMode'
+  | 'elapsed'
+  | 'uses'
+  | 'mode'
+  | 'paused'
+  | 'markMode'
+  | 'lastMark'
+  | 'hint'
+  | 'fills'
 >;
 export interface PlayPreferences {
   auto: boolean;
@@ -234,7 +250,20 @@ function openGame(
       } else g.hint = 0;
     }
   }
+  keepFills(g);
   return g;
+}
+/** The fill times follow the board: a right number keeps its own, one that's gone loses it, and a new one gets now. */
+function keepFills(g: PlayGame) {
+  const { given, solution, fills } = g,
+    { b } = g.data;
+  if (!fills) {
+    // numbers from before this was kept have no time, so this puzzle has none at all
+    if (b.every((n, i) => n === given[i])) g.fills = b.map(() => -1);
+    return;
+  }
+  const now = Math.max(0, Math.floor(g.elapsed / 1000));
+  g.fills = b.map((n, i) => (given[i] || n !== solution[i] ? -1 : fills[i]! < 0 ? now : fills[i]!));
 }
 /**
  * What the coach has ruled out, less any mark on a right number: a damaged save can have one, and the coach would build
@@ -274,7 +303,7 @@ function repairPlayData(d: PlayData, given: Board, solution: Board): PlayData | 
 }
 /* eslint-enable @typescript-eslint/no-unnecessary-condition */
 export function savePlay(g: PlayGame): SavedPlay {
-  const { data, undo, redo, noteMode, markMode, lastMark, elapsed, uses, mode, paused, hint } = g;
+  const { data, undo, redo, noteMode, markMode, lastMark, elapsed, uses, mode, paused, hint, fills } = g;
   return {
     data,
     undo: undo.slice(-SAVED_UNDO_LIMIT),
@@ -287,6 +316,7 @@ export function savePlay(g: PlayGame): SavedPlay {
     mode,
     paused,
     hint,
+    ...(fills ? { fills } : {}),
   };
 }
 export const validBoard = (b: Board) => !b.some((n, i) => n && peers[i]!.some((j) => b[j] === n));
@@ -494,6 +524,7 @@ function editGame(g: PlayGame, now: number, change: (s: PlayData) => void) {
   g.redo = [];
   g.placed = -1;
   change(g.data);
+  keepFills(g);
   g.hint = 0;
   g.shown = null;
   g.message = '';
@@ -798,6 +829,7 @@ export function playHistory(game: PlayGame, direction: 'undo' | 'redo') {
   const { mistakes, hints } = g.data;
   g.data = structuredClone(g[direction].pop()!);
   Object.assign(g.data, { mistakes, hints });
+  keepFills(g);
   g.hint = 0;
   g.shown = null;
   g.message = '';

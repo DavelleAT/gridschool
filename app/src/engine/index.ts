@@ -15,6 +15,7 @@ export * from './skill-play';
 export * from './extra-play';
 export * from './answers';
 export * from './puzzleCode';
+export * from './dare';
 export * from './day-puzzle';
 export * from './spot-stream';
 export * from './mix-round';

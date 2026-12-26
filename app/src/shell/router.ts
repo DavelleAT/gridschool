@@ -26,17 +26,15 @@ export interface Route {
 const isScreen = (s: string | undefined): s is ScreenId => SCREENS.includes(s as ScreenId);
 
 export function parseHash(hash: string): Route {
+  const raw = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   let parts: string[];
   try {
-    parts = hash
-      .replace(/^#\/?/, '')
-      .split('/')
-      .filter(Boolean)
-      .map((p) => decodeURIComponent(p));
+    parts = raw.map((p) => decodeURIComponent(p));
   } catch {
-    // a broken escape ('#%', from an old bookmark: the old app's addresses could carry any fragment): unknown,
-    // but a puzzle's link that got mangled says it doesn't work
-    return { screen: hash.startsWith('#/from/') ? 'from' : DEFAULT_SCREEN, rest: [] };
+    // a broken escape ('#%', from an old bookmark: the old app's addresses could carry any fragment): unknown. A
+    // puzzle's link needs none, so its parts are taken as they are, and a broken end leaves the puzzle before it whole
+    if (raw[0] !== 'from') return { screen: DEFAULT_SCREEN, rest: [] };
+    parts = raw;
   }
   const [first, ...rest] = parts;
   return isScreen(first) ? { screen: first, rest } : { screen: DEFAULT_SCREEN, rest: [] };

@@ -19,6 +19,7 @@ import {
   startedCount,
   toLegacy,
 } from './model';
+import { carriedDares, importedDares, mergedDares } from './dares';
 import { importedSee } from './see';
 import { SKILL_KEY, carriedSkill, importedSkill, readSkillPuzzle, skillCounts } from './skillPuzzle';
 import type { LegacyStored, PlayMode, SaveV1, Stats } from './types';
@@ -103,6 +104,7 @@ export function backupPayload(s: SaveV1): Record<string, unknown> {
       ...(skill ? { [SKILL_KEY]: skill } : {}),
       ...carriedExtras(s),
       ...importedSee(s.learn.sessions),
+      ...carriedDares(s),
     },
   };
 }
@@ -324,7 +326,7 @@ function codeSessions(raw: unknown, mode: PlayMode): Record<string, unknown> {
   // the puzzle for a skill: a broken one is left out, and the rest still comes back
   const skill = importedSkill(raw[SKILL_KEY], mode);
   if (skill) out[SKILL_KEY] = skill;
-  Object.assign(out, importedExtras(raw, mode), importedSee(raw));
+  Object.assign(out, importedExtras(raw, mode), importedSee(raw), importedDares(raw));
   for (const [k, v] of Object.entries(raw)) {
     const kind = SESSION_KINDS.find(([re]) => re.test(k));
     if (!kind) continue;
@@ -388,6 +390,8 @@ export function restoredSave(current: SaveV1, d: DecodedCode, where: 'home' | 'p
       rev: current.rev,
     },
   );
+  // times friends sent, and what this phone sent, are still this phone's
+  Object.assign(next.learn.sessions, mergedDares(next, current));
   const intro = d.introDone ? 'done' : current.app.intro;
   if (intro) next.app.intro = intro;
   if (current.app.shapesTip) next.app.shapesTip = true;

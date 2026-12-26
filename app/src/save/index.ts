@@ -43,6 +43,18 @@ export {
 } from './skillPuzzle';
 export type { SkillPuzzleSave } from './skillPuzzle';
 export { leaveMixRound, readMixHad, readMixRound, setMixHad, setMixRound } from './mix';
+export {
+  friendSolves,
+  keepFriendSolve,
+  keepOwnSolve,
+  markSentBack,
+  ownSolve,
+  puzzleKey,
+  readDares,
+  setDareName,
+  solveId,
+} from './dares';
+export type { FriendSolve, OwnSolve } from './dares';
 export { hadBoard, readSee, setTurn } from './see';
 export type { SeeRecord, Turn } from './see';
 export {

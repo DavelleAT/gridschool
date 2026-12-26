@@ -290,6 +290,13 @@ const isMasks = (a: unknown): a is number[] =>
   a.every((v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 1024);
 const isWhy = (r: unknown): r is { cell: number; text: string } =>
   isPlain(r) && Number.isInteger(r.cell) && typeof r.text === 'string';
+/** The fill times as they're saved, or nothing: they only color a picture, so a broken list never costs the game. */
+const fillsOf = (a: unknown): { fills?: number[] } =>
+  Array.isArray(a) &&
+  a.length === 81 &&
+  a.every((t) => Number.isSafeInteger(t) && (t as number) >= -1 && (t as number) < 1e8)
+    ? { fills: a as number[] }
+    : {};
 const noNotes = (): number[] => Array.from({ length: 81 }, () => 0);
 
 /**
@@ -371,6 +378,7 @@ export function importedPlayGame(q: unknown, mode: PlayMode, now = Date.now()): 
     mode: q.mode === 'free' || q.mode === 'coach' ? q.mode : data.hints.length ? 'coach' : mode,
     paused: q.paused === true,
     hint: Number.isInteger(q.hint) && (q.hint as number) > 0 && (q.hint as number) < 4 ? (q.hint as number) : 0,
+    ...fillsOf(q.fills),
   };
 }
 
@@ -402,6 +410,7 @@ export function readGame(q: unknown, playMode: PlayMode, now = Date.now()): Play
       !data.finished && Number.isInteger(q.hint) && (q.hint as number) > 0 && (q.hint as number) < 4
         ? (q.hint as number)
         : 0,
+    ...fillsOf(q.fills),
   };
 }
 
@@ -441,7 +450,8 @@ export function hasNoProgress(s: SaveV1): boolean {
     !Object.keys(s.play.games).length &&
     s.play.n.every((n) => !n) &&
     // an unfinished round, a warm-up, a Use it board, a checkpoint score, Keep sharp: a restore would lose them (T6)
-    !Object.keys(s.learn.sessions).length &&
+    // (a friend's time or a name for sending isn't progress, and a restore keeps it: dares.ts)
+    Object.keys(s.learn.sessions).every((k) => k === 'dare') &&
     !s.learn.keep.n &&
     LESSON_IDS.every((id) => {
       const L = s.learn.lessons[id];

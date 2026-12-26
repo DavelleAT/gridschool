@@ -158,6 +158,8 @@ export interface PlayGameSave {
   mode: PlayMode;
   paused: boolean;
   hint: number;
+  /** the second each square's right number went in, 81 of them, -1 for none (engine/play.ts). An older version drops it */
+  fills?: number[];
 }
 
 // ---------------------------------------------------------------- the live app's save

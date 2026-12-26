@@ -9,6 +9,7 @@
 // history, so those always come from `app`. The other side's own copy stays parked on disk by the caller.
 // A "Start over" on one side doesn't erase the other side's progress: keeping progress wins.
 import { localDay } from './legacy';
+import { mergedDares } from './dares';
 import { mergedExtras } from './extraPuzzles';
 import { parseSave } from './model';
 import { mergedSee } from './see';
@@ -117,6 +118,7 @@ export function mergeSaves(app: SaveV1, live: SaveV1, recent: Recent, now: numbe
         ...mergedSkill(R, O),
         ...mergedExtras(R, O),
         ...mergedSee(R, O),
+        ...mergedDares(R, O),
       },
     },
     today: {

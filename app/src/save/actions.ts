@@ -1,6 +1,7 @@
 // Common changes (recipes for store.update) and what the screens read from a save (selectors). Pure functions.
 import { freshLesson, kindStreakOf, localDay, trimDays, trimDid } from './legacy';
 import { freshSave, playGameKey } from './model';
+import { carriedDares } from './dares';
 import type { Recipe } from './store';
 import type { IntroState, LessonProgress, PlayGameSave, SaveV1, StreakKind } from './types';
 
@@ -78,7 +79,7 @@ export const finishIntro =
 
 /**
  * Start over from scratch (About): lessons, streak, puzzles and stats go, and the app opens on Welcome again.
- * Settings stay, as in the live app, and so does having met the Sound switch. The save's rev and meta carry on (it's the same device's save).
+ * Settings stay, as in the live app, with the name for a puzzle you send, and so does having met the Sound switch. The save's rev and meta carry on (it's the same device's save).
  */
 export const startOver: Recipe = (s) => {
   const fresh = freshSave();
@@ -86,6 +87,7 @@ export const startOver: Recipe = (s) => {
     ...fresh,
     rev: s.rev,
     settings: s.settings,
+    learn: { ...fresh.learn, sessions: carriedDares(s) },
     meta: s.meta,
     app: { ...fresh.app, ...(s.app.soundMet ? { soundMet: true } : {}) },
   };

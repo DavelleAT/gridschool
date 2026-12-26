@@ -26,3 +26,8 @@ describe('router', () => {
     expect(parseHash(hrefFor('play', 'x/y'))).toEqual({ screen: 'play', rest: ['x/y'] });
   });
 });
+
+it('a puzzle’s link with a broken end still has its puzzle', () => {
+  expect(parseHash('#/from/abc/d%E0%A4%A')).toEqual({ screen: 'from', rest: ['abc', 'd%E0%A4%A'] });
+  expect(parseHash('#/from/abc/dXY')).toEqual({ screen: 'from', rest: ['abc', 'dXY'] });
+});
