@@ -634,6 +634,35 @@
   font-weight: 800;
   font-size: calc(var(--c) * 0.72);
 }
+/* your numbers and the puzzle's change color as the green reaches them, not all at once, and so do the lines */
+.board-solved:not(.is-calm) {
+  animation: board-lines 0.9s;
+}
+.board-solved:not(.is-calm) .board-cell .board-digit {
+  --was: board-was-given;
+  animation:
+    board-hop 0.46s calc(0.15s + var(--far) * 0.07s) var(--glide),
+    var(--was) 0.2s calc(0.15s + var(--far) * 0.07s) backwards;
+}
+.board-solved:not(.is-calm) .board-cell.is-user .board-digit {
+  --was: board-was-yours;
+}
+@keyframes board-lines {
+  from {
+    background: var(--box-line);
+  }
+}
+@keyframes board-was-given {
+  from {
+    color: var(--ink);
+  }
+}
+@keyframes board-was-yours {
+  from {
+    color: var(--mine);
+    font-weight: 400;
+  }
+}
 @keyframes board-tile {
   from {
     transform: scale(0);
