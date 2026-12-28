@@ -29,7 +29,15 @@
   height: 76%;
   stroke-width: 1.5;
 }
-/* its level: mastered, next and later */
+/* its pieces grow and turn about their own middles (src/motion/mastered.ts) */
+.mastered-pic .skill-pic * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* its level: mastered, next and later. The last skill closes the row: one band */
+.mastered-level.is-full {
+  background: var(--seen);
+}
 .mastered-level {
   flex: none;
   display: grid;
@@ -74,6 +82,15 @@
   }
   .mastered-level {
     display: none;
+  }
+}
+/* on a phone with its browser's bars showing, the picture gives the row its room */
+@media (max-height: 760px) and (orientation: portrait) {
+  .mastered-level {
+    display: grid;
+  }
+  .mastered-pic:has(+ .mastered-level) {
+    height: calc(var(--w) - (var(--w) - 15px) / 6);
   }
 }
 @media (min-width: 1000px) and (min-height: 600px), (orientation: landscape) and (max-height: 599px) {

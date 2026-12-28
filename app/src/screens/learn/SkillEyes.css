@@ -1,0 +1,9 @@
+.skill-eyes {
+  stroke: none;
+}
+.skill-eyes-white {
+  fill: var(--eye);
+}
+.skill-eyes-black {
+  fill: var(--pupil);
+}

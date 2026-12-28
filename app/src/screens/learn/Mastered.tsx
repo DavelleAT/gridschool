@@ -1,5 +1,6 @@
 // A skill mastered: its name, its pattern across the board's place, and its level with the next skill lit. The pattern draws
-// itself once, the first time the screen opens after the skill is mastered; after that it's simply there.
+// itself once, the first time the screen opens after the skill is mastered; after that it's simply there. Its eyes are open
+// (SkillEyes), and that first time it wakes up (src/motion/mastered.ts).
 import { useEffect, useState, type CSSProperties } from 'react';
 import { GROUPS, nextToMaster, type Technique } from '../../engine';
 import { hrefFor } from '../../shell/router';
@@ -13,6 +14,7 @@ import { SkillPic } from '../../ui/SkillPic';
 import { Stage, StageButtons } from '../../ui/stage/Stage';
 import type { StageProps } from './Lesson';
 import { idOf, levelOf, lessonHref, lessonOf, nameOf } from './model';
+import { SkillEyes } from './SkillEyes';
 import { CloseLesson } from './TeachParts';
 import { OtherTab } from '../OtherTab';
 import './LessonPlayer.css';
@@ -36,7 +38,7 @@ export default function Mastered({ t }: StageProps) {
   const name = nameOf(t);
   const [level, , skills = []] = GROUPS.find((g) => g[2].includes(t)) ?? [];
   return (
-    <Stage className="teach mastered">
+    <Stage className={'teach mastered' + (first ? ' is-first' : '')}>
       <div className="teach-field ui-field">
         <StageTop leading={<CloseLesson />} />
         <OtherTab />
@@ -47,17 +49,24 @@ export default function Mastered({ t }: StageProps) {
         </div>
       </div>
       <div className="mastered-pic">
-        <SkillPic t={t} {...(first ? { draws: 'once' as const } : {})} />
+        <SkillPic t={t} {...(first ? { draws: 'once' as const } : {})}>
+          <SkillEyes t={t} />
+        </SkillPic>
       </div>
       {/* Corner and Center notes are in no level */}
       {skills.length ? (
-        <ol className="mastered-level" aria-label={level} style={{ '--n': skills.length } as CSSProperties}>
+        <ol
+          className={'mastered-level' + (skills.every(mastered) ? ' is-full' : '')}
+          data-level={levelOf(t)}
+          aria-label={level}
+          style={{ '--n': skills.length } as CSSProperties}
+        >
           {skills.map((k) => {
             const state = mastered(k) ? 'mastered' : k === next ? 'next' : 'later';
             return (
               <li
                 key={k}
-                className={`is-${state}`}
+                className={`is-${state}${k === t ? ' is-self' : ''}`}
                 style={
                   state === 'later'
                     ? ({

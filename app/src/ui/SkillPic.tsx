@@ -1,7 +1,7 @@
 // Every skill is drawn as the shape it makes on the board, on 6 by 6 squares (the mock's PIC). One color: the words'
 // around it. Where a shape has two sides (Simple Coloring) the second is cut out in the tile's color, --tile.
 // The two notes lessons aren't in the mock; they're drawn the same way (a square with its notes where they sit).
-import type { CSSProperties, ReactElement } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { S, type Technique } from '../engine';
 import './SkillPic.css';
 
@@ -397,9 +397,11 @@ export interface SkillPicProps {
   /** Its moving parts draw themselves: over and over (the next skill), or once (mastered). */
   draws?: 'loops' | 'once';
   className?: string;
+  /** Drawn over it, in its own units (Mastered's eyes). */
+  children?: ReactNode;
 }
 
-export function SkillPic({ t, draws, className }: SkillPicProps) {
+export function SkillPic({ t, draws, className, children }: SkillPicProps) {
   return (
     <svg
       className={'skill-pic' + (draws ? ` skill-pic-${draws}` : '') + (className ? ' ' + className : '')}
@@ -408,6 +410,7 @@ export function SkillPic({ t, draws, className }: SkillPicProps) {
       focusable="false"
     >
       {t === 'check' ? CHECK : t === 'intro' ? INTRO : PIC[t]}
+      {children}
     </svg>
   );
 }
