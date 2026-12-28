@@ -209,6 +209,27 @@ test('a place that isn’t there: the puzzle steps in plainly', async ({ page })
   await clean(page);
 });
 
+test('quit on Paused: its board is gone, and Play comes in plainly', async ({ page }) => {
+  await open(page, 'play', await save());
+  await keep(page).click();
+  await button(page, 'Pause').click();
+  await button(page, 'Quit puzzle').click();
+  await page.waitForFunction(() => !document.querySelector('.travel-layer'));
+  await watch(page);
+  await button(page, 'Yes, quit').click();
+  await expect(page.locator('#root .play')).toBeVisible();
+  await clean(page);
+  await expect(page.locator('[data-place="0"]')).toHaveCount(0);
+});
+
+test('a lesson closed far down Learn: its tile is brought into view', async ({ page }) => {
+  await open(page, 'learn/xwing/watch', await save());
+  await watch(page);
+  await page.getByRole('button', { name: /^Close/ }).click();
+  await expect(page.locator('[data-tile="xwing"]')).toBeInViewport({ ratio: 0.9 });
+  await clean(page);
+});
+
 test('a skill opens from its tile, and halfway through goes back', async ({ page }) => {
   await open(page, 'learn', await save());
   await watch(page);

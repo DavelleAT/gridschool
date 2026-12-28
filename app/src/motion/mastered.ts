@@ -92,10 +92,12 @@ function builds(run: Run, pic: SVGSVGElement): void {
 /** On the last chord it opens its eyes and jumps. `looks`: then it watches its small self find its place, and looks at you. */
 function opensEyes(run: Run, pic: SVGSVGElement, looks: boolean): void {
   pic.querySelectorAll('.skill-eyes-pair').forEach((el, i) => {
+    // two that are one eye each are a face: they open together
+    const after = el.childElementCount > 2 ? i * 70 : 0;
     run.move(
       el,
       [{ transform: 'scale(1, 0)' }, { transform: 'none' }],
-      { ms: 300, delay: CHORD - 40 + i * 70, ease: '--spring' },
+      { ms: 300, delay: CHORD - 40 + after, ease: '--spring' },
       true,
     );
   });
@@ -151,6 +153,12 @@ function joinRow(run: Run, row: HTMLElement, big: Box): void {
   const tile = document.createElement('div');
   tile.className = 'travel-tile';
   flyer.prepend(tile);
+  // on the picture it has the picture's own green behind it; a square of its own there would cut a corner out of it
+  run.move(tile, [{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], {
+    ms: 260,
+    delay: LANDS - 260,
+    ease: 'linear',
+  });
   const leaves: Box = { x: big.x + big.w * 0.3, y: big.y + big.h * 0.5, w: big.w * 0.4, h: big.h * 0.4 };
   run.move(flyer, [{ transform: over(own(flyer), leaves) }, { transform: over(own(flyer), small) }], {
     ms: 260,

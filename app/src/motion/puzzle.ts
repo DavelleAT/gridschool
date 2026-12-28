@@ -130,8 +130,14 @@ function leavesPlay(run: Run, pic: Picture, seen: Box, big: Box, itself: HTMLEle
 }
 
 export const close: Play = async (run, { board, pic, from, level }) => {
-  if (!(await ready(run, '.play')) || !board) return;
+  if (!(await ready(run, '.play'))) return;
   noEntrance(run);
+  if (!board) {
+    // it was quit on Paused: its board has gone already
+    bringBar(run);
+    fadeIn(run, real('.play'), 220);
+    return;
+  }
   layer(run, 'over').append(board.copy);
   const size = own(board.copy);
   for (const el of pic.all(BOARD)) el.style.visibility = 'hidden';
