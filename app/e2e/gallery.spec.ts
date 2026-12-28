@@ -21,7 +21,9 @@ test.afterEach(({ page }) => {
 
 async function open(page: Page, query = '') {
   await page.goto(devBase + '?ui' + query);
-  await expect(page.getByRole('heading', { level: 1, name: 'gridschool: UI kit' })).toBeVisible();
+  // Vite's own dev server sends this page as some 140 files, one by one: a slow GitHub machine with four tests at once
+  // needs more than five seconds for that. Only this wait is longer
+  await expect(page.getByRole('heading', { level: 1, name: 'gridschool: UI kit' })).toBeVisible({ timeout: 15_000 });
   await page.evaluate(() => document.fonts.ready);
   // this page sets its theme after it draws: let the colors finish fading before anything is measured
   await expect
