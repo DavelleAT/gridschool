@@ -34,6 +34,7 @@ import {
   type Recipe,
   type SaveV1,
 } from '../../save';
+import { solving as solvingMotion } from '../../motion';
 import { announce, placedLine } from '../../ui/announce';
 import { feedback } from '../../ui/feedback';
 import type { BoardFlash } from '../../ui/board/Board';
@@ -333,6 +334,7 @@ export function usePlayGame(intent: OpenIntent, which: Which = 'level'): PlayApi
             data: { ...move.data, was: store.get().stats.best[move.L] ?? null },
           }
         : move;
+      if (solving) solvingMotion(next.placed);
       setGame(next);
       persist(next);
       if (solving) {

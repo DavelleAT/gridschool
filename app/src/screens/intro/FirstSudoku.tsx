@@ -1,6 +1,7 @@
 // The first sudoku, at the end of How sudoku works: a real puzzle's screen, with a few squares to go.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { notRight } from '../../engine';
+import { solving } from '../../motion';
 import { useSettings } from '../../save';
 import { IconButton } from '../../ui/IconButton';
 import { IconClose } from '../../ui/icons';
@@ -120,6 +121,7 @@ export function FirstSudoku({ onDone, onClose }: { onDone: () => void; onClose: 
     });
     setWords('');
     if (FIRST_GAPS.every((i) => values[i] === SOLUTION[i])) {
+      solving(sel);
       setLast(sel);
       feedback('solved', { n: d });
       announce('Solved');

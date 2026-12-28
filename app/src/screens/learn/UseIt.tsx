@@ -56,8 +56,10 @@ import { puzzleTools } from '../../ui/board/puzzleTools';
 import { PuzzlePad } from '../../ui/board/Tools';
 import { usePadHold } from '../../ui/board/usePadHold';
 import { usePuzzleKeys } from '../../ui/board/usePuzzleKeys';
+import { solving } from '../../motion';
 import { Dialog } from '../../ui/Dialog';
 import { feedback } from '../../ui/feedback';
+import { motionOn } from '../../ui/motion';
 import { endWinSound } from '../../ui/sound';
 import { IconChevron } from '../../ui/icons';
 import { StageTop } from '../../ui/ScreenHeader';
@@ -208,8 +210,11 @@ function useNext(
 
 // ---------------------------------------------------------------- a whole puzzle
 
-/** The solve that masters a skill: every number jumps, then its Mastered screen (the mock's timing). */
-const TO_MASTERED_MS = 1500;
+/** The solve that masters a skill: every number jumps, then its Mastered screen, as the solve's two chords lead into
+ *  Mastered's own. */
+const TO_MASTERED_MS = 1200;
+/** With nothing moving there's only the solved board to see. */
+const TO_MASTERED_STILL_MS = 1500;
 const ALL = Array.from({ length: 81 }, (_, i) => i);
 
 /** The square that finished it. */
@@ -241,10 +246,13 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
   });
   useEffect(() => {
     if (!leaving) return;
-    const id = window.setTimeout(() => {
-      requestTitleFocus();
-      toMastered.current('done');
-    }, TO_MASTERED_MS);
+    const id = window.setTimeout(
+      () => {
+        requestTitleFocus();
+        toMastered.current('done');
+      },
+      motionOn() ? TO_MASTERED_MS : TO_MASTERED_STILL_MS,
+    );
     return () => {
       window.clearTimeout(id);
       endWinSound();
@@ -281,9 +289,11 @@ function BoardPuzzle(props: PuzzleProps & { session: UseItBoard; setSession: (s:
           : undefined,
     );
     if (!r.practiced) return;
+    const masters = !!r.board.counted && !!r.lesson.mastered && !L.mastered;
+    solving(lastOf(r.board), masters);
     feedback('solved', { n: r.board.b[lastOf(r.board)] });
     requestTitleFocus();
-    if (r.board.counted && r.lesson.mastered && !L.mastered) {
+    if (masters) {
       setFlash((f) => ({ cell: r.board.placed, kind: 'right', id: (f?.id ?? 0) + 1, sweep: ALL }));
       setLeaving(true);
     }
