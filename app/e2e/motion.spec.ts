@@ -401,16 +401,20 @@ test('the window turns midway: it ends on the right screen', async ({ page }) =>
   await expect(page).toHaveURL(/#\/play\/game/);
 });
 
-test('the motions can’t be had: every screen still changes', async ({ page }) => {
-  (page as Page & { errors: string[] }).errors = [];
-  await page.route(/assets\/engine-.*\.js/, (r) =>
-    r.fulfill({ status: 200, contentType: 'text/javascript', body: 'throw 0' }),
-  );
-  await open(page, 'play', await save());
-  await watch(page);
-  await keep(page).click();
-  await expect(board(page)).toBeVisible();
-  await button(page, 'Leave puzzle').click();
-  await expect(keep(page)).toBeVisible();
-  await clean(page, false);
+test.describe('without the motions', () => {
+  // the worker would bring the engine past the test's own answer
+  test.use({ serviceWorkers: 'block' });
+  test('the motions can’t be had: every screen still changes', async ({ page }) => {
+    (page as Page & { errors: string[] }).errors = [];
+    await page.route(/assets\/engine-.*\.js/, (r) =>
+      r.fulfill({ status: 200, contentType: 'text/javascript', body: 'throw 0' }),
+    );
+    await open(page, 'play', await save());
+    await watch(page);
+    await keep(page).click();
+    await expect(board(page)).toBeVisible();
+    await button(page, 'Leave puzzle').click();
+    await expect(keep(page)).toBeVisible();
+    await clean(page, false);
+  });
 });
