@@ -20,6 +20,7 @@ import {
 } from '../src/engine';
 import { freshLesson } from '../src/save/legacy';
 import { freshSave, playGameKey } from '../src/save/model';
+import { FIRST_GAPS, SOLUTION } from '../src/screens/intro/introLogic';
 import type { SaveV1 } from '../src/save/types';
 import { button, cell, noConsoleErrors, readSave } from './stage-screens';
 
@@ -47,7 +48,8 @@ async function save(more?: (s: SaveV1) => void): Promise<SaveV1> {
     applyDone: pool(t, 'apply').slice(1, applyNeed(t)).map(applyKey),
   };
   let u = startUseIt(t, 0) as UseItBoard;
-  const gaps = [...u.sol.keys()].filter((i) => !u.b[i]);
+  // the one left out is on the pad's lower row, over an ending's buttons
+  const gaps = [...u.sol.keys()].filter((i) => !u.b[i]).sort((a, b) => (u.sol[a] ?? 0) - (u.sol[b] ?? 0));
   for (const i of gaps.slice(0, -1))
     u = updateUseIt({ ...u, sel: i }, { type: 'place', cell: i, digit: u.sol[i] ?? 0 }).board;
   s.learn.sessions[applySessionKey(t, pool(t, 'apply')[0] as Puzzle)] = saveUseIt(u);
@@ -116,6 +118,29 @@ async function clean(page: Page, ran = true) {
 }
 const keep = (page: Page) => page.locator('[data-place="0"]').getByRole('button', { name: 'Keep playing' });
 const board = (page: Page) => page.locator('#root .stage > .board');
+/** Two taps in one place, as a quick thumb makes them, on the key that finishes the puzzle. The second lands on whatever is
+ *  there by then, and says when the thumb came down, however long a slow machine took to get to it. */
+async function doubleTapLast(page: Page, gap: number): Promise<void> {
+  const d = await pickLast(page);
+  // no press from before counts as the first of the two
+  await page.waitForTimeout(450);
+  const key = await page.getByRole('button', { name: d, exact: true }).boundingBox();
+  if (!key) throw new Error('no key');
+  await page.evaluate(
+    async ([x, y, gap]) => {
+      const tap = (at?: number) => {
+        const e = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y });
+        if (at !== undefined) Object.defineProperty(e, 'timeStamp', { value: at });
+        document.elementFromPoint(x, y)?.dispatchEvent(e);
+        return e.timeStamp;
+      };
+      const first = tap();
+      await new Promise((r) => setTimeout(r, gap));
+      tap(first + gap);
+    },
+    [key.x + key.width / 2, key.y + key.height / 2, gap] as const,
+  );
+}
 const boxNow = async (page: Page, selector: string) =>
   page.evaluate((q) => {
     const r = document.querySelector(q)?.getBoundingClientRect();
@@ -399,6 +424,122 @@ test('the window turns midway: it ends on the right screen', async ({ page }) =>
   await expect(board(page)).toBeVisible();
   await clean(page);
   await expect(page).toHaveURL(/#\/play\/game/);
+});
+
+// The keys are where the ending's buttons are a moment later: the second half of a double tap is nothing's press
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  for (const gap of [55, 200])
+    test.describe(`a double tap on the last number, ${String(gap)}ms, motion ${reducedMotion}`, () => {
+      test.use({ contextOptions: { reducedMotion } });
+      const stays = async (page: Page) => {
+        const at = page.url();
+        await doubleTapLast(page, gap);
+        await page.waitForTimeout(900);
+        await expect(page.locator('#root .stage.is-solved')).toBeVisible();
+        expect(page.url()).toBe(at);
+      };
+      test('Play keeps its ending', async ({ page }) => {
+        phoneOnly();
+        await open(page, 'play', await save());
+        await keep(page).click();
+        await expect(board(page)).toBeVisible();
+        await page.waitForFunction(() => !document.querySelector('.travel-layer'));
+        await stays(page);
+        // and the button is there for a tap on purpose
+        await button(page, 'New puzzle').click();
+        await expect(page.locator('#root .stage.is-solved')).toHaveCount(0);
+      });
+      test('a lesson keeps its ending', async ({ page }) => {
+        phoneOnly();
+        // mastered before: this solve has the plain ending
+        await open(
+          page,
+          'learn/hiddensingle/useit',
+          await save((s) => {
+            s.learn.lessons.hiddensingle = { ...(s.learn.lessons.hiddensingle ?? freshLesson()), mastered: true };
+          }),
+        );
+        await stays(page);
+      });
+      test('the first sudoku keeps its ending', async ({ page }) => {
+        phoneOnly();
+        await open(page, 'intro/10', await save());
+        // the last one on the pad's lower row, over the buttons
+        const last = FIRST_GAPS.findLast((i) => (SOLUTION[i] ?? 0) > 5) ?? -1;
+        for (const i of FIRST_GAPS.filter((k) => k !== last)) {
+          await cell(page, i).click();
+          await page.keyboard.press(String(SOLUTION[i]));
+        }
+        await stays(page);
+      });
+    });
+
+test('N takes notes while Learn’s sheet is still on its way out', async ({ page }) => {
+  await open(page, 'learn', await save());
+  await page.locator('[data-tile="hiddensingle"]').click();
+  await expect(button(page, 'Use it')).toBeVisible();
+  await page.waitForFunction(() => !document.querySelector('.travel-layer'));
+  const during = await page.evaluate(async () => {
+    [...document.querySelectorAll<HTMLElement>('.ui-dialog a, .ui-dialog button')]
+      .find((e) => e.textContent === 'Use it')
+      ?.click();
+    const next = () => new Promise((r) => requestAnimationFrame(r));
+    for (let k = 0; k < 60 && !document.querySelector('.travel-layer .ui-dialog'); k++) await next();
+    await next();
+    const there = !!document.querySelector('.travel-layer .ui-dialog');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }));
+    return there;
+  });
+  expect(during, 'the sheet’s picture was still up').toBe(true);
+  await expect(button(page, 'Notes')).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const how of ['the system’s', 'the app’s'] as const)
+  test(`less motion, ${how}: Learn’s sheet opens and closes without a flight`, async ({ page }) => {
+    if (how === 'the system’s') await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(
+      page,
+      'learn',
+      await save((s) => {
+        s.settings.motion = how !== 'the app’s';
+      }),
+    );
+    await watch(page);
+    await page.locator('[data-tile="hiddensingle"]').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await clean(page, false);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await clean(page, false);
+  });
+
+test('Mastered comes with one copy of the board, not two', async ({ page }) => {
+  await open(page, 'learn/hiddensingle/useit', await save());
+  await page.evaluate(() => {
+    const w = window as unknown as { cells: number };
+    w.cells = 0;
+    new MutationObserver(() => {
+      w.cells = Math.max(w.cells, document.querySelectorAll('.travel-layer .board-cell').length);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.keyboard.press(await pickLast(page));
+  await expect(page.getByRole('heading', { name: /You’ve mastered/ })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { cells: number }).cells)).toBe(81);
+});
+
+test('the tab bar takes its new place at once, whatever picture is still up', async ({ page }) => {
+  test.skip((page_width() ?? 0) < 1000, 'Today moves it on a laptop');
+  await open(page, 'today', await save());
+  const x = await page.evaluate(async () => {
+    const bar = () => document.querySelector('#root .tabbar')?.getBoundingClientRect().x;
+    document.querySelector<HTMLElement>('a[href$="#/learn"]')?.click();
+    for (let k = 0; k < 60 && !document.querySelector('.travel-layer'); k++)
+      await new Promise((r) => requestAnimationFrame(r));
+    return { there: !!document.querySelector('.travel-layer'), during: bar() };
+  });
+  expect(x.there).toBe(true);
+  await expect(page.locator('.travel-layer')).toHaveCount(0);
+  expect((await boxNow(page, '#root .tabbar'))?.x).toBe(x.during);
 });
 
 test.describe('without the motions', () => {

@@ -146,6 +146,9 @@ export function arrive(trip: Trip): void {
   const at = layer(run, under ? 'under' : isTab(trip.from) && isTab(trip.to) ? 'page' : 'over');
   // over the new screen, it hides it
   if (!under) pic.box.classList.add('is-whole');
+  // Mastered turns its own copy of the board over: a second one, never seen, would only be laid out
+  if (under && kind === 'mastered' && trip.board && wakes())
+    for (const el of pic.all('.stage .board')) el.replaceChildren();
   at.append(pic.box);
   // once the new screen has settled itself (its place on the page, its focus), and before it's painted
   play(run, async () => {

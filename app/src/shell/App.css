@@ -19,7 +19,9 @@
 .app-frame-nav .app-screen {
   padding: 0 0 calc(var(--safe-b) + var(--tabs-clear));
 }
+/* what a page asks of the whole window it asks through #root: a picture of the page that's leaving (src/motion) is outside
+   it, and mustn't go on asking */
 /* a row reached with the keyboard scrolls clear of the tab bar, not under it (B11) */
-:root:has(.app-frame-nav) {
+:root:has(:where(#root) .app-frame-nav) {
   scroll-padding-bottom: calc(var(--safe-b) + var(--tabs-clear));
 }

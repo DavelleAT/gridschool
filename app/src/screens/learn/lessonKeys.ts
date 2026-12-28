@@ -9,8 +9,12 @@ import { useEffect, useEffectEvent } from 'react';
 export type LessonKey = 'hint' | 'main';
 export const keyAttr = (k: LessonKey) => ({ 'data-lesson-key': k });
 
+// what's inert can't be pressed, by a key either: a picture of the screen that's leaving (src/motion) is
 const shown = (el: HTMLElement) =>
-  !(el as HTMLButtonElement).disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length > 0;
+  !el.closest('[inert]') &&
+  !(el as HTMLButtonElement).disabled &&
+  el.getAttribute('aria-disabled') !== 'true' &&
+  el.getClientRects().length > 0;
 const find = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].find(shown);
 const HINT = '[data-lesson-key="hint"]';
 const ON_CONTROL = 'button, a, input, textarea, select, summary, [role="radio"], [role="switch"], [role="gridcell"]';

@@ -40,8 +40,8 @@
   padding: 0;
 }
 /* wider than the page, and past its ends */
-html:has(.about),
-body:has(.about),
+html:has(:where(#root) .about),
+body:has(:where(#root) .about),
 #root:has(.about) {
   background: var(--field);
 }

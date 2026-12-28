@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lessonKey } from '../screens/learn/lessonKeys';
 import type { Route } from '../shell/router';
 import { waveAt } from './finish';
 import { picture, real } from './picture';
@@ -180,6 +181,31 @@ describe('a picture', () => {
     expect(pic.of(root.querySelector('h1'))?.textContent).toBe('Play');
     // the page's own, never the copy
     expect(real('.app-frame')).toBe(frame);
+  });
+});
+
+describe('the app’s keys', () => {
+  it('never find a picture: not its sheet, not its buttons', () => {
+    const root = document.getElementById('root') as HTMLElement;
+    root.innerHTML =
+      '<div class="app-frame"><main><button data-lesson-key="hint">Hint</button><button>Show me</button>' +
+      '<div role="dialog" aria-modal="true"></div></main></div>';
+    const pic = picture([real('.app-frame')]);
+    const pressed = vi.fn();
+    for (const b of pic.box.querySelectorAll('button')) {
+      b.addEventListener('click', pressed);
+      // jsdom lays nothing out
+      b.getClientRects = () => [{}] as unknown as DOMRectList;
+    }
+    root.innerHTML = '';
+    document.body.append(pic.box);
+    expect(document.querySelector('[aria-modal]')).toBeNull();
+    const left = vi.fn();
+    for (const key of ['h', 's', 'Enter']) expect(lessonKey(new KeyboardEvent('keydown', { key }), left)).toBe(false);
+    expect(pressed).not.toHaveBeenCalled();
+    // and a sheet's picture doesn't hold the keys back
+    expect(lessonKey(new KeyboardEvent('keydown', { key: 'Escape' }), left)).toBe(true);
+    expect(left).toHaveBeenCalledOnce();
   });
 });
 

@@ -276,7 +276,7 @@
 }
 
 /* a toast stays off the board and off the pad: it takes the top bar's place for its two seconds */
-body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
+body:has(:where(#root) .app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
   top: calc(var(--safe-t) + 3px);
 }
 
@@ -333,7 +333,7 @@ body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
     width: 34px;
     height: 34px;
   }
-  body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
+  body:has(:where(#root) .app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
     max-width: calc(100vw - 16px);
     padding: 7px 14px;
   }
@@ -355,7 +355,7 @@ body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
   .stage > :is(.ui-stage-top, .stage-side, .stage-under) {
     grid-column: 2;
   }
-  body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
+  body:has(:where(#root) .app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
     left: calc((100vw + min(100dvh, 63vw)) / 2);
     max-width: calc(100vw - min(100dvh, 63vw) - 24px);
   }
@@ -386,7 +386,7 @@ body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
   .stage-practice {
     margin-bottom: -30px;
   }
-  body:has(.app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
+  body:has(:where(#root) .app-frame > .app-screen .stage) .ui-toast:not(.ui-toast-inline) {
     top: 14px;
   }
 }

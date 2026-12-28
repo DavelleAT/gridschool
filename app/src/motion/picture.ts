@@ -17,9 +17,11 @@ const root = () => document.getElementById('root');
 export const real = (selector: string): HTMLElement | null => root()?.querySelector<HTMLElement>(selector) ?? null;
 export const reals = (selector: string): HTMLElement[] => [...(root()?.querySelectorAll<HTMLElement>(selector) ?? [])];
 
-/** Nothing about a copy may answer for the real one: its id, or a form field's name. */
+/** Nothing about a copy may answer for the real one: its id, a form field's name, a sheet that takes the keys, a button a
+ *  lesson's key presses, a line that's read out as it changes. */
+const ANSWERS = ['id', 'name', 'for', 'autofocus', 'aria-modal', 'aria-live', 'data-lesson-key'];
 function plain(el: Element): void {
-  for (const k of ['id', 'name', 'for', 'autofocus']) el.removeAttribute(k);
+  for (const k of ANSWERS) el.removeAttribute(k);
 }
 function hide<T extends HTMLElement>(el: T): T {
   el.setAttribute('aria-hidden', 'true');

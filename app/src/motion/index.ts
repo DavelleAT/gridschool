@@ -2,6 +2,7 @@
 // Until they're here, and whenever anything in them fails, a screen changes as it does without them: the new one is simply
 // there.
 import type { Route } from '../shell/router';
+import { guardThisTap } from '../ui/guard';
 import type { Trip } from './trip';
 
 type Engine = typeof import('./engine');
@@ -56,7 +57,10 @@ export const sheetCloses = (tile: string): void =>
   });
 /** Called with the board one number short, just before the win is drawn. `last`: the square that finishes it; `masters`:
  *  the skill's Mastered screen comes next, instead of an ending. */
-export const solving = (last: number, masters = false): void =>
-  void ask((e) => {
+export function solving(last: number, masters = false): void {
+  // the ending's buttons come where the keys were, with the motion or without it
+  guardThisTap();
+  ask((e) => {
     e.solve(last, masters);
   });
+}

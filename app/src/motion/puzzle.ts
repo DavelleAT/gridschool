@@ -146,10 +146,11 @@ export const close: Play = async (run, { board, pic, from, level }) => {
     if (!el.matches('.ui-stage-top'))
       run.move(el, [{ transform: el.style.transform || 'none' }, { transform: 'translateY(60px)' }], { ms: 200 });
   }
+  const end = barTop();
   bringBar(run);
   const mini = miniAt(reals('.play-mini'), placeOf(from, level()) ?? '');
   const hub = mini && boxOf(mini);
-  if (!mini || !hub || !inView(hub, barTop())) {
+  if (!mini || !hub || !inView(hub, end)) {
     // it was quit, or its place is out of sight: it drops away
     const { x, y, w, h } = board.at;
     const less: Box = { x: x + w * 0.07, y: y + h * 0.07 + 50, w: w * 0.86, h: h * 0.86 };

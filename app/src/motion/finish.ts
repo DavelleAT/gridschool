@@ -3,7 +3,7 @@
 // the keys goes over it, and its own parts come out as the green reaches them.
 import { fadeAway, fadeIn, ready, TRAVEL } from './parts';
 import { layer, pictureOfScreen, real, reals } from './picture';
-import { boxOf, current, over, play, start, type Box } from './run';
+import { boxOf, current, over, play, start, type Box, type Run } from './run';
 import type { Play } from './trip';
 
 /** How long after the solve the green's edge is `far` px from the last square: .stage-flood's own curve and length
@@ -23,7 +23,19 @@ const COMES =
   '.play-won-time > p, .play-won-say > :not(.play-won-time), .play-won-go, .stage-under-words, .stage-practice, ' +
   '.stage-buttons, .end-title, .end-tile:not(.is-last), .end-foot';
 const X = '.stage .ui-stage-top > .icon-btn:first-child';
-const PRESSED = '.play-won-go, .stage-practice, .stage-buttons, .end-foot';
+const PRESSED = '.play-won-row, .play-won-go, .stage-practice, .stage-buttons, .end-foot';
+/** Nothing you can't see yet takes a tap: for this long, or until the run ends. */
+function notYet(run: Run, el: HTMLElement, ms?: number): void {
+  el.style.pointerEvents = 'none';
+  const back = () => {
+    el.style.pointerEvents = '';
+  };
+  const on = ms === undefined ? 0 : window.setTimeout(back, ms);
+  run.onEnd(() => {
+    window.clearTimeout(on);
+    back();
+  });
+}
 
 /** Called with the board one number short, just before the win is drawn. `last`: the square that finishes it. */
 export function solving(last: number, full: boolean): void {
@@ -40,6 +52,7 @@ export function solving(last: number, full: boolean): void {
     layer(run, 'over').append(pic.box);
     for (const el of pic.all('.board')) el.style.visibility = 'hidden';
     if (!full) {
+      for (const el of reals(PRESSED)) notYet(run, el);
       fadeAway(run, pic.box);
       return;
     }
@@ -74,17 +87,8 @@ export function solving(last: number, full: boolean): void {
       const delay = reach(boxOf(el)) + 60;
       run.move(el, [{ transform: 'translateY(18px)' }, { transform: 'none' }], { ms: 400, delay }, true);
       fadeIn(run, el, 200, delay);
-      // nothing you can't see yet takes the second half of a quick double tap
-      if (!el.matches(PRESSED)) continue;
-      el.style.pointerEvents = 'none';
-      const on = window.setTimeout(() => {
-        el.style.pointerEvents = '';
-      }, delay);
-      run.onEnd(() => {
-        window.clearTimeout(on);
-        el.style.pointerEvents = '';
-      });
     }
+    for (const el of reals(PRESSED)) notYet(run, el, reach(boxOf(el)) + 60);
   });
 }
 

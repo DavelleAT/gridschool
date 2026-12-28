@@ -228,7 +228,7 @@
   .today {
     display: contents;
   }
-  :root:has(.today) .tabbar {
+  :root:has(:where(#root) .today) .tabbar {
     left: calc((100vw + min(50vw, 760px)) / 2);
   }
   /* the days stay put when what's beside them scrolls */

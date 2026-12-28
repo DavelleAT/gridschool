@@ -103,4 +103,17 @@ describe('codebase rules (audit B)', () => {
       expect(l).not.toContain('text-decoration-thickness');
     }
   });
+
+  it('what a page or a sheet asks of the whole window, a picture of it leaving (src/motion) can’t ask', () => {
+    const asks = css.flatMap((p) =>
+      [...readFileSync(p, 'utf8').matchAll(/(?:^|[\s,(])(?::root|html|body)(?:[^\s{},]|, )*?:has\([^{}]*/gm)].map(
+        (m) => ({
+          p: rel(p),
+          m: m[0].trim(),
+        }),
+      ),
+    );
+    expect(asks.length).toBeGreaterThan(5);
+    expect(asks.filter(({ m }) => !/:has\(:where\((#root|body)\) /.test(m))).toEqual([]);
+  });
 });

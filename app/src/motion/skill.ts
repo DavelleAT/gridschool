@@ -1,5 +1,6 @@
 // A skill opens from its tile on Learn: the tile grows into the sheet's picture, and the lesson opens out of that. Closed, it
 // goes back to its tile. Mastered, its green square flies home, the tile turns green under it, and then pink moves on.
+import { motionOn } from '../ui/motion';
 import { barTop, bringBar, colorOf, fadeAway, noEntrance, ready, TRAVEL } from './parts';
 import { block, layer, lift, own, picture, real, reals, type Picture } from './picture';
 import { tileOf } from './place';
@@ -52,6 +53,8 @@ const round = (el: HTMLElement, art: Element) => {
 };
 
 export function tileToSheet(key: string): void {
+  // with less motion the sheet has its own short fade
+  if (!motionOn()) return;
   const sheet = document.querySelector<HTMLElement>(`${SCRIM} > .ui-dialog`);
   const art = sheet?.querySelector<HTMLElement>('.learn-art');
   const icon = art?.querySelector('.skill-pic');
@@ -76,6 +79,7 @@ export function tileToSheet(key: string): void {
 
 /** Called just before the sheet goes: a picture of it leaves in its place. */
 export function sheetToTile(key: string): void {
+  if (!motionOn()) return;
   const now = sheetNow(document.createElement('div'));
   const scrim = document.querySelector<HTMLElement>(SCRIM);
   const art = scrim?.querySelector('.learn-art');

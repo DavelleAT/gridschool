@@ -35,6 +35,23 @@ function onNext(e: MouseEvent): void {
   window.removeEventListener('click', onNext, true);
 }
 
+// the click being answered now
+let now: MouseEvent | null = null;
+window.addEventListener(
+  'click',
+  (e) => {
+    now = e;
+    window.setTimeout(() => {
+      now = null;
+    });
+  },
+  true,
+);
+/** guardDoubleTap, for what isn't given the click: whatever is answering one now. A key's press has none. */
+export function guardThisTap(): void {
+  if (now) guardDoubleTap(now);
+}
+
 /** Once, for the whole app. Undo and the arrow keys still repeat; a text box takes its own keys. */
 export function useHeldEnter(): void {
   useEffect(() => {
