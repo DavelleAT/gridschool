@@ -1,7 +1,7 @@
 // A real save from when a level had 40 puzzles, with puzzle 45 half done at each level, opened in the built app: Play,
 // Today and each puzzle show what that version showed, and one can be quit. (Its backup code and restore:
 // src/screens/play/olderSave.test.ts.)
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { SAVE_TEXT } from '../src/screens/play/__tests__/da45b8bSave';
 
 interface Game {

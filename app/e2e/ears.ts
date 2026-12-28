@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/unbound-method -- each is called with the node it belongs to */
 // Hears what the built app plays: every sound it starts (its samples, and how long after the tap), and what comes out.
-import type { Page } from '@playwright/test';
+import type { Page } from './test';
 
 export interface Started {
   samples: number[];

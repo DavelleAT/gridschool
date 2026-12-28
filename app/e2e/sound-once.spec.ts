@@ -1,5 +1,5 @@
 // The Sound switch on Solved, once: it fits, moves nothing, plays Solved, and doesn't come back.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import {
   S,
   applySessionKey,

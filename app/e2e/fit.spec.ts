@@ -2,7 +2,7 @@
 // sideways, light and dark. Check is always in view; the board is whole and holds still (between questions, as a hint
 // or the answer sheet comes and goes); every answer can be reached with nothing left under Check. Where it all fits,
 // it fits with 40px to spare (CI's Linux fonts set taller).
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import type { SaveV1 } from '../src/save';
 
 // each test sets its own sizes: once, in one project (the layout is the same in both engines)

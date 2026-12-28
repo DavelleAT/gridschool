@@ -1,5 +1,5 @@
 import { devBase } from './ports';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 // Every test fails on a console error or an uncaught exception.
 test.beforeEach(({ page }) => {

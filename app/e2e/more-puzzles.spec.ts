@@ -1,6 +1,6 @@
 // More ways to get a puzzle: typed in, sent by link, and the day's. What's typed is kept, a link saves nothing until
 // Play this puzzle, and none of them ends a puzzle that's open.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { dayPuzzle, playPuzzle, puzzleCode, readBoard, solutions } from '../src/engine';
 import { extraName, startExtra } from '../src/save/extraPuzzles';
 import { freshSave } from '../src/save/model';

@@ -1,6 +1,6 @@
 // "Spot a mix of skills" is a round of six with an ending (C), and a finished skill that's slipping hangs crooked on Learn
 // until it's spotted right (D).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { IDS, S, SPOT_SKILLS, startKeep, startSpot, type Technique } from '../src/engine';
 import type { SaveV1 } from '../src/save';
 import { localDay } from '../src/save/legacy';

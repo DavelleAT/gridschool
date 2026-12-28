@@ -2,7 +2,7 @@
 // Round R3 (taps, layers and fit): a tap lands on what it looks like it lands on. Each control is hit-tested at its
 // centre and 1px inside each edge and corner (elementFromPoint), at the two sizes where it misfired (320x568, 402x874),
 // and then tapped for real near its bottom edge.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import type { SaveV1 } from '../src/save';
 
 async function open(page: Page, route: string, mutate?: (s: SaveV1) => void) {

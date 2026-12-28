@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- a missing box should fail the test */
 // The owner's phone finds after the Alive build (fix round): long names wrap between words, four lesson tabs fit,
 // the answer sheet never covers the board, picked squares are the selection's pink, a wrong square stays readable.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { SaveV1 } from '../src/save';
 import { S, T, buildDrillTask } from '../src/engine';
 import { addBoardLayers, type BoardLayers, type RGBA } from './board-layers';

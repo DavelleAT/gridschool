@@ -1,6 +1,6 @@
 // Quitting a puzzle: the x on each one in Play's row, and Quit puzzle on Paused. With nothing of yours on it one tap is
 // enough; else it asks. The next one slides over, the page stays put, and what's quit stays gone.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import {
   S,
   dayPuzzle,

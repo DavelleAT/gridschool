@@ -1,6 +1,6 @@
 // Play's column with a puzzle for the newest skill on top, the levels past the player dark, and the skill's puzzle from
 // its start to Solved: kept like any other, and on Today.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { IDS, MAIN, S, skillPuzzle, solutions, type Technique } from '../src/engine';
 import { freshLesson } from '../src/save/legacy';
 import { freshSave } from '../src/save/model';

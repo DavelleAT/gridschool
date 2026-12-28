@@ -1,6 +1,6 @@
 // The Tune sounds in the built app: loaded only when Sound is on, the right one for each moment, nothing given away with
 // Show mistakes off, and awake again after the audio stops. What's heard is matched with the drawing itself, to the sample.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { savePlay, startPlay } from '../src/engine';
 import { freshSave } from '../src/save/model';
 import type { SoundName } from '../src/ui/sound';

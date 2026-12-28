@@ -1,6 +1,6 @@
 // A round of Practice stays in one place (F7): the board and Hint are where they were, from the warm-up to the last
 // question, whatever kind each one is and whatever it says.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { helpButton } from './round-end';
 import { lesson, noConsoleErrors, open } from './stage-screens';
 

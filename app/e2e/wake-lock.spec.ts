@@ -1,6 +1,6 @@
 // The screen stays awake on an open puzzle, in Play and in Use it, and nowhere else. The browser's wake lock is stood in
 // for, so what's held can be counted; the five minutes and the refusals are in useWakeLock.test.tsx.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { button, noConsoleErrors, open } from './stage-screens';
 
 noConsoleErrors();

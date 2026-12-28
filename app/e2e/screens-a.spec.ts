@@ -6,7 +6,7 @@
 // Saves are seeded as the live app's save (stillgrid-training, v7) in a fresh test browser: the new app imports it
 // on first run, as it will for a real visitor. Nothing here touches a real browser's storage.
 import { addBoardLayers, type BoardLayers } from './board-layers';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './test';
 import { buildLearnTask, saveWarmStep, tIndex } from '../src/engine';
 import { showEvery } from './round-end';
 

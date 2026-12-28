@@ -1,5 +1,5 @@
 // The lesson player (engine/steps): every step of every lesson fits at every size, push to see, and where someone left off.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { IDS, stepLesson, wrongTap, yourSquares, type Technique } from '../src/engine';
 import type { SaveV1 } from '../src/save/types';
 

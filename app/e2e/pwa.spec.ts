@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { manifestIdentity, type ManifestLike } from './manifest-identity';
 
 // Offline support since the switch (plan step 8): the app's worker is /gridschool/sw.js (the old app's address), it

@@ -1,5 +1,5 @@
 // Play's Solved: the skills a puzzle can use, each played again on the board, and the one pink button.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { IDS, MAIN, S, playPuzzle, savePlay, startPlay, type Technique } from '../src/engine';
 import { freshLesson } from '../src/save/legacy';
 import { freshSave } from '../src/save/model';

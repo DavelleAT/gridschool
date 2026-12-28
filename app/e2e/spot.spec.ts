@@ -1,6 +1,6 @@
 // Spot practice at its three speeds, and Keep sharp: they fit at every size, the clock and the best times, moving up or
 // staying, a miss, Skip, the ends, and what is saved.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { IDS, ORDER, S, hasSpot, startKeep, startSpot, type Technique } from '../src/engine';
 import { localDay } from '../src/save/legacy';
 import type { SaveV1 } from '../src/save';

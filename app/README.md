@@ -16,5 +16,6 @@ npm run shots -- <out dir> [reference screenshots dir]   # screenshots (+ side-b
 ```
 
 Layout: `src/shell` (App frame, router, theme, service worker registration), `src/screens` (one file per screen),
+`src/motion` (screens turning into each other; loaded after the first one, and the app works without it),
 `src/ui` (shared pieces), `src/styles` (tokens.css, fonts, base, contrast math), `src/engine` (puzzles and lessons),
 `src/save` (progress), `src/dev` (local `?ui` and `?tokens` pages), `build` (service worker template + plugin), `e2e` (Playwright).

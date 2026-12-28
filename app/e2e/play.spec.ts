@@ -1,7 +1,7 @@
 // Play: setup, a puzzle (playing, paused, solved), the new-game dialog, saving and resuming. At 402x874, 375x667,
 // 1280x800 and sideways 874x402, in Chromium and WebKit, light and dark, motion off. Every test fails on a console
 // error.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { startPlay } from '../src/engine';
 import { contrastAA, focusRings, noRunningAnimations, noSideScroll, nothingUnderPill, targets44 } from './play-checks';
 

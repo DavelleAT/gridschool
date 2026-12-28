@@ -1,6 +1,6 @@
 // "What do you see?" on the built app: from Today and back, three boards, the end and one long puzzle; on every size, with
 // nothing moving; by keyboard alone; and what's saved. The moves are the engine's own, read off the board on screen.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import {
   SEE_SKILLS,
   IDS,

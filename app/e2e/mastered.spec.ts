@@ -1,5 +1,5 @@
 // Mastered: the skill's name, its pattern, its level with the next skill lit, and one way on.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { GROUPS, S, T } from '../src/engine';
 import { MASTERED, SIZES, fits, lesson, noConsoleErrors, open, readSave } from './stage-screens';
 

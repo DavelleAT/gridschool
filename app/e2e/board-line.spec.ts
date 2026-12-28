@@ -1,6 +1,6 @@
 // The line under the board: as wide and thick as the one on top, in the color of the board's own box lines, where the
 // board ends on the open page. It takes no room.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { IDS, ORDER, S, playPuzzle, puzzleCode } from '../src/engine';
 import type { SaveV1 } from '../src/save';
 import { MASTERED, SIZES, lesson, noConsoleErrors, open } from './stage-screens';

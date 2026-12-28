@@ -5,7 +5,7 @@ import { devBase } from './ports';
 // targets (board squares excepted, per D-screens), a visible focus ring on every Tab stop, the board's keyboard,
 // the dialog, and motion off.
 import { addBoardLayers, type BoardLayers } from './board-layers';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 test.beforeEach(({ page }) => {
   const errors: string[] = [];

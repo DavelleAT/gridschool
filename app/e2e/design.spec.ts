@@ -1,5 +1,5 @@
 // Readability and design fixes (full review, section 2: D rows). Each test names its row.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { SaveV1 } from '../src/save';
 import { finishedRound } from './round-end';
 

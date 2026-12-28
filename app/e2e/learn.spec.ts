@@ -3,7 +3,7 @@
 // projects), light and dark, motion off: no console errors, no sideways scroll, nothing under the pill, AA contrast
 // computed from the page, 44px targets, a visible focus. Then the flows that save, as the live app saves them.
 import { addBoardLayers, type BoardLayers } from './board-layers';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { SaveV1 } from '../src/save';
 import {
   CHECKPOINTS,

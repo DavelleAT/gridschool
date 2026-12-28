@@ -1,7 +1,7 @@
 // The question screen (the warm-up, Practice, the level checks): every kind of question at every size. The whole board,
 // the answers and the one button are on screen together, take their own taps, and stay where they are while a question
 // is answered; then the hint steps, a wrong answer's reason, Try another, the keys and the focus.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { S, buildDrillTask, pool, type DrillKind, type Technique } from '../src/engine';
 import type { SaveV1 } from '../src/save';
 import { helpButton, onward, roundOn, showAnswer } from './round-end';

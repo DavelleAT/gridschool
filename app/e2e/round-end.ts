@@ -1,6 +1,6 @@
 // Practice for the browser tests: rounds to open on (any question, a finished round), and the question screen's own
 // buttons.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page } from './test';
 import {
   S,
   buildDrillTask,

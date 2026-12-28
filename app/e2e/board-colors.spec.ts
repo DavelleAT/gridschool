@@ -5,7 +5,7 @@ import { devBase } from './ports';
 // - text reaches 4.5:1 against what it sits on (3:1 for the big numbers); a number a hint steps back from is still 3:1;
 // - box lines are 3px and clearly stronger than the thin lines, 3:1 against the board by day;
 // - thin lines are the drawing's soft ones (owner, 12/24). When the phone asks for more contrast they reach 3:1 too.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test.skip(
   ({ browserName, viewport }) => browserName !== 'chromium' || (viewport?.width ?? 0) !== 402,

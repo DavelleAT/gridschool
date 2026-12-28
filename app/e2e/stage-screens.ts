@@ -1,6 +1,6 @@
 // What the lesson screens' tests share (Use it, Spot practice, Keep sharp, Mastered): a save to open on, and where
 // everything on the screen is.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { SaveV1 } from '../src/save';
 
 /** A test that logs an error fails. Call it once at the top of a spec. */

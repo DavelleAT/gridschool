@@ -1,6 +1,6 @@
 // Use it: a whole puzzle on the puzzle screen. It fits at every size and nothing moves for a hint; the hint steps, the
 // three mistakes, what a solve counts for, and everything it saves, as the live app saves it.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import {
   IDS,
   ORDER,

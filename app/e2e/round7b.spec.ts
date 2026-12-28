@@ -1,5 +1,5 @@
 // Review 4, round 7b: the small celebrations, components and wording fixes, one check each.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import type { SaveV1 } from '../src/save';
 
 /** Opens the app once (it writes a fresh save), changes the save, then opens the route. */

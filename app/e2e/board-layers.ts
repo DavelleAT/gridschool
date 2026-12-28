@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page } from './test';
 
 export type RGBA = [number, number, number, number];
 /** What's painted behind a board square's words, top layer first, down to the first solid one. */

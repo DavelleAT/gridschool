@@ -1,6 +1,6 @@
 // Fast fingers on the number pad: a second key goes down before the first comes up. Real touches (Chromium's own input),
 // because a browser sends no click for either finger then.
-import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { expect, test, type CDPSession, type Page } from './test';
 
 test.skip(({ browserName, hasTouch }) => browserName !== 'chromium' || !hasTouch, 'two fingers at once: Chromium only');
 

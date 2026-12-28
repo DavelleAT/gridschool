@@ -1,6 +1,6 @@
 // A puzzle sent as a dare: what goes to the share sheet, how it opens, both times at the end, the reply, someone new,
 // a friend's time on Today, and links that are older, damaged or made up.
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './test';
 import {
   dayPuzzle,
   playPuzzle,

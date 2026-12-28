@@ -2,7 +2,7 @@
 // text, 44px targets (board squares excepted, as D-screens says), a 3:1 focus ring on every Tab stop, no sideways
 // scroll, nothing under the tab pill, and motion off.
 import { addBoardLayers, type BoardLayers } from './board-layers';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page } from './test';
 
 export async function noSideScroll(page: Page) {
   const { scroll, client } = await page.evaluate(() => ({

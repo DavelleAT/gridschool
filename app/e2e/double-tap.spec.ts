@@ -1,7 +1,7 @@
 // A double tap on Next (or whatever brings the next question) is one tap: it never answers, hints at or skips what comes
 // after it. Two real taps 125ms apart in the same place, as a quick thumb makes them. A key isn't slowed, and held down
 // it presses once.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { CHECKPOINTS, S, startSpot, type DrillKind, type SavedPracticeRound, type Technique } from '../src/engine';
 import { spotSettingsOf } from '../src/screens/learn/spotSettings';
 import { helpButton, lastAnswered, onward, roundOn, showAnswer } from './round-end';
