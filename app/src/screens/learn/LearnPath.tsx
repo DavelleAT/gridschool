@@ -7,6 +7,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CHECKPOINTS, GROUPS, SIDE_BRANCH, hasSpot, isSide, openAfter, type Technique } from '../../engine';
 import { useSave, useSaveActions, useSaveStatus, type Recipe, type SaveV1 } from '../../save';
+import { sheetCloses, sheetOpens } from '../../motion';
 import { hrefFor } from '../../shell/router';
 import { Dialog, type DialogAction } from '../../ui/Dialog';
 import { LevelRow } from '../../ui/Progress';
@@ -17,6 +18,7 @@ import {
   checkOpen,
   checkPassed,
   checkpointRecord,
+  idOf,
   isOpen,
   lessonHref,
   lessonNext,
@@ -39,6 +41,8 @@ import './LearnPath.css';
 type Check = (typeof CHECKPOINTS)[number];
 /** What a tile's sheet is about. */
 type Pick = Technique | Check;
+/** What the motion that opens a page from its tile knows the tile by (src/motion/place.ts). */
+const tileKey = (p: Pick): string => (typeof p === 'object' ? `check-${p.id}` : idOf(p));
 type Tone = 'done' | 'now' | 'later';
 
 const levelName = (g: number): string => GROUPS[g]?.[0] ?? '';
@@ -87,6 +91,7 @@ function useCrooked(t: Technique, onPick: (t: Technique) => void) {
 const NEEDS = 'needs practice';
 
 interface TileProps {
+  of: Pick;
   name: string;
   say: string;
   tone: Tone;
@@ -97,13 +102,15 @@ interface TileProps {
   k: number;
   onClick: () => void;
 }
-function Tile({ name, say, tone, level, pic, className, k, onClick }: TileProps) {
+function Tile({ of, name, say, tone, level, pic, className, k, onClick }: TileProps) {
   return (
     <button
       type="button"
       className={`learn-tile is-${tone} enter-box` + (className ? ' ' + className : '')}
       style={{ ...toneStyle(tone, level), '--k': Math.min(k, 12) } as CSSProperties}
       aria-haspopup="dialog"
+      data-tile={tileKey(of)}
+      data-level={level}
       onClick={onClick}
     >
       {pic}
@@ -132,6 +139,7 @@ function NotesStrip({ save, onPick }: { save: SaveV1; onPick: (t: Technique) => 
             className={`learn-note is-${tone}`}
             style={toneStyle(tone, SIDE_BRANCH.level)}
             aria-haspopup="dialog"
+            data-tile={idOf(t)}
             onClick={() => {
               onPick(t);
             }}
@@ -151,7 +159,13 @@ function CrookedTile({ t, hung, k, onPick }: { t: Technique; hung: Hung; k: numb
   const press = useCrooked(t, onPick);
   return (
     <Slot hung={hung} k={k}>
-      <button type="button" className="learn-tile is-done is-crooked" aria-label={`${nameOf(t)}, ${NEEDS}`} {...press}>
+      <button
+        type="button"
+        className="learn-tile is-done is-crooked"
+        data-tile={idOf(t)}
+        aria-label={`${nameOf(t)}, ${NEEDS}`}
+        {...press}
+      >
         <SkillPic t={t} />
         <span className="learn-tile-name">{nameOf(t)}</span>
       </button>
@@ -163,7 +177,7 @@ function CrookedPic({ t, hung, k, onPick }: { t: Technique; hung: Hung; k: numbe
   const press = useCrooked(t, onPick);
   return (
     <Slot hung={hung} k={k}>
-      <button type="button" className="is-crooked" aria-label={`${nameOf(t)}, ${NEEDS}`} {...press}>
+      <button type="button" className="is-crooked" data-tile={idOf(t)} aria-label={`${nameOf(t)}, ${NEEDS}`} {...press}>
         <SkillPic t={t} />
       </button>
     </Slot>
@@ -209,6 +223,7 @@ function Level({
                 key={t}
                 type="button"
                 aria-haspopup="dialog"
+                data-tile={idOf(t)}
                 aria-label={`${nameOf(t)}, mastered`}
                 onClick={() => {
                   onPick(t);
@@ -228,6 +243,7 @@ function Level({
             return (
               <Tile
                 key={t}
+                of={t}
                 name={nameOf(t)}
                 say={stateSay(state, t)}
                 tone={toneOf(state)}
@@ -243,6 +259,7 @@ function Level({
           })}
           {check ? (
             <Tile
+              of={check}
               name={checkName(check)}
               say={
                 passed(save, check)
@@ -439,8 +456,13 @@ export function LearnPath() {
   const page = usePlace();
   const [pick, setPick] = useState<Pick | null>(null);
   const close = () => {
+    if (pick !== null) sheetCloses(tileKey(pick));
     setPick(null);
   };
+  // the tile grows into the sheet's picture
+  useLayoutEffect(() => {
+    if (pick !== null) sheetOpens(tileKey(pick));
+  }, [pick]);
   const sheet = pick === null ? null : typeof pick === 'object' ? checkSheet(save, pick) : skillSheet(save, pick);
   const [main, ...row] = (sheet?.ways ?? []).map(({ label, href, first }): DialogAction => ({
     label,
