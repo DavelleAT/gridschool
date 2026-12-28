@@ -14,9 +14,11 @@ import { clearAnnounce } from '../ui/announce';
 import { useHeldEnter } from '../ui/guard';
 import { TabBar } from '../ui/TabBar';
 import { ToastProvider } from '../ui/Toast';
+import { loadMotion } from '../motion';
+import { Travel } from '../motion/Travel';
 import { useRoute } from './router';
 import { requestTitleFocus } from './focus';
-import { ScreenUp, useArrivals, warmScreens } from './lazyScreen';
+import { ScreenUp, useArrivals, warmLater, warmScreens } from './lazyScreen';
 import { SCREEN_DEFS } from './screens';
 import { useTheme } from './theme';
 import './App.css';
@@ -60,6 +62,9 @@ export function App() {
 
   // every screen's code, fetched while idle, so screens open offline later (CI offline test, 12/9)
   useEffect(warmScreens, []);
+  useEffect(() => {
+    warmLater(loadMotion);
+  }, []);
 
   useEffect(() => {
     document.title = `${def.title} · Gridschool`;
@@ -82,6 +87,7 @@ export function App() {
     <ToastProvider>
       <SettingsBridge />
       <SaveFailedToast />
+      <Travel to={route} page={page} />
       <div className={'app-frame' + (nav ? ' app-frame-nav' : '')} data-screen={route.screen}>
         <main className="app-screen" id="main">
           {saving.temporary && notes ? <NotSavingBanner /> : null}
