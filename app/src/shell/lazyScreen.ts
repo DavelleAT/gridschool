@@ -59,7 +59,7 @@ export function ScreenUp(): null {
 }
 
 /** For later: once the first screen is up and the browser is idle. */
-const later = (fn: () => void) =>
+export const warmLater = (fn: () => void) =>
   void firstScreen.then(() => {
     idle(fn);
   });
@@ -80,7 +80,7 @@ export function lazyScreen<T extends ComponentType<any>>(load: Load<T>): LazyExo
   const safe: Load<T> = async () => (got = await fetch());
   loaders.push(safe);
   // registered after the warm-up started (a lesson's steps, once Learn's code is in): warmed too
-  if (warmed) later(() => void safe().catch(() => undefined));
+  if (warmed) warmLater(() => void safe().catch(() => undefined));
   return lazy(() => {
     if (got) return now(got);
     const load = safe();
@@ -112,7 +112,7 @@ export const useArrivals = (ready: boolean): number => useSyncExternalStore(onAr
 export function warmScreens(): void {
   if (warmed || typeof window === 'undefined') return;
   warmed = true;
-  later(() => {
+  warmLater(() => {
     for (const l of loaders) l().catch(() => undefined);
   });
 }

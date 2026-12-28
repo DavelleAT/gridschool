@@ -240,3 +240,11 @@ h1:focus-visible {
 :root[data-motion='off'] .board-cell.m-poof .n-cut {
   animation: fade-out 0.2s 1.1s both !important;
 }
+
+/* a picture of a screen (src/motion) shows it as it was, with nothing in it starting over */
+:is(.travel-picture, .travel-lift) *,
+:is(.travel-picture, .travel-lift) *::before,
+:is(.travel-picture, .travel-lift) *::after {
+  animation: none !important;
+  transition: none !important;
+}

@@ -1,0 +1,96 @@
+/* The layers the motions between screens draw in (src/motion). None of them takes a tap. */
+.travel-layer,
+.travel-picture {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.travel-layer.is-under {
+  z-index: 0;
+}
+.travel-layer.is-page {
+  z-index: calc(var(--z-nav) - 1);
+}
+.travel-layer.is-over {
+  z-index: calc(var(--z-nav) + 1);
+}
+.travel-layer.is-top {
+  z-index: calc(var(--z-sheet) + 1);
+}
+.travel-layer * {
+  pointer-events: none;
+}
+/* over the new screen, it hides it */
+.travel-picture.is-whole {
+  background: var(--paper);
+}
+.travel-picture-page {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+/* at the window's corner and its own size, and put in its place by the transform it travels with */
+.travel-lift {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.travel-lift > * {
+  width: 100%;
+  height: 100%;
+}
+.travel-block {
+  position: absolute;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+/* glass is dear to move: a picture of the tab bar is plain */
+.travel-picture .tabbar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* this fades away by itself in the app */
+:is(.travel-picture, .travel-lift) .board-last {
+  display: none;
+}
+
+/* ---- Mastered ---- */
+/* a board whose squares come away one by one */
+.is-loose :is(.board, .board-box, .board *:has(.board-cell)) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.is-loose .board-beam {
+  display: none;
+}
+.is-loose .board-cell {
+  background: var(--cell);
+}
+/* the green square a skill's small self travels on */
+.travel-lift > .travel-tile {
+  position: absolute;
+  inset: -45%;
+  width: auto;
+  height: auto;
+  background: var(--seen);
+}
+.travel-lift > .skill-pic {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---- pulling the board down: the finger has the whole gesture. Two still zoom the page ---- */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='off'])
+    :is(.stage:has(> .board) > .ui-stage-top:has([aria-label='Leave puzzle']), .stage:has(> .stage-rest), .stage-rest) {
+    touch-action: pinch-zoom;
+  }
+}
+:root[data-pull] {
+  -webkit-user-select: none;
+  user-select: none;
+}

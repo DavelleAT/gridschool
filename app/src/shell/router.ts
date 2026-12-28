@@ -53,9 +53,20 @@ export function navigate(screen: ScreenId, ...rest: string[]): void {
 // entry on top (hunt B10: Today, Learn, a lesson, Close, then Back went to the lesson again).
 const trail = new Map<number, string>();
 let depth = 0;
+// Who made the last move. A step back or forward the app didn't ask for is the browser's: its buttons, or a phone's edge
+// swipe, which draws its own slide. Nothing of ours plays over that one (src/motion).
+let asked = false;
+let mover: 'app' | 'browser' = 'app';
+export const movedBy = (): 'app' | 'browser' => mover;
+function step(by: number): void {
+  asked = true;
+  window.history.go(by);
+}
 function stamp(): void {
   const st: unknown = window.history.state;
   const known = typeof st === 'object' && st !== null && typeof (st as { gsDepth?: unknown }).gsDepth === 'number';
+  mover = known && !asked ? 'browser' : 'app';
+  asked = false;
   if (known) {
     depth = (st as { gsDepth: number }).gsDepth;
   } else {
@@ -79,7 +90,7 @@ export function closeTo(screen: ScreenId): void {
     const r = parseHash(trail.get(d) ?? '');
     if (r.screen === 'learn' && r.rest.length) continue; // still in a lesson
     if (r.screen === screen && !r.rest.length) {
-      window.history.go(d - depth);
+      step(d - depth);
       return;
     }
     break;
@@ -107,7 +118,7 @@ export function closeBack(otherwise: ScreenId): void {
   const here = getRoute().screen;
   for (let d = depth - 1; trail.has(d); d--) {
     if (parseHash(trail.get(d) ?? '').screen === here) continue;
-    window.history.go(d - depth);
+    step(d - depth);
     return;
   }
   navigate(otherwise);
